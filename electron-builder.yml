@@ -4,6 +4,7 @@ copyright: Copyright (c) 2026 Elcapo
 directories:
   output: dist
 asar: true
+afterPack: build/after-pack.cjs
 # node-pty ships N-API binaries that work with any Electron version; nothing needs compiling.
 npmRebuild: false
 # Run by a second process (language server, TypeScript) or loaded as a native module (node-pty):

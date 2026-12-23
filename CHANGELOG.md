@@ -56,6 +56,9 @@ its GitHub release and is what the app shows in "What's New".
 
 ### Fixed
 
+- Uninstalling and updating remove only the files PlanetoIDE installed; anything else in the
+  installation folder stays. A silent installation with `/D=` no longer installs into a folder that
+  holds other files.
 - A prompt restored from the history is shown in the AI composer again, as is the reason why
   a request failed.
 - Some labels of the Explorer and the AI panel were shown in Polish in the English interface.

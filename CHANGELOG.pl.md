@@ -58,6 +58,9 @@ Nagłówki kategorii zostają po angielsku: aplikacja tłumaczy je sama.
 
 ### Fixed
 
+- Deinstalacja i aktualizacja usuwają tylko pliki zainstalowane przez PlanetoIDE; wszystko inne w
+  katalogu instalacji zostaje. Cicha instalacja z `/D=` nie instaluje już do katalogu, w którym są
+  inne pliki.
 - Prompt przywrócony z historii znów pojawia się w polu AI, podobnie jak powód nieudanego żądania.
 - Część etykiet Eksploratora i panelu AI była po polsku w angielskim interfejsie.
 - Proces mógł zostać w tle po zamknięciu okna, gdy Discord nie był uruchomiony.

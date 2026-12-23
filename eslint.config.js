@@ -27,4 +27,9 @@ export default tseslint.config(
     files: ['src/main/**', 'src/preload/**', 'scripts/**', 'tests/**', '*.config.{ts,js}'],
     languageOptions: { globals: globals.node },
   },
+  {
+    files: ['build/**/*.cjs'],
+    languageOptions: { globals: globals.node, sourceType: 'commonjs' },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
 )

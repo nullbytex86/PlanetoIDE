@@ -3,6 +3,9 @@
 
 !include nsDialogs.nsh
 !include LogicLib.nsh
+!ifdef BUILD_UNINSTALLER
+  !include "${BUILD_RESOURCES_DIR}\uninstall-files.nsh"
+!endif
 
 ; Dark header, welcome, finish and progress pages. Other pages use the native Windows controls.
 !define MUI_BGCOLOR "0B0D17"
@@ -59,7 +62,24 @@
   ${EndIf}
 !macroend
 
+; A folder that already holds somebody's files, such as a source checkout that happens to be called
+; PlanetoIDE, is never installed into: a subfolder is taken, until one is free or is an
+; installation. Silent installations with /D= skip every page, so this runs at start as well.
+!macro leaveForeignFolder
+  ${Do}
+    ${If} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+      ${ExitDo}
+    ${EndIf}
+    ${DirState} "$INSTDIR" $0
+    ${If} $0 != 1
+      ${ExitDo}
+    ${EndIf}
+    StrCpy $INSTDIR "$INSTDIR\${APP_FILENAME}"
+  ${Loop}
+!macroend
+
 !macro customInit
+  !insertmacro leaveForeignFolder
   !insertmacro readChoice $wantDesktop "DesktopShortcut" "1"
   !insertmacro readChoice $wantStartMenu "StartMenuShortcut" "1"
   !insertmacro readChoice $wantContextMenu "ContextMenu" "0"
@@ -92,19 +112,8 @@
   Page custom optionsPageShow optionsPageLeave
 
   Function optionsPageShow
-    ; Uninstalling removes the whole installation folder. It must therefore never be a folder that
-    ; already holds somebody's files, such as a source checkout that happens to be called PlanetoIDE.
-    ; The subfolder may be taken as well, so go on until the folder is free or is an installation.
-    ${Do}
-      ${If} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
-        ${ExitDo}
-      ${EndIf}
-      ${DirState} "$INSTDIR" $0
-      ${If} $0 != 1
-        ${ExitDo}
-      ${EndIf}
-      StrCpy $INSTDIR "$INSTDIR\${APP_FILENAME}"
-    ${Loop}
+    ; The folder may have been changed on the page before this one.
+    !insertmacro leaveForeignFolder
 
     ${If} ${isUpdated}
       Abort
@@ -213,6 +222,13 @@
   Function finishPageShow
     System::Call 'uxtheme::SetWindowTheme(p $mui.FinishPage.Run, w " ", w " ")'
   FunctionEnd
+!macroend
+
+; Replaces electron-builder's "RMDir /r $INSTDIR", which also deletes what others put there.
+!macro customRemoveFiles
+  ; The working directory cannot be removed.
+  SetOutPath $TEMP
+  !insertmacro removeInstalledFiles
 !macroend
 
 ; The update flag is also set when the installer replaces an older version: nothing is removed then.
