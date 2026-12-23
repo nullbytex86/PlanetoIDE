@@ -1,0 +1,38 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it } from 'vitest'
+import { useTasksStore } from '../../../src/renderer/state/tasksStore'
+
+describe('tasksStore (Planeto Tasks)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    useTasksStore.setState({ loaded: true, projects: [], tasks: [], selectedProjectId: 'all' })
+  })
+
+  it('creates projects, adds tasks, moves them across Kanban columns, and persists', () => {
+    const store = useTasksStore.getState()
+    const proj = store.addProject('PlanetoIDE')
+    const task = store.addTask({
+      title: 'Add language selector',
+      projectId: proj.id,
+      priority: 'high',
+      category: 'design',
+    })
+
+    expect(useTasksStore.getState().projects).toHaveLength(1)
+    expect(useTasksStore.getState().tasks).toHaveLength(1)
+    expect(task.status).toBe('todo')
+
+    store.moveTask(task.id, 'in-progress')
+    expect(useTasksStore.getState().tasks[0]?.status).toBe('in-progress')
+
+    store.addSubtask(task.id, 'Wire i18n')
+    const sub = useTasksStore.getState().tasks[0]?.subtasks[0]
+    expect(sub?.done).toBe(false)
+    if (sub) store.toggleSubtask(task.id, sub.id)
+    expect(useTasksStore.getState().tasks[0]?.subtasks[0]?.done).toBe(true)
+
+    const saved = localStorage.getItem('planeto.tasks')
+    expect(saved).toContain('Add language selector')
+    expect(saved).toContain('in-progress')
+  })
+})

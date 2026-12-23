@@ -1,0 +1,392 @@
+/*
+ * PlanetoIDE design tokens. Specification: docs/DESIGN_SYSTEM.md.
+ *
+ * 1. :root           raw tokens, the single source of truth (usable from any CSS or inline style).
+ * 2. reduced motion  overrides of the motion tokens.
+ * 3. @theme inline   maps the tokens to Tailwind 4 utilities.
+ *
+ * Import after "tailwindcss" in the same entry stylesheet. Font files are imported in main.tsx.
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* Surfaces: minimalist architectural matte graphite dark mode */
+  --bg-primary: #121316;
+  --bg-title: #121316;
+  --bg-activity: #121316;
+  --bg-sidebar: #15161a;
+  --bg-panel: #15161a;
+  --bg-editor: #111215;
+  --bg-elevated: #1c1d22;
+  --bg-card: #18191e;
+  --bg-card-warm: #18191e;
+  --bg-rightbar: #111216;
+  --rightbar-surface: #1a1b21;
+  --rightbar-border: rgba(255, 255, 255, 0.08);
+  --rightbar-accent: #bc93ff;
+  --rightbar-fg: #f4f4f6;
+  --rightbar-fg-muted: #999ba8;
+  --rightbar-connected: #22c55e;
+  --bg-preview: #111215;
+  --bg-terminal: #121316;
+  --bg-status: #121316;
+  --bg-input: #1a1b20;
+  --bg-popover: #1c1d22;
+  --bg-overlay: rgba(8, 9, 12, 0.72);
+  --bg-hud: rgba(24, 25, 30, 0.94);
+
+  /* Interaction fills, layered over any surface */
+  --fill-control: rgba(255, 255, 255, 0.04);
+  --fill-hover: rgba(255, 255, 255, 0.06);
+  --fill-selected: rgba(255, 255, 255, 0.09);
+  --fill-pressed: rgba(255, 255, 255, 0.12);
+  --fill-accent: rgba(255, 255, 255, 0.08);
+
+  /* Borders: crisp 1px architectural hairlines */
+  --border-subtle: #25272d;
+  --border-strong: #32353d;
+  --border-active: #5a606e;
+  --border-control: #3a3e47;
+
+  /* Text */
+  --text-primary: #e4e6eb;
+  --text-secondary: #9ba1ad;
+  --text-muted: #727885;
+  --text-on-accent: #111215;
+
+  /* Accents: restrained architectural palette */
+  --accent-purple: #8b94a8;
+  --accent-purple-soft: #cfd4df;
+  --accent-pink: #d4899e;
+  --accent-cyan: #7cc4d9;
+  --accent-orange: #d9a074;
+  --accent-yellow: #d9c074;
+  --accent-green: #1db954;
+  --accent-blue: #6b9eff;
+
+  /* Status */
+  --status-success: #46c97a;
+  --status-warning: #e0b35c;
+  --status-error: #e57373;
+  --status-info: #6b9eff;
+  --status-live: #e57373;
+  --window-close-hover: #c42b1c;
+
+  /* Syntax highlighting: clean, restrained dark editor colors */
+  --syntax-keyword: #c586c0;
+  --syntax-string: #ce9178;
+  --syntax-number: #b5cea8;
+  --syntax-function: #dcdcaa;
+  --syntax-type: #4ec9b0;
+  --syntax-variable: #9cdcfe;
+  --syntax-property: #d4d4d4;
+  --syntax-punctuation: #9ca3af;
+  --syntax-comment: #6a737d;
+
+  /* Surfaces without cosmic gradients or neon glow */
+  --gradient-app: linear-gradient(180deg, #121316 0%, #121316 100%);
+  --gradient-sidebar: linear-gradient(180deg, #15161a 0%, #15161a 100%);
+  --gradient-rightbar: linear-gradient(180deg, #15161a 0%, #15161a 100%);
+  --gradient-panel-header: linear-gradient(180deg, #15161a 0%, #15161a 100%);
+  --gradient-terminal: linear-gradient(180deg, #121316 0%, #121316 100%);
+  --gradient-preview: linear-gradient(180deg, #111215 0%, #111215 100%);
+  --gradient-prompt-card: linear-gradient(180deg, #18191e 0%, #18191e 100%);
+  --gradient-prompt-card-border: linear-gradient(90deg, #32353d 0%, #32353d 100%);
+  --gradient-brand: linear-gradient(180deg, #e4e6eb 0%, #9ba1ad 100%);
+  --gradient-slider: linear-gradient(90deg, #8b94a8 0%, #cfd4df 100%);
+  --gradient-knob: linear-gradient(180deg, #2a2d35 0%, #1c1e24 100%);
+
+  /* Flat architectural elevation: zero neon glows */
+  --elevation-card: 0 0 0 0 transparent;
+  --elevation-panel: 0 0 0 0 transparent;
+  --elevation-popover: 0 10px 28px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
+  --glow-prompt: 0 0 0 0 transparent;
+  --glow-prompt-focus: 0 0 0 0 transparent;
+  --glow-accent: 0 0 0 0 transparent;
+  --glow-planet: 0 0 0 0 transparent;
+  --glass-blur: 16px;
+  /* Separate from --glass-blur: set to 0px if the blur slows the preview down. */
+  --hud-blur: 12px;
+
+  /* Corners */
+  --corner-xs: 4px;
+  --corner-sm: 6px;
+  --corner-md: 8px;
+  --corner-lg: 10px;
+  --corner-xl: 10px;
+  --corner-full: 9999px;
+
+  /* Spacing: 4 px grid */
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-1-5: 6px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Typography */
+  --family-ui: 'Inter Variable', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --family-code: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  --fs-caption: 11px;
+  --fs-label: 12px;
+  --fs-body: 13px;
+  --fs-code: 14px;
+  --fs-heading: 15px;
+  --fs-prompt: 16px;
+  --fs-brand: 20px;
+  --lh-caption: 16px;
+  --lh-label: 16px;
+  --lh-body: 20px;
+  --lh-code: 22px;
+  --lh-heading: 20px;
+  --lh-prompt: 24px;
+  --lh-brand: 24px;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  /* Layout: shell */
+  --size-titlebar: 36px;
+  --size-contextbar: 44px;
+  --size-window-control: 46px;
+  --size-activitybar: 48px;
+  --size-sidebar: 240px;
+  --size-sidebar-min: 200px;
+  --size-sidebar-max: 480px;
+  --size-rightbar: 340px;
+  --size-rightbar-min: 280px;
+  --size-rightbar-max: 640px;
+  --size-bottom-panel: 240px;
+  --size-bottom-panel-min: 96px;
+  --size-statusbar: 26px;
+  --size-center-padding: 8px;
+  --size-panel-gap: 8px;
+
+  /* Layout: components */
+  --size-panel-header: 32px;
+  --size-tab: 32px;
+  --size-breadcrumbs: 26px;
+  --size-row: 32px;
+  --size-row-compact: 24px;
+  --size-prompt-card-border: 2px;
+  --size-control: 28px;
+  --size-activity-item: 36px;
+  --size-metric-card-height: 52px;
+  --size-slider-track: 4px;
+  --size-slider-thumb: 14px;
+  --size-knob: 28px;
+  --size-minimap: 72px;
+  --size-resize-handle: 6px;
+  --size-scrollbar: 10px;
+  --size-icon-sm: 14px;
+  --size-icon-md: 16px;
+  --size-icon-lg: 18px;
+  --icon-stroke: 1.75;
+
+  /* Controls */
+  --slider-track: var(--border-control);
+  --slider-thumb: #e6ecf5;
+  --scrollbar-thumb: rgba(255, 255, 255, 0.16);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.28);
+  --disabled-opacity: 0.45;
+
+  /* Focus */
+  --focus-ring-color: #8b94a8;
+  --focus-ring-width: 1.5px;
+  --focus-ring-offset: 1px;
+  --focus-ring-shadow: inset 0 0 0 1.5px #8b94a8;
+
+  /* Motion: animate transform and opacity only */
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 280ms;
+  --duration-ambient: 6s;
+  --easing-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --easing-exit: cubic-bezier(0.4, 0, 1, 1);
+  --easing-ambient: cubic-bezier(0.45, 0, 0.55, 1);
+  --motion-shift: 6px;
+  --motion-press-scale: 0.97;
+  --motion-ambient-state: running;
+
+  /* Layers */
+  --layer-base: 0;
+  --layer-sticky: 10;
+  --layer-resize: 20;
+  --layer-titlebar: 30;
+  --layer-popover: 40;
+  --layer-overlay: 50;
+  --layer-dialog: 60;
+  --layer-toast: 70;
+  --layer-tooltip: 80;
+}
+
+/* 1ms rather than 0 keeps transitionend and animationend events firing. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 1ms;
+    --duration-base: 1ms;
+    --duration-slow: 1ms;
+    --duration-ambient: 1ms;
+    --motion-shift: 0px;
+    --motion-press-scale: 1;
+    --motion-ambient-state: paused;
+  }
+}
+
+@theme inline {
+  /* bg-*, border-*, text-*, fill-*, stroke-* */
+  --color-canvas: var(--bg-primary);
+  --color-titlebar: var(--bg-title);
+  --color-activitybar: var(--bg-activity);
+  --color-sidebar: var(--bg-sidebar);
+  --color-panel: var(--bg-panel);
+  --color-editor: var(--bg-editor);
+  --color-elevated: var(--bg-elevated);
+  --color-card: var(--bg-card);
+  --color-card-warm: var(--bg-card-warm);
+  --color-rightbar: var(--bg-rightbar);
+  --color-preview: var(--bg-preview);
+  --color-terminal: var(--bg-terminal);
+  --color-statusbar: var(--bg-status);
+  --color-input: var(--bg-input);
+  --color-popover: var(--bg-popover);
+  --color-overlay: var(--bg-overlay);
+  --color-hud: var(--bg-hud);
+
+  --color-control: var(--fill-control);
+  --color-hover: var(--fill-hover);
+  --color-selected: var(--fill-selected);
+  --color-pressed: var(--fill-pressed);
+  --color-accent-fill: var(--fill-accent);
+
+  --color-line: var(--border-subtle);
+  --color-line-strong: var(--border-strong);
+  --color-line-active: var(--border-active);
+  --color-line-control: var(--border-control);
+
+  --color-fg: var(--text-primary);
+  --color-fg-secondary: var(--text-secondary);
+  --color-fg-muted: var(--text-muted);
+  --color-on-accent: var(--text-on-accent);
+
+  --color-accent-purple: var(--accent-purple);
+  --color-accent-purple-soft: var(--accent-purple-soft);
+  --color-accent-pink: var(--accent-pink);
+  --color-accent-cyan: var(--accent-cyan);
+  --color-accent-orange: var(--accent-orange);
+  --color-accent-yellow: var(--accent-yellow);
+  --color-accent-green: var(--accent-green);
+  --color-accent-blue: var(--accent-blue);
+
+  --color-success: var(--status-success);
+  --color-warning: var(--status-warning);
+  --color-error: var(--status-error);
+  --color-info: var(--status-info);
+  --color-live: var(--status-live);
+  --color-window-close: var(--window-close-hover);
+  --color-focus: var(--focus-ring-color);
+
+  /* bg-gradient-app and similar */
+  --background-image-gradient-app: var(--gradient-app);
+  --background-image-gradient-sidebar: var(--gradient-sidebar);
+  --background-image-gradient-rightbar: var(--gradient-rightbar);
+  --background-image-gradient-panel-header: var(--gradient-panel-header);
+  --background-image-gradient-terminal: var(--gradient-terminal);
+  --background-image-gradient-preview: var(--gradient-preview);
+  --background-image-gradient-prompt-card: var(--gradient-prompt-card);
+  --background-image-gradient-prompt-card-border: var(--gradient-prompt-card-border);
+  --background-image-gradient-brand: var(--gradient-brand);
+  --background-image-gradient-slider: var(--gradient-slider);
+  --background-image-gradient-knob: var(--gradient-knob);
+
+  /* shadow-*, backdrop-blur-glass */
+  --shadow-card: var(--elevation-card);
+  --shadow-panel: var(--elevation-panel);
+  --shadow-popover: var(--elevation-popover);
+  --shadow-glow-prompt: var(--glow-prompt);
+  --shadow-glow-prompt-focus: var(--glow-prompt-focus);
+  --shadow-glow-accent: var(--glow-accent);
+  --shadow-glow-planet: var(--glow-planet);
+  --shadow-focus-inset: var(--focus-ring-shadow);
+  --blur-glass: var(--glass-blur);
+  --blur-hud: var(--hud-blur);
+
+  /* rounded-* (replaces the Tailwind defaults of the same name) */
+  --radius-xs: var(--corner-xs);
+  --radius-sm: var(--corner-sm);
+  --radius-md: var(--corner-md);
+  --radius-lg: var(--corner-lg);
+  --radius-xl: var(--corner-xl);
+
+  /* font-*, text-* */
+  --font-sans: var(--family-ui);
+  --font-mono: var(--family-code);
+  --text-caption: var(--fs-caption);
+  --text-caption--line-height: var(--lh-caption);
+  --text-label: var(--fs-label);
+  --text-label--line-height: var(--lh-label);
+  --text-body: var(--fs-body);
+  --text-body--line-height: var(--lh-body);
+  --text-code: var(--fs-code);
+  --text-code--line-height: var(--lh-code);
+  --text-heading: var(--fs-heading);
+  --text-heading--line-height: var(--lh-heading);
+  --text-prompt: var(--fs-prompt);
+  --text-prompt--line-height: var(--lh-prompt);
+  --text-brand: var(--fs-brand);
+  --text-brand--line-height: var(--lh-brand);
+
+  /* h-*, w-*, size-*, p-*, gap-*. Numeric utilities (p-1 = 4px) keep the Tailwind default. */
+  --spacing-titlebar: var(--size-titlebar);
+  --spacing-contextbar: var(--size-contextbar);
+  --spacing-window-control: var(--size-window-control);
+  --spacing-activitybar: var(--size-activitybar);
+  --spacing-sidebar: var(--size-sidebar);
+  --spacing-rightbar: var(--size-rightbar);
+  --spacing-bottom-panel: var(--size-bottom-panel);
+  --spacing-statusbar: var(--size-statusbar);
+  --spacing-center: var(--size-center-padding);
+  --spacing-panel-gap: var(--size-panel-gap);
+  --spacing-panel-header: var(--size-panel-header);
+  --spacing-tab: var(--size-tab);
+  --spacing-breadcrumbs: var(--size-breadcrumbs);
+  --spacing-row: var(--size-row);
+  --spacing-row-compact: var(--size-row-compact);
+  --spacing-control: var(--size-control);
+  --spacing-activity-item: var(--size-activity-item);
+  --spacing-metric-card: var(--size-metric-card-height);
+  --spacing-knob: var(--size-knob);
+  --spacing-minimap: var(--size-minimap);
+  --spacing-resize-handle: var(--size-resize-handle);
+  --spacing-icon-sm: var(--size-icon-sm);
+  --spacing-icon-md: var(--size-icon-md);
+  --spacing-icon-lg: var(--size-icon-lg);
+
+  /* duration-*, ease-* and the defaults of transition-* */
+  --transition-duration-fast: var(--duration-fast);
+  --transition-duration-base: var(--duration-base);
+  --transition-duration-slow: var(--duration-slow);
+  --ease-standard: var(--easing-standard);
+  --ease-exit: var(--easing-exit);
+  --ease-ambient: var(--easing-ambient);
+  --default-transition-duration: var(--duration-fast);
+  --default-transition-timing-function: var(--easing-standard);
+
+  /* z-* */
+  --z-index-sticky: var(--layer-sticky);
+  --z-index-resize: var(--layer-resize);
+  --z-index-titlebar: var(--layer-titlebar);
+  --z-index-popover: var(--layer-popover);
+  --z-index-overlay: var(--layer-overlay);
+  --z-index-dialog: var(--layer-dialog);
+  --z-index-toast: var(--layer-toast);
+  --z-index-tooltip: var(--layer-tooltip);
+
+  /* opacity-disabled */
+  --opacity-disabled: var(--disabled-opacity);
+}

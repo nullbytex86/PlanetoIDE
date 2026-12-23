@@ -1,0 +1,146 @@
+@import 'tailwindcss';
+@import './tokens.css';
+@import './motion.css';
+
+/* Short windows (e.g. 1366x768). The same limit is in layout/useShortWindow.ts. */
+@custom-variant short (@media (max-height: 820px));
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+  }
+
+  body {
+    background: var(--gradient-app);
+    color: var(--text-primary);
+    font-family: var(--family-ui);
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  input,
+  textarea {
+    user-select: text;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  ::-webkit-scrollbar {
+    width: var(--size-scrollbar);
+    height: var(--size-scrollbar);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    background-clip: padding-box;
+    border: 2px solid transparent;
+    border-radius: var(--corner-full);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-thumb-hover);
+  }
+
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
+@layer components {
+  /*
+   * AI prompt card. The ring stands in for the outline of the text field, so the field itself
+   * uses `outline-none`.
+   */
+  .prompt-card {
+    border: var(--size-prompt-card-border) solid transparent;
+    border-radius: var(--corner-md);
+    background:
+      var(--gradient-prompt-card) padding-box,
+      var(--gradient-prompt-card-border) border-box;
+    box-shadow: var(--glow-prompt);
+  }
+
+  .prompt-card:has(textarea:focus-visible) {
+    box-shadow:
+      0 0 0 var(--focus-ring-width) var(--focus-ring-color),
+      var(--glow-prompt-focus);
+  }
+
+  .app-drag {
+    -webkit-app-region: drag;
+  }
+
+  .app-no-drag {
+    -webkit-app-region: no-drag;
+  }
+
+  /* Thin hover-reveal scrollbar for the right sidebar providers list */
+  .panel-thin-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+
+  .panel-thin-scroll:hover,
+  .panel-thin-scroll:focus-within {
+    scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+  }
+
+  .panel-thin-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .panel-thin-scroll::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 9999px;
+    transition: background-color 180ms ease;
+  }
+
+  .panel-thin-scroll:hover::-webkit-scrollbar-thumb,
+  .panel-thin-scroll:focus-within::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  .panel-thin-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.28);
+  }
+}
+
+/* Keeps pointer events away from iframes while a panel is being resized. */
+body[data-resizing] iframe {
+  pointer-events: none;
+}
+
+/* Settings override of the system motion preference (AppSettings.appearance.reducedMotion). */
+:root[data-reduced-motion='on'] {
+  --duration-fast: 1ms;
+  --duration-base: 1ms;
+  --duration-slow: 1ms;
+  --duration-ambient: 1ms;
+  --motion-shift: 0px;
+  --motion-press-scale: 1;
+  --motion-ambient-state: paused;
+}
+
+:root[data-reduced-motion='off'] {
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 280ms;
+  --duration-ambient: 6s;
+  --motion-shift: 6px;
+  --motion-press-scale: 0.97;
+  --motion-ambient-state: running;
+}

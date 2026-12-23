@@ -1,0 +1,33 @@
+# Dependencies & build outputs
+node_modules/
+out/
+dist/
+coverage/
+# Self-update staging and backup
+out.next/
+out.backup/
+
+# Test & screenshot artifacts (never publish)
+artifacts/
+test-results/
+playwright-report/
+**/*.shots.png
+
+# Secrets & environment
+.env
+.env.*
+*.pem
+*.key
+*.log
+secrets.json
+
+# Local AI / assistant / editor scratch files (never publish)
+.claude/
+.cursor/
+.agents/
+CLAUDE.md
+AGENTS.md
+.cursorrules
+.windsurfrules
+UPDATE1_PROGRESS.md
+FILE_OWNERSHIP.md

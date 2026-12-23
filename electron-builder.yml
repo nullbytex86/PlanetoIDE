@@ -1,0 +1,28 @@
+appId: com.planetoide.app
+productName: PlanetoIDE
+directories:
+  output: dist
+asar: false
+files:
+  - out/**
+  - build/icon.png
+  - package.json
+  - node_modules/node-pty/**
+  - node_modules/typescript/**
+  - node_modules/typescript-language-server/**
+  - '!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}'
+  - '!**/*.map'
+win:
+  icon: build/icon.ico
+  target:
+    - target: portable
+      arch:
+        - x64
+    - target: dir
+      arch:
+        - x64
+  signExecutable: false
+portable:
+  artifactName: PlanetoIDE-${version}-portable.exe
+# Releases are uploaded by .github/workflows/release.yml, never by electron-builder itself.
+publish: null

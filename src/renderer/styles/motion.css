@@ -1,0 +1,110 @@
+/*
+ * Shared microinteractions. Only transform, opacity and hover colours are animated, and every
+ * value comes from the motion tokens, so reduced motion (system or setting) applies on its own.
+ * Outline and box-shadow are left out on purpose: focus rings must appear instantly.
+ * Nothing delays an element becoming interactive, and there are no exit animations.
+ */
+
+@layer base {
+  :where(button, select, [role='tablist'] > [role='presentation']) {
+    transition-property: color, background-color, border-color, opacity, scale;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--easing-standard);
+  }
+
+  /* Press feedback for compact buttons only; tabs, menu items and tree rows stay still. */
+  :where(button[aria-label]:not([role])):active:not(:disabled) {
+    scale: var(--motion-press-scale);
+  }
+}
+
+@layer components {
+  /* Shown panels. These restart when `display` comes back, without remounting anything. */
+  [data-region='primarySidebar'][data-hidden='false'] {
+    animation: motion-from-left var(--duration-base) var(--easing-standard);
+  }
+
+  [data-region='rightSidebar'][data-hidden='false'] {
+    animation: motion-from-right var(--duration-base) var(--easing-standard);
+  }
+
+  [data-region='bottomPanel'][data-hidden='false'] {
+    animation: motion-from-below var(--duration-base) var(--easing-standard);
+  }
+
+  /* Opacity only: the preview iframe is never moved. */
+  [data-region='preview'][data-hidden='false'] {
+    animation: motion-fade var(--duration-base) var(--easing-standard);
+  }
+
+  /* Bottom panel tab content and newly opened editor tabs. */
+  [id^='bottom-tabpanel-']:not(.hidden),
+  [role='tablist'] > [role='presentation'],
+  .motion-fade {
+    animation: motion-fade var(--duration-fast) var(--easing-standard);
+  }
+
+  /* Popovers, context menus and dialogs. */
+  .motion-pop,
+  dialog[open] {
+    animation: motion-from-above var(--duration-fast) var(--easing-standard);
+  }
+
+  dialog[open]::backdrop {
+    animation: motion-fade var(--duration-fast) var(--easing-standard);
+  }
+
+  /*
+   * New activity card. It slides from the left because overflow on that side cannot make the
+   * horizontal stream show a scrollbar.
+   */
+  .motion-card {
+    animation: motion-from-left var(--duration-slow) var(--easing-standard);
+  }
+
+  /* Busy indicator; stands still under reduced motion. */
+  .motion-spin {
+    animation: motion-spin 1s linear infinite;
+    animation-play-state: var(--motion-ambient-state);
+  }
+}
+
+@keyframes motion-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes motion-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--motion-shift)));
+  }
+}
+
+@keyframes motion-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(var(--motion-shift));
+  }
+}
+
+@keyframes motion-from-above {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--motion-shift)));
+  }
+}
+
+@keyframes motion-from-below {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-shift));
+  }
+}
+
+@keyframes motion-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

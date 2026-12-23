@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="planeto-logo-title">
+  <title id="planeto-logo-title">PlanetoIDE</title>
+  <defs>
+    <linearGradient id="planeto-logo-planet" x1="40" y1="14" x2="22" y2="49" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffaa80"/>
+      <stop offset=".38" stop-color="#ff7eb6"/>
+      <stop offset=".72" stop-color="#a879ff"/>
+      <stop offset="1" stop-color="#7096ff"/>
+    </linearGradient>
+    <linearGradient id="planeto-logo-ring" x1="-29" y1="0" x2="29" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7096ff"/>
+      <stop offset=".35" stop-color="#b18aff"/>
+      <stop offset=".7" stop-color="#ff8fc0"/>
+      <stop offset="1" stop-color="#ffb894"/>
+    </linearGradient>
+    <mask id="planeto-logo-cut" x="0" y="0" width="64" height="64" maskUnits="userSpaceOnUse">
+      <path fill="#fff" d="M0 0h64v64H0z"/>
+      <path fill="none" stroke="#000" stroke-width="8" d="M-29 0A29 9 0 0 0 29 0" transform="translate(32 32) rotate(-26)"/>
+    </mask>
+  </defs>
+  <ellipse rx="29" ry="9" fill="none" stroke="url(#planeto-logo-ring)" stroke-width="4" transform="translate(32 32) rotate(-26)"/>
+  <circle cx="32" cy="32" r="18" fill="url(#planeto-logo-planet)" mask="url(#planeto-logo-cut)"/>
+</svg>

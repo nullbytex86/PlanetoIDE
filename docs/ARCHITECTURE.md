@@ -1,0 +1,41 @@
+# Architektura PlanetoIDE
+
+## Procesy
+- **Main** (`src/main`): okno, lifecycle, protokół `app://` (renderer produkcyjny), handlery IPC, CSP, pliki otwartego folderu i narzędzia.
+- **Preload** (`src/preload`): `contextBridge` wystawia wyłącznie `window.planeto: PlanetoApi` (typ z `src/shared/types.ts`).
+- **Renderer** (`src/renderer`): React, bez Node.js.
+
+## Struktura
+```
+src/shared/            kontrakty IPC i typy
+src/main/              index, window, security, ipc, protocol, core/ i domeny narzędzi
+src/preload/           index (składa API), bridge, moduł na narzędzie
+src/renderer/
+  layout/ workbench/ components/ui/   powłoka
+  features/            editor, explorer, terminal, git, ai, ...
+  workbench/integration/  składanie features w sloty powłoki
+  state/               store'y Zustand
+  services/            dostęp do PlanetoApi + adapter przeglądarkowy
+  motion/ styles/ assets/
+tests/{unit,e2e}/  scripts/
+```
+
+## Zależności modułów
+`shared` ← wszyscy. `features/*` komunikują się przez store'y w `state/`. `workbench` składa features (kompozycja), features nie importują `workbench`. Każdy panel ma własny Error Boundary.
+
+## Przepływ danych
+- **Pliki:** `state/workspaceStore` → `services/planeto` → IPC → `src/main/workspace` → dysk; zmiany z zewnątrz: watcher → `workspace:change` → store. Bez otwartego folderu i w przeglądarce store używa danych demonstracyjnych.
+- **Narzędzia:** store narzędzia → `planeto.<narzędzie>` → IPC → domena w `src/main/<narzędzie>` → proces potomny lub worker; wyniki strumieniowe wracają zdarzeniami. Domeny dostają otwarty folder od `src/main/workspace` i zwalniają zasoby przy jego zmianie.
+- **Polecenia:** menu, paleta i skróty korzystają z jednego rejestru w `workbench/commands/`.
+- **Discord:** store'y → `features/discord/presence.ts` (usuwa ukryte dane) → `planeto.discord.update` → walidacja w `src/main/discord` → lokalny pipe Discorda.
+- **Aktualizacje:** `src/main/updates` sprawdza GitHub Releases i przygotowuje lokalną kompilację, która jest podmieniana przy zamknięciu.
+
+## Kontrakty IPC
+Kanały są stałymi w `src/shared/`; każdy handler sprawdza `senderFrame` (główna ramka, dozwolony origin) i argumenty. Brak generycznego `invoke(channel)`. Przewidywalne niepowodzenia to `OperationResult` z `ok: false`, nie wyjątki.
+
+## Granice bezpieczeństwa
+- Pliki projektu: renderer zna tylko `workspaceId` i ścieżki względne. Main sprawdza każdą ścieżkę leksykalnie i przez `realpath`; linki, `.git` i `userData` są niedostępne. Usuwanie tylko do kosza, po potwierdzeniu.
+- Otwarty projekt jest niezaufany. Programy, argumenty i `cwd` ustala main; konfiguracja projektu nie może niczego uruchomić bez zgody w natywnym dialogu.
+- Okno: nawigacja i `window.open` zablokowane; uprawnienia (kamera, mikrofon, schowek itd.) odrzucane.
+- CSP produkcyjny ogranicza skrypty do `'self'`; `style-src 'unsafe-inline'` jest wyjątkiem dla Monaco i stylów inline.
+- Sekrety: tylko w main, `safeStorage`.
