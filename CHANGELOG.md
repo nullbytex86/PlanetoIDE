@@ -30,6 +30,8 @@ its GitHub release and is what the app shows in "What's New".
 ### Performance
 
 - The installed app starts directly; the former portable `.exe` unpacked itself at every start.
+- Less memory at idle: the built-in TypeScript service starts when an editor is first used, and
+  not at all while the language server answers.
 - Translations of compiler messages that the interface cannot show, and build leftovers of the
   terminal library, are no longer shipped.
 

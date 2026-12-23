@@ -31,6 +31,8 @@ Nagłówki kategorii zostają po angielsku: aplikacja tłumaczy je sama.
 
 - Zainstalowana aplikacja uruchamia się bezpośrednio; dawny przenośny `.exe` rozpakowywał się przy
   każdym starcie.
+- Mniejsze zużycie pamięci w bezczynności: wbudowana usługa TypeScript uruchamia się przy
+  pierwszym użyciu edytora, a gdy odpowiada serwer językowy, wcale.
 - Nie są już dołączane tłumaczenia komunikatów kompilatora, których interfejs nie może pokazać,
   ani pozostałości po budowaniu biblioteki terminala.
 
