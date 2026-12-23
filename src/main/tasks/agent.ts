@@ -3,7 +3,7 @@ import { execFile, execFileSync, spawn } from 'node:child_process'
 import { extname } from 'node:path'
 import { createInterface } from 'node:readline'
 import { promisify } from 'node:util'
-import type { TaskAgent } from '@shared/tasks'
+import type { TaskAgent, TaskEffort } from '@shared/tasks'
 import { system32 } from '../core/system32'
 import { shellEnvironment } from '../terminal/environment'
 
@@ -44,6 +44,12 @@ export const AGENT_ARGS: Readonly<Record<TaskAgent, readonly string[]>> = {
     '--json',
     '-',
   ],
+}
+
+/** How each agent is told how hard to think. */
+export function effortArgs(agent: TaskAgent, effort: TaskEffort): readonly string[] {
+  // Codex takes a config override; unquoted, so it passes through cmd.exe unchanged.
+  return agent === 'claude' ? ['--effort', effort] : ['-c', `model_reasoning_effort=${effort}`]
 }
 
 export interface AgentListeners {
@@ -159,6 +165,7 @@ export async function startAgent(
   prompt: string,
   listeners: AgentListeners,
   model?: string,
+  effort?: TaskEffort,
 ): Promise<AgentProcess | null> {
   const program = await resolveProgram(agent)
   if (!program) return null
@@ -167,8 +174,12 @@ export async function startAgent(
   // The agent runs in the workspace: a `node.exe` planted there must not answer a CLI shim.
   env['NoDefaultCurrentDirectoryInExePath'] = '1'
 
-  // `model` was checked against `TASK_MODELS`, which only Claude has entries in.
-  const args = [...AGENT_ARGS[agent], ...(model ? ['--model', model] : [])]
+  // `model` and `effort` were checked against `TASK_MODELS` and `TASK_EFFORTS`.
+  const args = [
+    ...AGENT_ARGS[agent],
+    ...(model ? ['--model', model] : []),
+    ...(effort ? effortArgs(agent, effort) : []),
+  ]
   const options = { cwd, env, windowsHide: true }
   // A batch shim only runs through cmd.exe. Its path is quoted; the arguments are known values.
   const child = SHIM_EXTENSIONS.includes(extname(program).toLowerCase())

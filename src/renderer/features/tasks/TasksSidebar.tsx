@@ -15,6 +15,7 @@ import { useTaskAgentStore } from '../../state/taskAgentStore'
 import { useTasksStore } from '../../state/tasksStore'
 import { tr } from '../../i18n/tr'
 import { TaskAiPanel } from './TaskAgent'
+import { TaskGroups } from './TaskGroups'
 import { TaskThumbnails } from './TaskImages'
 
 const PRIORITY_BADGE: Readonly<Record<TaskPriority, string>> = {
@@ -181,80 +182,86 @@ export function TasksSidebar() {
             </button>
           </div>
         ) : (
-          <ul className="flex flex-col gap-1.5">
-            {filtered.map((task) => {
-              const proj = projects.find((p) => p.id === task.projectId)
-              return (
-                <li
-                  key={task.id}
-                  className="border-line bg-card flex flex-col gap-1.5 rounded-sm border p-2"
-                >
-                  <div className="flex items-start justify-between gap-1">
-                    <p className="text-body text-fg min-w-0 flex-1 font-medium break-words">
-                      {task.title}
-                    </p>
-                    <div className="flex shrink-0 items-center">
-                      <button
-                        type="button"
-                        aria-label={tr('Implement {0} with AI', task.title)}
-                        title={tr('Implement with AI')}
-                        onClick={() => void choose(task.id)}
-                        className="text-accent-purple hover:bg-accent-fill flex size-6 items-center justify-center rounded-sm"
-                      >
-                        <Sparkles aria-hidden="true" className="size-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={tr('Edit task {0}', task.title)}
-                        title={tr('Edit task')}
-                        onClick={() => editTask(task.id)}
-                        className="text-fg-muted hover:text-fg flex size-6 items-center justify-center rounded-sm"
-                      >
-                        <Pencil aria-hidden="true" className="size-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={tr('Delete {0}', task.title)}
-                        onClick={() => deleteTask(task.id)}
-                        className="text-fg-muted hover:text-error flex size-6 items-center justify-center rounded-sm"
-                      >
-                        <Trash2 aria-hidden="true" className="size-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                  <TaskThumbnails images={task.images} />
-                  <div className="flex flex-wrap items-center gap-1">
-                    {proj && (
-                      <span className="bg-elevated text-caption text-accent-cyan rounded-xs px-1.5 py-0.5">
-                        {proj.name}
-                      </span>
-                    )}
-                    <span
-                      className={cx(
-                        'text-caption rounded-xs border px-1.5 py-0.5 capitalize',
-                        PRIORITY_BADGE[task.priority],
-                      )}
+          <TaskGroups tasks={filtered}>
+            {(group) => (
+              <ul className="flex flex-col gap-1.5">
+                {group.map((task) => {
+                  const proj = projects.find((p) => p.id === task.projectId)
+                  return (
+                    <li
+                      key={task.id}
+                      className="border-line bg-card flex flex-col gap-1.5 rounded-sm border p-2"
                     >
-                      {task.priority}
-                    </span>
-                    <select
-                      aria-label={tr('Status for {0}', task.title)}
-                      value={task.status}
-                      onChange={(event) => moveTask(task.id, event.target.value as TaskStatus)}
-                      className="border-line bg-input text-caption text-fg-secondary ml-auto h-5 rounded-xs border px-1"
-                    >
-                      {TASK_STATUSES.map((st) => (
-                        <option key={st} value={st}>
-                          {st}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <TaskAiPanel taskId={task.id} />
-                </li>
-              )
-            })}
-          </ul>
+                      <div className="flex items-start justify-between gap-1">
+                        <p className="text-body text-fg min-w-0 flex-1 font-medium break-words">
+                          {task.title}
+                        </p>
+                        <div className="flex shrink-0 items-center">
+                          <button
+                            type="button"
+                            aria-label={tr('Implement {0} with AI', task.title)}
+                            title={tr('Implement with AI')}
+                            onClick={() => void choose(task.id)}
+                            className="text-accent-purple hover:bg-accent-fill flex size-6 items-center justify-center rounded-sm"
+                          >
+                            <Sparkles aria-hidden="true" className="size-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={tr('Edit task {0}', task.title)}
+                            title={tr('Edit task')}
+                            onClick={() => editTask(task.id)}
+                            className="text-fg-muted hover:text-fg flex size-6 items-center justify-center rounded-sm"
+                          >
+                            <Pencil aria-hidden="true" className="size-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={tr('Delete {0}', task.title)}
+                            onClick={() => deleteTask(task.id)}
+                            className="text-fg-muted hover:text-error flex size-6 items-center justify-center rounded-sm"
+                          >
+                            <Trash2 aria-hidden="true" className="size-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                      <TaskThumbnails images={task.images} />
+                      <div className="flex flex-wrap items-center gap-1">
+                        {proj && (
+                          <span className="bg-elevated text-caption text-accent-cyan rounded-xs px-1.5 py-0.5">
+                            {proj.name}
+                          </span>
+                        )}
+                        <span
+                          className={cx(
+                            'text-caption rounded-xs border px-1.5 py-0.5 capitalize',
+                            PRIORITY_BADGE[task.priority],
+                          )}
+                        >
+                          {task.priority}
+                        </span>
+                        <select
+                          aria-label={tr('Status for {0}', task.title)}
+                          value={task.status}
+                          onChange={(event) =>
+                            moveTask(task.id, event.target.value as TaskStatus)
+                          }
+                          className="border-line bg-input text-caption text-fg-secondary ml-auto h-5 rounded-xs border px-1"
+                        >
+                          {TASK_STATUSES.map((st) => (
+                            <option key={st} value={st}>
+                              {st}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <TaskAiPanel taskId={task.id} />
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </TaskGroups>
         )}
       </div>
     </div>

@@ -1,9 +1,12 @@
 /** Lets an AI agent carry out a task and moves the task along while it works. */
 import {
+  DEFAULT_TASK_EFFORT,
   TASK_AGENTS,
+  TASK_EFFORTS,
   TASK_PROMPT_LIMIT,
   type TaskAgent,
   type TaskAgentDoneEvent,
+  type TaskEffort,
   type TaskItem,
   type TaskStatus,
 } from '@shared/tasks'
@@ -30,6 +33,8 @@ interface TaskAgentState {
   readonly agent: TaskAgent | null
   /** The model for that agent; `null` leaves it to the agent. */
   readonly model: string | null
+  /** How hard the agent thinks about a task. */
+  readonly effort: TaskEffort
   /** The task whose model picker is open. */
   readonly choosing: string | null
   /** By task id. Kept for this session only. */
@@ -37,6 +42,7 @@ interface TaskAgentState {
 
   detect(): Promise<void>
   setAgent(agent: TaskAgent, model?: string | null): void
+  setEffort(effort: TaskEffort): void
   /**
    * Opens the model picker of a task. `chat` when there is no agent to run, so the task was
    * handed to the AI chat instead.
@@ -81,6 +87,10 @@ export function taskPrompt(task: TaskItem, followUp?: string, summary?: string):
   // A long description is cut before the new request is.
   return `${text.slice(0, TASK_PROMPT_LIMIT - next.length)}${next}`
 }
+
+/** The picked effort, or the default when the agent does not offer it. */
+const effortFor = (agent: TaskAgent | null, effort: TaskEffort): TaskEffort =>
+  agent === null || TASK_EFFORTS[agent].includes(effort) ? effort : DEFAULT_TASK_EFFORT
 
 const findTask = (taskId: string): TaskItem | undefined =>
   useTasksStore.getState().tasks.find((t) => t.id === taskId)
@@ -146,6 +156,7 @@ export const useTaskAgentStore = create<TaskAgentState>()((set, get) => {
     agents: [],
     agent: null,
     model: null,
+    effort: DEFAULT_TASK_EFFORT,
     choosing: null,
     runs: {},
 
@@ -158,14 +169,18 @@ export const useTaskAgentStore = create<TaskAgentState>()((set, get) => {
       )
       const current = get().agent
       const kept = current !== null && agents.includes(current)
+      const agent = kept ? current : (agents[0] ?? null)
       set({
         agents,
-        agent: kept ? current : (agents[0] ?? null),
+        agent,
         model: kept ? get().model : null,
+        effort: effortFor(agent, get().effort),
       })
     },
 
-    setAgent: (agent, model = null) => set({ agent, model }),
+    setAgent: (agent, model = null) =>
+      set({ agent, model, effort: effortFor(agent, get().effort) }),
+    setEffort: (effort) => set({ effort }),
 
     choose: async (taskId) => {
       if (get().agent === null) await get().detect()
@@ -185,7 +200,7 @@ export const useTaskAgentStore = create<TaskAgentState>()((set, get) => {
       const task = findTask(taskId)
       if (!task || isActive(get().runs[taskId])) return 'agent'
       const api = planeto.tasks
-      const { agent, model } = get()
+      const { agent, model, effort } = get()
       if (!api?.runAgent || agent === null) {
         useTasksStore.getState().sendTaskToAi(taskId, 'implement')
         return 'chat'
@@ -218,6 +233,7 @@ export const useTaskAgentStore = create<TaskAgentState>()((set, get) => {
           runId,
           agent,
           ...(model ? { model } : {}),
+          effort,
           prompt: taskPrompt(task, followUp, summary),
         })
         const current = get().runs[taskId]
@@ -228,8 +244,7 @@ export const useTaskAgentStore = create<TaskAgentState>()((set, get) => {
           // Saying no leaves the result of the earlier run on screen.
           if (before) put(taskId, before)
           else remove(taskId)
-        }
-        else markRunning(taskId, current)
+        } else markRunning(taskId, current)
       }
       return 'agent'
     },

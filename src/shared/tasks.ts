@@ -82,6 +82,16 @@ export const TASK_MODELS: Readonly<Record<TaskAgent, readonly string[]>> = {
   codex: [],
 }
 
+export type TaskEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
+
+/** How hard an agent can be told to think. */
+export const TASK_EFFORTS: Readonly<Record<TaskAgent, readonly TaskEffort[]>> = {
+  claude: ['low', 'medium', 'high', 'xhigh', 'max'],
+  codex: ['low', 'medium', 'high'],
+}
+
+export const DEFAULT_TASK_EFFORT: TaskEffort = 'medium'
+
 export const TASK_PROMPT_LIMIT = 20_000
 
 export interface TaskAgentRunRequest {
@@ -90,6 +100,8 @@ export interface TaskAgentRunRequest {
   readonly agent: TaskAgent
   /** One of `TASK_MODELS` for this agent. */
   readonly model?: string
+  /** One of `TASK_EFFORTS` for this agent. */
+  readonly effort?: TaskEffort
   readonly prompt: string
 }
 

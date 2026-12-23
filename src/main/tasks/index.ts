@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import {
   EMPTY_TASKS_SNAPSHOT,
   TASK_AGENTS,
+  TASK_EFFORTS,
   TASK_MODELS,
   TASK_PROMPT_LIMIT,
   TASKS_EVENT,
@@ -41,9 +42,11 @@ function isRunRequest(args: readonly unknown[]): args is [TaskAgentRunRequest] {
     typeof v['runId'] === 'string' &&
     v['runId'].length > 0 &&
     (TASK_AGENTS as readonly unknown[]).includes(v['agent']) &&
-    // The model ends up on a command line, so only the known names pass.
+    // The model and effort end up on a command line, so only the known names pass.
     (v['model'] === undefined ||
       (TASK_MODELS[v['agent'] as TaskAgent] as readonly unknown[]).includes(v['model'])) &&
+    (v['effort'] === undefined ||
+      (TASK_EFFORTS[v['agent'] as TaskAgent] as readonly unknown[]).includes(v['effort'])) &&
     typeof v['prompt'] === 'string' &&
     v['prompt'].length > 0 &&
     v['prompt'].length <= TASK_PROMPT_LIMIT
@@ -122,7 +125,7 @@ export function createTasksDomain(
           return failure('IO_ERROR', 'Tasks could not be saved to disk.')
         }
       },
-      [TASKS_INVOKE.runAgent]: async ({ workspaceId, runId, agent, model, prompt }) => {
+      [TASKS_INVOKE.runAgent]: async ({ workspaceId, runId, agent, model, effort, prompt }) => {
         const workspace = context.getWorkspace(workspaceId)
         if (!workspace) return failure('NOT_FOUND', 'The project is no longer open.')
         if (active) return failure('NOT_AVAILABLE', 'AI is already working on another task.')
@@ -154,7 +157,7 @@ export function createTasksDomain(
             exit: (error?: string) =>
               finish(runId, error === undefined ? undefined : localize(error)),
           }
-          const child = await start(agent, workspace.root, prompt, listeners, model)
+          const child = await start(agent, workspace.root, prompt, listeners, model, effort)
           if (!child) {
             if (!abandoned()) active = null
             return failure('NOT_AVAILABLE', 'The AI agent is not installed.')

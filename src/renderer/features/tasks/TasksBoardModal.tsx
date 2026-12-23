@@ -31,16 +31,9 @@ import { useTaskAgentStore } from '../../state/taskAgentStore'
 import { useTasksStore } from '../../state/tasksStore'
 import { tr } from '../../i18n/tr'
 import { TaskAiPanel } from './TaskAgent'
+import { STATUS_LABELS, TaskGroups } from './TaskGroups'
 import { TaskImagesField, TaskThumbnails } from './TaskImages'
 import { useTaskImageInput } from './useTaskImageInput'
-
-const STATUS_LABELS: Readonly<Record<TaskStatus, string>> = {
-  ideas: tr('Ideas'),
-  todo: tr('To Do'),
-  'in-progress': tr('In Progress'),
-  review: tr('Review'),
-  completed: tr('Completed'),
-}
 
 const PRIORITY_STYLE: Readonly<Record<TaskPriority, string>> = {
   low: 'text-fg-secondary bg-elevated',
@@ -594,68 +587,75 @@ export function TasksBoardModal() {
           )}
 
           {view === 'grid' && (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {visibleTasks.map((task) => (
-                <TaskCard
-                  key={task.id}
-                  task={task}
-                  projectName={projectNameOf(task.projectId)}
-                  onCloseBoard={() => setBoardOpen(false)}
-                />
-              ))}
-            </div>
+            <TaskGroups tasks={visibleTasks}>
+              {(group) => (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {group.map((task) => (
+                    <TaskCard
+                      key={task.id}
+                      task={task}
+                      projectName={projectNameOf(task.projectId)}
+                      onCloseBoard={() => setBoardOpen(false)}
+                    />
+                  ))}
+                </div>
+              )}
+            </TaskGroups>
           )}
 
           {view === 'list' && (
-            <div className="flex flex-col gap-1.5">
-              {visibleTasks.map((task) => (
-                <div
-                  key={task.id}
-                  className="border-line bg-card flex flex-wrap items-center gap-3 rounded-sm border px-3 py-2"
-                >
-                  <span className="text-body text-fg min-w-0 flex-1 truncate font-medium">
-                    {task.title}
-                  </span>
-                  {projectNameOf(task.projectId) && (
-                    <span className="bg-elevated text-caption text-accent-cyan rounded-xs px-1.5 py-0.5">
-                      {projectNameOf(task.projectId)}
-                    </span>
-                  )}
-                  <span className="text-caption text-fg-secondary capitalize">{task.priority}</span>
-                  <span className="text-caption text-fg-secondary">
-                    {STATUS_LABELS[task.status]}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={tr('Edit task {0}', task.title)}
-                    title={tr('Edit task')}
-                    onClick={() => editTask(task.id)}
-                    className="text-fg-muted hover:text-fg hover:bg-hover flex size-6 items-center justify-center rounded-sm"
-                  >
-                    <Pencil aria-hidden="true" className="size-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={tr('Implement {0} with AI', task.title)}
-                    title={tr('Implement with AI')}
-                    onClick={() => {
-                      void choose(task.id).then((where) => {
-                        if (where === 'chat') setBoardOpen(false)
-                      })
-                    }}
-                    className="text-accent-purple hover:bg-accent-fill flex size-6 items-center justify-center rounded-sm"
-                  >
-                    <Sparkles aria-hidden="true" className="size-3.5" />
-                  </button>
-                  <div className="basis-full empty:hidden">
-                    <TaskThumbnails images={task.images} />
-                  </div>
-                  <div className="basis-full empty:hidden">
-                    <TaskAiPanel taskId={task.id} />
-                  </div>
+            <TaskGroups tasks={visibleTasks}>
+              {(group) => (
+                <div className="flex flex-col gap-1.5">
+                  {group.map((task) => (
+                    <div
+                      key={task.id}
+                      className="border-line bg-card flex flex-wrap items-center gap-3 rounded-sm border px-3 py-2"
+                    >
+                      <span className="text-body text-fg min-w-0 flex-1 truncate font-medium">
+                        {task.title}
+                      </span>
+                      {projectNameOf(task.projectId) && (
+                        <span className="bg-elevated text-caption text-accent-cyan rounded-xs px-1.5 py-0.5">
+                          {projectNameOf(task.projectId)}
+                        </span>
+                      )}
+                      <span className="text-caption text-fg-secondary capitalize">
+                        {task.priority}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={tr('Edit task {0}', task.title)}
+                        title={tr('Edit task')}
+                        onClick={() => editTask(task.id)}
+                        className="text-fg-muted hover:text-fg hover:bg-hover flex size-6 items-center justify-center rounded-sm"
+                      >
+                        <Pencil aria-hidden="true" className="size-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={tr('Implement {0} with AI', task.title)}
+                        title={tr('Implement with AI')}
+                        onClick={() => {
+                          void choose(task.id).then((where) => {
+                            if (where === 'chat') setBoardOpen(false)
+                          })
+                        }}
+                        className="text-accent-purple hover:bg-accent-fill flex size-6 items-center justify-center rounded-sm"
+                      >
+                        <Sparkles aria-hidden="true" className="size-3.5" />
+                      </button>
+                      <div className="basis-full empty:hidden">
+                        <TaskThumbnails images={task.images} />
+                      </div>
+                      <div className="basis-full empty:hidden">
+                        <TaskAiPanel taskId={task.id} />
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              )}
+            </TaskGroups>
           )}
         </div>
       </div>

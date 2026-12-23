@@ -44,7 +44,7 @@ describe('implementing a task with an agent', () => {
   beforeEach(() => {
     api.runAgent.mockReset().mockResolvedValue({ ok: true, value: { started: true } })
     api.stopAgent.mockReset()
-    useTaskAgentStore.setState({ runs: {}, choosing: null, model: null })
+    useTaskAgentStore.setState({ runs: {}, choosing: null, model: null, effort: 'medium' })
     useTasksStore.setState({ loaded: true, tasks: [], projects: [] })
     useWorkspaceStore.setState({
       project: { id: 'w1', source: 'live' } as never,
@@ -106,6 +106,16 @@ describe('implementing a task with an agent', () => {
     await implement(id)
     expect(api.runAgent).toHaveBeenCalledWith(expect.objectContaining({ model: 'opus' }))
     expect(useTaskAgentStore.getState().choosing).toBeNull()
+  })
+
+  it('runs with medium effort unless another one is picked', async () => {
+    await implement(id)
+    expect(api.runAgent).toHaveBeenLastCalledWith(expect.objectContaining({ effort: 'medium' }))
+    api.done?.({ runId: runIdOf(id), ok: true })
+
+    useTaskAgentStore.getState().setEffort('high')
+    await implement(id)
+    expect(api.runAgent).toHaveBeenLastCalledWith(expect.objectContaining({ effort: 'high' }))
   })
 
   it('sends what to do next together with the task', async () => {

@@ -1,4 +1,4 @@
-import { TASK_MODELS, type TaskAgent } from '@shared/tasks'
+import { TASK_EFFORTS, TASK_MODELS, type TaskAgent, type TaskEffort } from '@shared/tasks'
 import { CheckCircle2, LoaderCircle, Send, Sparkles, Square, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { cx } from '../../components/ui/cx'
@@ -17,12 +17,24 @@ const MODEL_NAMES: Readonly<Record<string, string>> = {
   haiku: 'Haiku',
 }
 
-/** Which agent and model carry out tasks. */
+const EFFORT_NAMES: Readonly<Record<TaskEffort, string>> = {
+  low: 'Effort: low',
+  medium: 'Effort: medium',
+  high: 'Effort: high',
+  xhigh: 'Effort: very high',
+  max: 'Effort: maximum',
+}
+
+const SELECT = 'border-line-control bg-input text-caption text-fg h-6 w-full rounded-xs border px-1'
+
+/** Which agent and model carry out tasks, and with how much effort. */
 function TaskModelSelect() {
   const agents = useTaskAgentStore((state) => state.agents)
   const agent = useTaskAgentStore((state) => state.agent)
   const model = useTaskAgentStore((state) => state.model)
   const setAgent = useTaskAgentStore((state) => state.setAgent)
+  const effort = useTaskAgentStore((state) => state.effort)
+  const setEffort = useTaskAgentStore((state) => state.setEffort)
   const detect = useTaskAgentStore((state) => state.detect)
 
   // Finds an agent installed since the last look.
@@ -31,28 +43,42 @@ function TaskModelSelect() {
   }, [detect])
 
   return (
-    <select
-      aria-label={tr('AI model for this task')}
-      value={`${agent ?? ''}:${model ?? ''}`}
-      onChange={(event) => {
-        const [name, picked] = event.target.value.split(':')
-        setAgent(name as TaskAgent, picked || null)
-      }}
-      className="border-line-control bg-input text-caption text-fg h-6 w-full rounded-xs border px-1"
-    >
-      {agents.map((name) => (
-        <optgroup key={name} label={AGENT_NAMES[name]}>
-          <option value={`${name}:`}>
-            {AGENT_NAMES[name]} · {tr('default model')}
-          </option>
-          {TASK_MODELS[name].map((id) => (
-            <option key={id} value={`${name}:${id}`}>
-              {AGENT_NAMES[name]} · {MODEL_NAMES[id] ?? id}
+    <>
+      <select
+        aria-label={tr('AI model for this task')}
+        value={`${agent ?? ''}:${model ?? ''}`}
+        onChange={(event) => {
+          const [name, picked] = event.target.value.split(':')
+          setAgent(name as TaskAgent, picked || null)
+        }}
+        className={SELECT}
+      >
+        {agents.map((name) => (
+          <optgroup key={name} label={AGENT_NAMES[name]}>
+            <option value={`${name}:`}>
+              {AGENT_NAMES[name]} · {tr('default model')}
             </option>
-          ))}
-        </optgroup>
-      ))}
-    </select>
+            {TASK_MODELS[name].map((id) => (
+              <option key={id} value={`${name}:${id}`}>
+                {AGENT_NAMES[name]} · {MODEL_NAMES[id] ?? id}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+      <select
+        aria-label={tr('AI effort for this task')}
+        value={effort}
+        onChange={(event) => setEffort(event.target.value as TaskEffort)}
+        className={SELECT}
+      >
+        {TASK_EFFORTS[agent ?? 'claude'].map((level) => (
+          <option key={level} value={level}>
+            {tr(EFFORT_NAMES[level])}
+          </option>
+        ))}
+      </select>
+    </>
   )
 }
 

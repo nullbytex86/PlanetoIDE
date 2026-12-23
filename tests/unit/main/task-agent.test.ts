@@ -3,7 +3,7 @@ import { TASKS_EVENT, TASKS_INVOKE, type TasksEventMap } from '@shared/tasks'
 import { describe, expect, it, vi } from 'vitest'
 import type { ToolContext } from '../../../src/main/core/tool-domain'
 import { createTasksDomain } from '../../../src/main/tasks'
-import { parseAgentLine, pickProgram, type AgentListeners } from '../../../src/main/tasks/agent'
+import { effortArgs, parseAgentLine, pickProgram, type AgentListeners } from '../../../src/main/tasks/agent'
 
 const request = { workspaceId: 'w1', runId: 'r1', agent: 'claude', prompt: 'do it' } as const
 
@@ -45,6 +45,7 @@ describe('running an agent on a task', () => {
       'C:\\project',
       'do it',
       expect.anything(),
+      undefined,
       undefined,
     )
 
@@ -96,6 +97,14 @@ describe('running an agent on a task', () => {
     expect(isValid([{ ...request, model: 'opus' }])).toBe(true)
     expect(isValid([{ ...request, model: 'opus & calc' }])).toBe(false)
     expect(isValid([{ ...request, agent: 'codex', model: 'opus' }])).toBe(false)
+    expect(isValid([{ ...request, effort: 'medium' }])).toBe(true)
+    expect(isValid([{ ...request, effort: 'high & calc' }])).toBe(false)
+    expect(isValid([{ ...request, agent: 'codex', effort: 'max' }])).toBe(false)
+  })
+
+  it('passes the effort the way each agent expects it', () => {
+    expect(effortArgs('claude', 'medium')).toEqual(['--effort', 'medium'])
+    expect(effortArgs('codex', 'high')).toEqual(['-c', 'model_reasoning_effort=high'])
   })
 })
 
