@@ -1,8 +1,10 @@
 /// <reference lib="dom" />
 import type { Locator, Page } from '@playwright/test'
-import { expect, setContentSize, test } from './app'
+import { attachSkill, expect, setContentSize, test } from './app'
+import { row } from './workspace'
 
-const composer = (page: Page) => page.getByRole('textbox', { name: 'Prompt', exact: true })
+/** With attached context the composer edits a component; without, it holds a plain prompt. */
+const composer = (page: Page, name = 'Prompt') => page.getByRole('textbox', { name, exact: true })
 const activity = (page: Page, name: string) =>
   page.getByRole('navigation', { name: 'Activity Bar' }).getByRole('button', { name, exact: true })
 
@@ -51,18 +53,19 @@ test('loads Monaco and its workers without CSP violations', async ({
   await page.reload()
 
   const editor = page.getByTestId('editor-ready')
-  // The demo opens scrolled to the damping widget, so the file header is off screen.
-  await expect(editor.locator('.view-lines')).toContainText('friction')
+  await expect(editor.locator('.view-lines')).toContainText('startApp')
   // Explorer is the default active activity; only click it if not already pressed.
   const explorerBtn = activity(page, 'Explorer')
   if ((await explorerBtn.getAttribute('aria-pressed')) !== 'true') await explorerBtn.click()
+  await row(page, 'src/styles').click()
   for (const [file, text] of [
-    ['index.html', '<!doctype'],
-    ['style.css', '--space'],
-    ['vibe_config.json', 'retro-orbitals'],
-    ['main.js', 'friction'],
+    ['src/components/TopBar.tsx', 'renderTopBar'],
+    ['src/styles/theme.css', '--bg-canvas'],
+    ['package.json', 'starter-workspace'],
+    ['README.md', 'Open a local project folder'],
+    ['src/app.ts', 'startApp'],
   ] as const) {
-    await page.locator('#primary-sidebar').getByRole('treeitem', { name: file }).click()
+    await row(page, file).click()
     await expect(editor.locator('.view-lines')).toContainText(text)
   }
   await expect.poll(() => page.workers().length).toBeGreaterThan(0)
@@ -79,23 +82,19 @@ test('restores a prompt from history into the composer without sending it', asyn
   planeto: { page, errors },
 }) => {
   const prompt = 'Make the planets pulse to the beat'
-  await composer(page).fill(prompt)
-  await composer(page).press('Control+Enter')
-  await expect(composer(page)).toHaveValue('')
+  await attachSkill(page)
+  const editing = composer(page, 'Edit Component with AI')
+  await editing.fill(prompt)
+  await editing.press('Control+Enter')
+  await expect(editing).toHaveValue('')
 
-  // From the popover of the composer.
-  await composer(page).fill('something else')
-  await page.getByRole('button', { name: 'Prompt History' }).click()
-  const popover = page.getByRole('group', { name: 'Prompt History' })
-  await popover.getByRole('button', { name: prompt }).click()
-  await expect(popover).toBeHidden()
-  await expect(composer(page)).toHaveValue(prompt)
-  await expect(composer(page)).toBeFocused()
-
-  // From the hub, with the right sidebar closed.
-  await composer(page).fill('')
-  await page.getByRole('button', { name: 'Close AI assistant' }).click()
-  await expect(composer(page)).toBeHidden()
+  // From the hub, with the right sidebar closed and nothing attached any more.
+  await page
+    .locator('#right-sidebar')
+    .getByRole('button', { name: /^Remove Skill:/ })
+    .click()
+  await page.getByRole('button', { name: 'Close panel' }).click()
+  await expect(page.locator('#right-sidebar')).toBeHidden()
   await activity(page, 'Vibe & Project Hub').click()
   const sidebar = page.locator('#primary-sidebar')
   await sidebar.getByRole('button', { name: 'Prompts' }).click()
@@ -114,8 +113,8 @@ test('lists the sample diagnostics in Problems with their totals', async ({
 }) => {
   await page.getByRole('tab', { name: 'Problems' }).click()
   const panel = page.locator('#bottom-panel').getByRole('tabpanel')
-  await expect(panel.getByRole('status')).toHaveText('1 error, 2 warnings, 2 infos, 1 hint')
-  await expect(panel.locator('[data-problem]')).toHaveCount(6)
+  await expect(panel.getByRole('status')).toHaveText('1 hint')
+  await expect(panel.locator('[data-problem]')).toHaveCount(1)
   await expect(panel).toContainText('Sample data, not code analysis.')
 })
 
@@ -125,7 +124,7 @@ test('fits the editor, bottom panel and status bar into 1366x768', async ({
   await setContentSize({ app, page }, 1366, 768)
   await expect.poll(() => page.evaluate(() => window.innerHeight)).toBe(768)
   const editor = page.getByTestId('editor-ready')
-  await expect(editor.locator('.view-lines')).toContainText('friction')
+  await expect(editor.locator('.view-lines')).toContainText('startApp')
 
   for (const target of [
     page.locator('#flow-canvas'),

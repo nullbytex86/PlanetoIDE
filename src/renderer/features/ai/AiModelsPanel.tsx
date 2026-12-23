@@ -24,11 +24,13 @@ import { cx } from '../../components/ui/cx'
 import { IconButton } from '../../components/ui/IconButton'
 import { Tooltip } from '../../components/ui/Tooltip'
 import { useT, type TranslationKey } from '../../i18n'
+import { tr } from '../../i18n/tr'
 import { planeto } from '../../services/planeto'
 import { useAiProvidersStore } from '../../state/aiProvidersStore'
 import { useAiStore } from '../../state/aiStore'
 import { AiCliWindow, disposeCliTerminal, subscribeCliExit, type ActiveCliTab } from './AiCliWindow'
 import { ProviderIcon } from './ProviderIcon'
+import { WorkModeSelector } from './WorkModeSelector'
 
 export type ProviderFilterId = 'all' | 'coding' | 'cloud' | 'local'
 
@@ -81,7 +83,7 @@ export const AI_MODEL_CATALOG: readonly AiModelEntry[] = [
     id: 'qwen2.5-coder:32b',
     providerId: 'ollama',
     name: 'Ollama',
-    subtitle: 'Modele lokalne',
+    subtitle: 'Local models',
     defaultModel: 'qwen2.5-coder:32b',
     filters: ['all', 'coding', 'local'],
   },
@@ -97,7 +99,7 @@ export const AI_MODEL_CATALOG: readonly AiModelEntry[] = [
     id: 'openrouter/auto',
     providerId: 'openrouter',
     name: 'OpenRouter',
-    subtitle: 'Wiele modeli',
+    subtitle: 'Many models',
     defaultModel: 'anthropic/claude-sonnet-4.5',
     filters: ['all', 'cloud'],
   },
@@ -153,6 +155,7 @@ export function AiModelsPanel({ onOpenSettings, onClose }: AiModelsPanelProps) {
   const send = useAiStore((state) => state.send)
   const stop = useAiStore((state) => state.stop)
   const focusRequest = useAiStore((state) => state.focusRequest)
+  const errorMessage = useAiStore((state) => state.errorMessage)
 
   const [filter, setFilter] = useState<ProviderFilterId>('all')
   const [query, setQuery] = useState('')
@@ -162,6 +165,8 @@ export function AiModelsPanel({ onOpenSettings, onClose }: AiModelsPanelProps) {
   const [urlInput, setUrlInput] = useState('')
   const [modelInput, setModelInput] = useState('')
   const [busy, setBusy] = useState(false)
+  // Keeps the composer while it has focus, so emptying the text does not remove it mid-typing.
+  const [editing, setEditing] = useState(false)
 
   // Real CLI detection & embedded interactive CLI sessions
   const [cliInfos, setCliInfos] = useState<readonly AiCliInfo[]>([])
@@ -276,7 +281,7 @@ export function AiModelsPanel({ onOpenSettings, onClose }: AiModelsPanelProps) {
       if (!q) return true
       return (
         entry.name.toLowerCase().includes(q) ||
-        entry.subtitle.toLowerCase().includes(q) ||
+        tr(entry.subtitle).toLowerCase().includes(q) ||
         entry.defaultModel.toLowerCase().includes(q)
       )
     })
@@ -463,12 +468,16 @@ export function AiModelsPanel({ onOpenSettings, onClose }: AiModelsPanelProps) {
 
       {/* Fixed Search Bar + Horizontal Filter Tabs */}
       <div className="flex shrink-0 flex-col gap-3 px-4 pt-1">
-        {attachedChips.length > 0 && (
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[12px] font-medium text-[#999BA8]">{tr('Mode')}</span>
+          <WorkModeSelector />
+        </div>
+        {(attachedChips.length > 0 || draft !== '' || reply !== '' || running || editing) && (
           <div className="flex flex-col gap-2 rounded-[10px] border border-[#BC93FF]/40 bg-[#1A1B21] p-3">
             <div className="flex items-center justify-between gap-1">
               <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[#F4F4F6]">
                 <Sparkles aria-hidden="true" className="size-3.5 text-[#BC93FF]" />
-                {t('ai.editComponentTitle')}
+                {attachedChips.length > 0 ? t('ai.editComponentTitle') : tr('Prompt')}
               </span>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -481,7 +490,7 @@ export function AiModelsPanel({ onOpenSettings, onClose }: AiModelsPanelProps) {
                   <span className="truncate">{chip.label}</span>
                   <button
                     type="button"
-                    aria-label={`Remove ${chip.label}`}
+                    aria-label={tr('Remove {0}', chip.label)}
                     onClick={() => removeChip(chip.id)}
                     className="shrink-0 text-[#999BA8] transition-colors hover:text-[#F4F4F6]"
                   >
@@ -495,6 +504,8 @@ export function AiModelsPanel({ onOpenSettings, onClose }: AiModelsPanelProps) {
               rows={2}
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
+              onFocus={() => setEditing(true)}
+              onBlur={() => setEditing(false)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
                   event.preventDefault()
@@ -502,7 +513,7 @@ export function AiModelsPanel({ onOpenSettings, onClose }: AiModelsPanelProps) {
                 }
               }}
               placeholder={t('ai.editPlaceholder')}
-              aria-label={t('ai.editComponentTitle')}
+              aria-label={attachedChips.length > 0 ? t('ai.editComponentTitle') : tr('Prompt')}
               className="resize-none rounded-[8px] border border-[rgba(255,255,255,0.08)] bg-[#111216] p-2 text-[12px] text-[#F4F4F6] placeholder:text-[#999BA8] outline-none focus:border-[#BC93FF]/60"
             />
             <div className="flex items-center justify-end gap-1.5">
@@ -544,6 +555,11 @@ export function AiModelsPanel({ onOpenSettings, onClose }: AiModelsPanelProps) {
                 </button>
               )}
             </div>
+            {errorMessage && (
+              <p role="alert" className="text-error text-[12px]">
+                {errorMessage}
+              </p>
+            )}
             {reply && (
               <div className="max-h-28 overflow-auto rounded-[8px] border border-[rgba(255,255,255,0.08)] bg-[#111216] p-2 text-[12px] whitespace-pre-wrap text-[#999BA8]">
                 {reply}
@@ -577,7 +593,7 @@ export function AiModelsPanel({ onOpenSettings, onClose }: AiModelsPanelProps) {
           {query ? (
             <button
               type="button"
-              aria-label="Clear search"
+              aria-label={tr('Clear search')}
               onClick={() => {
                 setQuery('')
                 searchInputRef.current?.focus()
@@ -600,7 +616,7 @@ export function AiModelsPanel({ onOpenSettings, onClose }: AiModelsPanelProps) {
         <div
           ref={tabListRef}
           role="tablist"
-          aria-label="Provider categories"
+          aria-label={tr('Provider categories')}
           className="relative flex items-center gap-4 overflow-x-auto border-b border-[rgba(255,255,255,0.08)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {FILTERS.map((f) => {
@@ -642,7 +658,7 @@ export function AiModelsPanel({ onOpenSettings, onClose }: AiModelsPanelProps) {
         {cliError && (
           <div className="border-error/40 bg-error/10 text-error mb-3 flex items-center justify-between gap-2 rounded-[8px] border px-3 py-2 text-[12px]">
             <span className="truncate">{cliError}</span>
-            <button type="button" onClick={() => setCliError(null)} aria-label="Dismiss">
+            <button type="button" onClick={() => setCliError(null)} aria-label={tr('Dismiss')}>
               <X aria-hidden="true" className="size-3.5" />
             </button>
           </div>
@@ -660,7 +676,7 @@ export function AiModelsPanel({ onOpenSettings, onClose }: AiModelsPanelProps) {
               </div>
               <button
                 type="button"
-                aria-label="Close connect panel"
+                aria-label={tr('Close connect panel')}
                 onClick={() => setConnectId(null)}
                 className="flex size-6 items-center justify-center rounded-[6px] text-[#999BA8] transition-colors hover:bg-[rgba(255,255,255,0.06)] hover:text-[#F4F4F6]"
               >
@@ -676,7 +692,7 @@ export function AiModelsPanel({ onOpenSettings, onClose }: AiModelsPanelProps) {
                 placeholder={
                   connectMeta?.hasKey ? t('ai.keySavedPlaceholder') : t('ai.apiKeyPlaceholder')
                 }
-                aria-label="API Key"
+                aria-label={tr('API Key')}
                 className="h-8 rounded-[8px] border border-[rgba(255,255,255,0.08)] bg-[#111216] px-2.5 text-[12px] text-[#F4F4F6] placeholder:text-[#999BA8] outline-none focus:border-[#BC93FF]/60"
               />
             )}
@@ -685,7 +701,7 @@ export function AiModelsPanel({ onOpenSettings, onClose }: AiModelsPanelProps) {
               <select
                 value={modelInput}
                 onChange={(event) => setModelInput(event.target.value)}
-                aria-label="Model ID"
+                aria-label={tr('Model ID')}
                 className="h-8 rounded-[8px] border border-[rgba(255,255,255,0.08)] bg-[#111216] px-2.5 text-[12px] text-[#F4F4F6] outline-none focus:border-[#BC93FF]/60"
               >
                 {connectModels.map((m) => (
@@ -699,8 +715,8 @@ export function AiModelsPanel({ onOpenSettings, onClose }: AiModelsPanelProps) {
                 type="text"
                 value={modelInput}
                 onChange={(event) => setModelInput(event.target.value)}
-                placeholder="Model ID (e.g. claude-sonnet-4-5-20250929)"
-                aria-label="Model ID"
+                placeholder={tr('Model ID (e.g. {0})', 'claude-sonnet-4-5-20250929')}
+                aria-label={tr('Model ID')}
                 className="h-8 rounded-[8px] border border-[rgba(255,255,255,0.08)] bg-[#111216] px-2.5 text-[12px] text-[#F4F4F6] placeholder:text-[#999BA8] outline-none focus:border-[#BC93FF]/60"
               />
             )}
@@ -709,8 +725,8 @@ export function AiModelsPanel({ onOpenSettings, onClose }: AiModelsPanelProps) {
               type="text"
               value={urlInput}
               onChange={(event) => setUrlInput(event.target.value)}
-              placeholder="Base URL"
-              aria-label="Base URL"
+              placeholder={tr('Base URL')}
+              aria-label={tr('Base URL')}
               className="h-8 rounded-[8px] border border-[rgba(255,255,255,0.08)] bg-[#111216] px-2.5 text-[12px] text-[#F4F4F6] placeholder:text-[#999BA8] outline-none focus:border-[#BC93FF]/60"
             />
 
@@ -792,7 +808,7 @@ export function AiModelsPanel({ onOpenSettings, onClose }: AiModelsPanelProps) {
                           {entry.name}
                         </p>
                         <p className="truncate text-[12px] leading-4 text-[#999BA8]">
-                          {liveSession ? liveSession.label : entry.subtitle}
+                          {liveSession ? liveSession.label : tr(entry.subtitle)}
                         </p>
                       </div>
                     </button>
@@ -948,7 +964,9 @@ export function AiModelsPanel({ onOpenSettings, onClose }: AiModelsPanelProps) {
                         {entry.name}
                       </p>
                       <p className="truncate text-[12px] leading-4 text-[#999BA8]">
-                        {cliInstalled ? `${entry.subtitle} · ${cli.command}` : entry.subtitle}
+                        {cliInstalled
+                          ? `${tr(entry.subtitle)} · ${cli.command}`
+                          : tr(entry.subtitle)}
                       </p>
                     </div>
 

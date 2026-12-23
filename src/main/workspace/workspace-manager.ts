@@ -44,6 +44,7 @@ import {
 import { EMPTY_SESSION } from './session'
 import { createStateFile, type FolderRecord } from './state-file'
 import { watchWorkspace } from './watcher'
+import { localize } from '../core/localize'
 
 export const STATE_FILE_NAME = 'workspace-state.json'
 
@@ -84,6 +85,8 @@ export function createWorkspaceManager(options: WorkspaceManagerOptions) {
   const lifecycle = createSerialQueue()
   let active: ActiveWorkspace | null = null
   let dialogOpen = false
+  /** A folder named on the command line, until the renderer has opened it. */
+  let requested: string | null = null
   /** The renderer is gone: the folder stays open, but the developer tools have closed it. */
   let suspended = false
 
@@ -233,6 +236,12 @@ export function createWorkspaceManager(options: WorkspaceManagerOptions) {
   return {
     hasOpenFolder: (): boolean => active !== null,
 
+    /** Stable across restarts; `null` when `workspaceId` no longer names the open folder. */
+    folderId: (workspaceId?: string): string | null =>
+      active !== null && (workspaceId === undefined || active.id === workspaceId)
+        ? active.folderId
+        : null,
+
     getToolWorkspace: (workspaceId: string): ToolWorkspace | null =>
       !suspended && active?.id === workspaceId ? active.tool : null,
 
@@ -280,8 +289,8 @@ export function createWorkspaceManager(options: WorkspaceManagerOptions) {
     createProject: (): Promise<OperationResult<OpenedWorkspace>> =>
       withDialog(async () => {
         const { canceled, filePath } = await showSave({
-          title: 'New Project',
-          buttonLabel: 'Create Project',
+          title: localize('New Project'),
+          buttonLabel: localize('Create Project'),
           properties: ['createDirectory', 'dontAddToRecent'],
         })
         if (canceled || filePath === '') return failure('CANCELLED', 'No project was created.')
@@ -342,9 +351,29 @@ export function createWorkspaceManager(options: WorkspaceManagerOptions) {
         }),
       ),
 
+    /** Remembers a folder for `restore` at start-up, or for `openRequested` later. */
+    requestOpen: (path: string): void => {
+      requested = path
+    },
+
+    openRequested: (): Promise<OperationResult<OpenedWorkspace>> =>
+      lifecycle(() =>
+        reportingFailure(async () => {
+          const path = requested
+          requested = null
+          return path === null ? unavailable() : activate(path, false)
+        }),
+      ),
+
     restore: (): Promise<OperationResult<OpenedWorkspace | null>> =>
       lifecycle(() =>
         reportingFailure<OpenedWorkspace | null>(async () => {
+          if (requested !== null) {
+            const path = requested
+            requested = null
+            const result = await activate(path, false)
+            if (result.ok) return result
+          }
           // A reload of the renderer gets the folder that is already open.
           if (active !== null) {
             if (suspended) {
@@ -431,10 +460,10 @@ export function createWorkspaceManager(options: WorkspaceManagerOptions) {
           const question = {
             type: 'warning' as const,
             title: 'PlanetoIDE',
-            message: `Move "${basename(target.value)}" to the Recycle Bin?`,
+            message: localize(`Move "${basename(target.value)}" to the Recycle Bin?`),
             // Which of several equally named entries: relative, never an absolute path.
             detail: path,
-            buttons: ['Move to Recycle Bin', 'Cancel'],
+            buttons: [localize('Move to Recycle Bin'), localize('Cancel')],
             defaultId: 1,
             cancelId: 1,
             noLink: true,

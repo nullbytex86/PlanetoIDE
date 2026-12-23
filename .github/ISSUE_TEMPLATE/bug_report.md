@@ -19,7 +19,7 @@ labels: bug
 ## Środowisko
 
 - Wersja PlanetoIDE:
-- Paczka (portable / win-unpacked / npm run dev):
+- Paczka (instalator / win-unpacked / npm run dev):
 - Windows:
 
 ## Logi lub zrzuty ekranu

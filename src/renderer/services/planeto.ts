@@ -46,8 +46,8 @@ const browserApi: PlanetoApi = {
     trashEntry: () => notAvailable(),
     onChange: () => () => {},
   },
-  preview: { openDemoExternal: () => notAvailable() },
-  app: { getInfo: () => notAvailable() },
+  preview: { start: () => notAvailable(), openExternal: () => notAvailable() },
+  app: { getInfo: () => notAvailable(), setLanguage: () => notAvailable() },
 }
 
 export const planeto: PlanetoApi = window.planeto ?? browserApi

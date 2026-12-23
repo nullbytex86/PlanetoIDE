@@ -11,8 +11,15 @@ import {
 import { parseSettings } from '@/state/settingsStore'
 
 const NOW = 10_000_000
+const EVERYTHING = {
+  ...DEFAULT_SETTINGS.discord,
+  enabled: true,
+  shareProject: true,
+  shareFile: true,
+  shareRepository: true,
+}
 const INPUT: PresenceInput = {
-  settings: { ...DEFAULT_SETTINGS.discord, enabled: true },
+  settings: EVERYTHING,
   project: { id: 'ws', name: 'orbit', isLive: true },
   fileName: 'App.tsx',
   aiModel: 'Claude Opus',
@@ -26,6 +33,17 @@ const INPUT: PresenceInput = {
 describe('Discord presence', () => {
   it('is off by default', () => {
     expect(derivePresence({ ...INPUT, settings: DEFAULT_SETTINGS.discord })).toBeNull()
+  })
+
+  it('does not name the project or the file until each is turned on', () => {
+    const settings = { ...DEFAULT_SETTINGS.discord, enabled: true }
+    expect(derivePresence({ ...INPUT, settings })).toMatchObject({
+      workspaceId: null,
+      project: null,
+      file: null,
+      language: 'react',
+      showRepository: false,
+    })
   })
 
   it('carries everything that is allowed', () => {
@@ -42,13 +60,13 @@ describe('Discord presence', () => {
   })
 
   it.each([
-    ['showProject', 'project', null],
-    ['showFile', 'file', null],
+    ['shareProject', 'project', null],
+    ['shareFile', 'file', null],
     ['showLanguage', 'language', null],
     ['showActivity', 'activity', null],
     ['showAiModel', 'aiModel', null],
     ['showElapsed', 'showElapsed', false],
-    ['showRepository', 'workspaceId', null],
+    ['shareRepository', 'workspaceId', null],
   ] as const)('%s removes the data', (option, field, expected) => {
     const settings = { ...INPUT.settings, [option]: false }
     const presence = derivePresence({ ...INPUT, settings })
@@ -87,8 +105,14 @@ describe('Discord settings', () => {
   it('falls back to defaults for missing and invalid values', () => {
     expect(parseSettings(JSON.stringify({ version: 2 })).discord).toEqual(DEFAULT_SETTINGS.discord)
     const { discord } = parseSettings(
-      JSON.stringify({ version: 2, discord: { enabled: 'yes', showFile: false } }),
+      JSON.stringify({ version: 2, discord: { enabled: 'yes', shareFile: true } }),
     )
-    expect(discord).toEqual({ ...DEFAULT_SETTINGS.discord, showFile: false })
+    expect(discord).toEqual({ ...DEFAULT_SETTINGS.discord, shareFile: true })
+  })
+
+  it('does not take name sharing over from settings saved by 0.1.0', () => {
+    const saved = { enabled: true, showProject: true, showFile: true, showRepository: true }
+    const { discord } = parseSettings(JSON.stringify({ version: 2, discord: saved }))
+    expect(discord).toEqual({ ...DEFAULT_SETTINGS.discord, enabled: true })
   })
 })

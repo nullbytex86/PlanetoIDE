@@ -21,6 +21,7 @@ import type { GuardContext } from '../workspace/path-guard'
 import { hasExactKeys } from '../workspace/session'
 import { compileExpression } from './matcher'
 import type { ListJob, SearchJob, SearchMessage } from './run'
+import { localize } from '../core/localize'
 
 /**
  * Starts a worker and returns how to terminate it. `onStopped` reports that it failed or exited;
@@ -119,7 +120,7 @@ export function createSearchController(
   }
 
   const fail = (search: RunningSearch): void =>
-    end(search, 'failed', 'The search could not be completed.')
+    end(search, 'failed', localize('The search could not be completed.'))
 
   const receive = (search: RunningSearch, message: SearchMessage): void => {
     // A terminated worker may still have messages on the way.
@@ -212,7 +213,7 @@ export function createSearchController(
           throw error
         }
         search.timer = setTimeout(
-          () => end(search, 'failed', 'The search took too long and was stopped.'),
+          () => end(search, 'failed', localize('The search took too long and was stopped.')),
           SEARCH_LIMITS.timeoutMs,
         )
         return success()

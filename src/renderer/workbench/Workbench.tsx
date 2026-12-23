@@ -12,7 +12,7 @@ import { isPanelOnScreen, isPanelShown, useLayoutStore } from '../state/layoutSt
 import { CenterArea } from './CenterArea'
 import { useCommandShortcuts } from './commands/useCommandShortcuts'
 import { ProjectMapGraphModal } from '../features/map'
-import { MiniPlayer } from '../features/music'
+import { LocalAudio, MiniPlayer } from '../features/music'
 import { TasksBoardModal } from '../features/tasks'
 import { useOpenFolderShortcut } from './openFolder'
 import { CommandPalette } from './palette/CommandPalette'
@@ -176,6 +176,7 @@ export function Workbench() {
       <ShellDialogs />
       <ProjectMapGraphModal />
       <TasksBoardModal />
+      <LocalAudio />
       <MiniPlayer />
     </div>
   )

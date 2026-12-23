@@ -36,17 +36,17 @@ test('opens a real folder, lists it lazily and opens its files', async ({
     'main.js': 'const ALPHA_MARKER = 1\n',
     'src/app.ts': 'export const NESTED_MARKER = 2\n',
   })
-  const banner = page.getByRole('banner')
+  const statusBar = page.getByRole('contentinfo', { name: 'Status Bar' })
   await showExplorer(page)
 
   // A cancelled folder dialog changes nothing.
   await chooseFolder(app, null)
-  await toolbar(page, 'Open Folder').click()
-  await expect(tree(page, 'Retro Orbitals')).toBeVisible()
+  await page.keyboard.press('Control+o')
+  await expect(tree(page, 'Workspace')).toBeVisible()
 
   await openFolder(app, page, folder, 'alpha')
-  await expect(banner).toContainText('alpha')
-  await expect(banner.getByText('Demo', { exact: true })).toHaveCount(0)
+  await expect(statusBar).toContainText('alpha')
+  await expect(statusBar.getByText('Demo', { exact: true })).toHaveCount(0)
   await expect(sidebar(page).getByRole('treeitem')).toHaveCount(2)
   await expect(row(page, 'src')).toHaveAttribute('aria-expanded', 'false')
   await expect(row(page, 'src/app.ts')).toHaveCount(0)

@@ -1,5 +1,5 @@
 /**
- * Language service contract v1.2 (PHASE 4). FROZEN: change only through a CONTRACT CHANGE REQUEST.
+ * Language service contract v1.2 (PHASE 4).
  *
  * TypeScript and JavaScript only, by the bundled server in its own process. LSP stays inside main:
  * the renderer sees workspace paths and 1-based positions, never URIs. Text from the server is

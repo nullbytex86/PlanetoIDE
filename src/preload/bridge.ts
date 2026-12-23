@@ -10,14 +10,19 @@ interface EventMap extends IpcEventMap, ToolEventMap {}
 
 type Failure = Extract<OperationResult, { ok: false }>
 
+/** Follows the language the page reports, for the one text made here. */
+let isPolish = false
+
 export async function invoke<C extends keyof InvokeMap>(
   channel: C,
   ...args: InvokeMap[C]['args']
 ): Promise<InvokeMap[C]['result'] | Failure> {
+  if (channel === 'app:set-language') isPolish = args[0] === 'pl'
   try {
     return await ipcRenderer.invoke(channel, ...args)
   } catch {
-    return { ok: false, error: { code: 'INTERNAL', message: 'The operation failed.' } }
+    const message = isPolish ? 'Operacja się nie powiodła.' : 'The operation failed.'
+    return { ok: false, error: { code: 'INTERNAL', message } }
   }
 }
 

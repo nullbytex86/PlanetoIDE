@@ -6,6 +6,7 @@ import {
   FolderPlus,
   MicVocal,
   Pause,
+  PictureInPicture2,
   Play,
   Repeat,
   Shuffle,
@@ -22,6 +23,7 @@ import { Tooltip } from '../../components/ui/Tooltip'
 import { useT } from '../../i18n'
 import { planeto } from '../../services/planeto'
 import { useMusicStore } from '../../state/musicStore'
+import { tr } from '../../i18n/tr'
 
 const HEIGHT_STORAGE_KEY = 'planeto.spotify.height'
 const DEFAULT_HEIGHT = 164
@@ -131,14 +133,17 @@ export function SpotifyWidget() {
     readonly key: string
     readonly data: TrackLyrics | null
   } | null>(null)
-  const [currentTime, setCurrentTime] = useState(0)
-  const [duration, setDuration] = useState(0)
+  const currentTime = useMusicStore((state) => state.currentTime)
+  const duration = useMusicStore((state) => state.duration)
+  const seekLocal = useMusicStore((state) => state.seekLocal)
+  const miniOpen = useMusicStore((state) => state.open)
+  const toggleMini = useMusicStore((state) => state.toggleOpen)
   const [spotifyPos, setSpotifyPos] = useState<number | null>(null)
   const [scrubPos, setScrubPos] = useState<number | null>(null)
   const [shuffle, setShuffle] = useState(false)
-  const [repeat, setRepeat] = useState(false)
+  const repeat = useMusicStore((state) => state.repeat)
+  const toggleRepeat = useMusicStore((state) => state.toggleRepeat)
 
-  const audioRef = useRef<HTMLAudioElement>(null)
   const activeLyricRef = useRef<HTMLButtonElement>(null)
   const isScrubbingRef = useRef(false)
   const seekLockedRef = useRef(false)
@@ -236,10 +241,6 @@ export function SpotifyWidget() {
     return () => window.clearInterval(tick)
   }, [currentTrack, nowPlaying?.playing, nowPlaying?.durationSec, hasSpotifyPos])
 
-  useEffect(() => {
-    if (audioRef.current) audioRef.current.volume = volume
-  }, [volume])
-
   const updateVolume = (next: number) => {
     setVolume(next)
     if (!currentTrack && planeto.music) {
@@ -249,13 +250,6 @@ export function SpotifyWidget() {
       }, 60)
     }
   }
-
-  useEffect(() => {
-    const audio = audioRef.current
-    if (!audio || !currentTrack) return
-    if (playing) void audio.play().catch(() => setPlaying(false))
-    else audio.pause()
-  }, [playing, currentTrack, setPlaying])
 
   const sendSystem = async (cmd: 'play-pause' | 'next' | 'previous') => {
     seekLockedRef.current = false
@@ -276,8 +270,7 @@ export function SpotifyWidget() {
    */
   const commitSeek = (targetSec: number) => {
     if (currentTrack) {
-      setCurrentTime(targetSec)
-      if (audioRef.current) audioRef.current.currentTime = targetSec
+      seekLocal(targetSec)
       return
     }
     setSpotifyPos(targetSec)
@@ -462,7 +455,7 @@ export function SpotifyWidget() {
           role="separator"
           tabIndex={0}
           aria-orientation="horizontal"
-          aria-label="Resize Spotify player"
+          aria-label={tr('Resize Spotify player')}
           aria-valuemin={MIN_HEIGHT}
           aria-valuemax={MAX_HEIGHT}
           aria-valuenow={height}
@@ -494,17 +487,6 @@ export function SpotifyWidget() {
         </div>
       )}
 
-      <audio
-        ref={audioRef}
-        src={currentTrack?.dataUrl}
-        loop={repeat}
-        onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
-        onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
-        onEnded={() => {
-          if (!repeat) nextTrack()
-        }}
-      />
-
       {/* Top row: Spotify logo + title + actions */}
       <header
         className={cx('flex shrink-0 items-center justify-between gap-2', !collapsed && 'mb-2.5')}
@@ -526,13 +508,23 @@ export function SpotifyWidget() {
             tooltip={hasLyrics ? t('spotify.lyrics') : t('spotify.noLyrics')}
             tooltipSide="top"
             icon={MicVocal}
-            disabled={!hasLyrics}
+            aria-disabled={!hasLyrics || undefined}
+            aria-description={hasLyrics ? undefined : t('spotify.noLyrics')}
             aria-pressed={lyricsVisible}
             onClick={toggleLyrics}
             className={cx(
-              'size-7 rounded-[7px] text-[#999BA8] hover:bg-[rgba(255,255,255,0.08)] hover:text-[#F4F4F6]',
+              'aria-disabled:opacity-disabled size-7 rounded-[7px] text-[#999BA8] hover:bg-[rgba(255,255,255,0.08)] hover:text-[#F4F4F6]',
               lyricsVisible && 'bg-[#BC93FF]/18 text-[#BC93FF] hover:text-[#BC93FF]',
             )}
+          />
+          <IconButton
+            label={tr('Mini Player')}
+            tooltip={tr('Mini Player')}
+            tooltipSide="top"
+            icon={PictureInPicture2}
+            aria-pressed={miniOpen}
+            onClick={toggleMini}
+            className="size-7 rounded-[7px] text-[#999BA8] hover:bg-[rgba(255,255,255,0.08)] hover:text-[#F4F4F6]"
           />
           <IconButton
             label={t('spotify.addLocal')}
@@ -727,7 +719,7 @@ export function SpotifyWidget() {
                   tooltipSide="top"
                   icon={Repeat}
                   aria-pressed={repeat}
-                  onClick={() => setRepeat((v) => !v)}
+                  onClick={toggleRepeat}
                   className={cx(
                     'size-6 rounded-[6px] text-[#999BA8] hover:text-[#F4F4F6]',
                     repeat && 'text-[#BC93FF]',
@@ -775,7 +767,7 @@ export function SpotifyWidget() {
                 max={activeDur || 1}
                 step={0.5}
                 disabled={!hasTimeline}
-                aria-label="Track progress"
+                aria-label={tr('Track progress')}
                 value={activePos}
                 onPointerDown={() => {
                   isScrubbingRef.current = true
@@ -783,10 +775,7 @@ export function SpotifyWidget() {
                 onChange={(event) => {
                   const next = event.target.valueAsNumber
                   setScrubPos(next)
-                  if (currentTrack) {
-                    setCurrentTime(next)
-                    if (audioRef.current) audioRef.current.currentTime = next
-                  }
+                  if (currentTrack) seekLocal(next)
                 }}
                 onPointerUp={(event) => {
                   const next = event.currentTarget.valueAsNumber

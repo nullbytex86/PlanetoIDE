@@ -430,7 +430,7 @@ export function ExplorerPanel({ onFileOpened, onOpenGitView }: ExplorerPanelProp
     if (change.kind === 'added' || change.kind === 'untracked') {
       return (
         <span className="rounded-[5px] border border-[#22C55E]/30 bg-[#22C55E]/15 px-1.5 py-[1px] text-[10px] font-medium text-[#4ADE80]">
-          Added
+          {tr('Added')}
         </span>
       )
     }
@@ -657,7 +657,7 @@ export function ExplorerPanel({ onFileOpened, onOpenGitView }: ExplorerPanelProp
             type="search"
             value={query}
             aria-label={tr('Filter files by name')}
-            placeholder="Szukaj"
+            placeholder={tr('Search')}
             spellCheck={false}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
@@ -722,7 +722,7 @@ export function ExplorerPanel({ onFileOpened, onOpenGitView }: ExplorerPanelProp
           })}
         </div>
 
-        {/* Action Row: Nowy plik | Nowy folder | Zwiń wszystko */}
+        {/* Action Row: New File | New Folder | Collapse all */}
         <div className="flex items-center justify-between gap-1 border-b border-[rgba(255,255,255,0.06)] pb-2 text-[11px] text-[#999BA8]">
           <button
             type="button"
@@ -730,7 +730,7 @@ export function ExplorerPanel({ onFileOpened, onOpenGitView }: ExplorerPanelProp
             className="inline-flex items-center gap-1 rounded-[6px] px-1.5 py-1 transition-colors hover:bg-[#1A1B21] hover:text-[#F4F4F6]"
           >
             <FilePlus aria-hidden="true" className="size-3.5 shrink-0" />
-            <span className="truncate">Nowy plik</span>
+            <span className="truncate">{tr('New File')}</span>
           </button>
           <button
             type="button"
@@ -738,7 +738,7 @@ export function ExplorerPanel({ onFileOpened, onOpenGitView }: ExplorerPanelProp
             className="inline-flex items-center gap-1 rounded-[6px] px-1.5 py-1 transition-colors hover:bg-[#1A1B21] hover:text-[#F4F4F6]"
           >
             <FolderPlus aria-hidden="true" className="size-3.5 shrink-0" />
-            <span className="truncate">Nowy folder</span>
+            <span className="truncate">{tr('New Folder')}</span>
           </button>
           <button
             type="button"
@@ -746,7 +746,7 @@ export function ExplorerPanel({ onFileOpened, onOpenGitView }: ExplorerPanelProp
             className="inline-flex items-center gap-1 rounded-[6px] px-1.5 py-1 transition-colors hover:bg-[#1A1B21] hover:text-[#F4F4F6]"
           >
             <ChevronsDownUp aria-hidden="true" className="size-3.5 shrink-0" />
-            <span className="truncate">Zwiń wszystko</span>
+            <span className="truncate">{tr('Collapse all')}</span>
           </button>
         </div>
       </div>
@@ -786,7 +786,7 @@ export function ExplorerPanel({ onFileOpened, onOpenGitView }: ExplorerPanelProp
         )}
       </div>
 
-      {/* Bottom Docked Card: Struktura projektu / Outline */}
+      {/* Bottom Docked Card: Project outline */}
       {showOutline ? (
         <OutlineCard onClose={() => setShowOutline(false)} />
       ) : (
@@ -796,7 +796,7 @@ export function ExplorerPanel({ onFileOpened, onOpenGitView }: ExplorerPanelProp
             onClick={() => setShowOutline(true)}
             className="text-[11px] font-medium text-[#999BA8] transition-colors hover:text-[#F4F4F6]"
           >
-            + Struktura projektu / Outline
+            + {tr('Project outline')}
           </button>
         </div>
       )}

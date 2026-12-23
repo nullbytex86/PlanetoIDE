@@ -10,15 +10,21 @@ const isUpdateState = (value: unknown): value is UpdateState =>
   typeof value === 'object' &&
   value !== null &&
   typeof (value as Record<string, unknown>)['currentVersion'] === 'string' &&
-  Array.isArray((value as Record<string, unknown>)['notifications'])
+  typeof (value as Record<string, unknown>)['phase'] === 'string'
 
 export const updatesApi: PlanetoUpdatesApi = {
   getState: () => invoke(UPDATES_INVOKE.getState),
   check: () => invoke(UPDATES_INVOKE.check),
+  download: () => invoke(UPDATES_INVOKE.download),
+  installNow: () => invoke(UPDATES_INVOKE.installNow),
+  installOnQuit: () => invoke(UPDATES_INVOKE.installOnQuit),
+  remindLater: () => invoke(UPDATES_INVOKE.remindLater),
+  setPreferences: (patch) => invoke(UPDATES_INVOKE.setPreferences, patch),
+  dismissWhatsNew: () => invoke(UPDATES_INVOKE.dismissWhatsNew),
+  openReleasePage: () => invoke(UPDATES_INVOKE.openReleasePage),
+  openLogs: () => invoke(UPDATES_INVOKE.openLogs),
   rebuildLocal: () => invoke(UPDATES_INVOKE.rebuildLocal),
   relaunch: () => invoke(UPDATES_INVOKE.relaunch),
-  setRepo: (repo) => invoke(UPDATES_INVOKE.setRepo, repo),
-  markAllRead: () => invoke(UPDATES_INVOKE.markAllRead),
-  openRelease: (url) => invoke(UPDATES_INVOKE.openRelease, url),
+  getReleaseHistory: () => invoke(UPDATES_INVOKE.getReleaseHistory),
   onStateChange: (listener) => subscribe(UPDATES_EVENT.state, isUpdateState, listener),
 }

@@ -2,7 +2,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { createProfile, expect, launch, removeProfile, setContentSize, test } from './app'
 
-const TABS = ['Terminal', 'Problems', 'Output', 'Debug Console', 'AI Logs']
+const TABS = ['Terminal', 'Problems', 'Output', 'Debug Console']
 
 const region = (page: Page, name: string): Locator => page.locator(`[data-region="${name}"]`)
 const titleToggle = (page: Page, name: string): Locator =>
@@ -22,7 +22,6 @@ const TAB_CONTENT: Readonly<Record<string, string>> = {
   Problems: 'Language Services · Preview',
   Output: 'No build or task has run.',
   'Debug Console': 'No debug session is running.',
-  'AI Logs': 'No demo runs yet.',
 }
 
 /** The editor has its own tabs, so bottom panel queries are scoped to the panel. */
@@ -53,9 +52,9 @@ test('switches bottom tabs with the mouse, keyboard and shortcut', async ({
   await bottomTab(page, 'Terminal').focus()
   for (const [key, name] of [
     ['ArrowRight', 'Problems'],
-    ['End', 'AI Logs'],
+    ['End', 'Debug Console'],
     ['ArrowRight', 'Terminal'],
-    ['ArrowLeft', 'AI Logs'],
+    ['ArrowLeft', 'Debug Console'],
     ['Home', 'Terminal'],
   ] as const) {
     await page.keyboard.press(key)
@@ -74,7 +73,6 @@ test('hides and restores every panel', async ({ planeto: { page, errors } }) => 
   for (const [name, id] of [
     ['Primary Sidebar', 'primarySidebar'],
     ['Bottom Panel', 'bottomPanel'],
-    ['Live Preview', 'preview'],
     ['Right Sidebar', 'rightSidebar'],
   ] as const) {
     await expect(region(page, id)).toBeVisible()
@@ -89,7 +87,6 @@ test('hides and restores every panel', async ({ planeto: { page, errors } }) => 
   for (const [shortcut, id] of [
     ['Control+b', 'primarySidebar'],
     ['Control+j', 'bottomPanel'],
-    ['Control+Alt+p', 'preview'],
     ['Control+Alt+b', 'rightSidebar'],
   ] as const) {
     await page.keyboard.press(shortcut)
@@ -108,8 +105,9 @@ test('moves focus to the toggle when the focused panel is closed', async ({
   await page.keyboard.press('Enter')
   await expect(region(page, 'bottomPanel')).toBeVisible()
 
-  await page.getByRole('button', { name: 'Close Live Preview' }).press('Enter')
-  await expect(titleToggle(page, 'Live Preview')).toBeFocused()
+  await page.getByRole('button', { name: 'Close panel' }).press('Enter')
+  await expect(region(page, 'rightSidebar')).toBeHidden()
+  await expect(titleToggle(page, 'Right Sidebar')).toBeFocused()
 })
 
 test('maximizes panels and restores the previous layout', async ({ planeto: { page } }) => {
@@ -122,33 +120,29 @@ test('maximizes panels and restores the previous layout', async ({ planeto: { pa
   await page.getByRole('button', { name: 'Restore layout' }).click()
   expect(await size(bottom, 'height')).toBe(height)
 
-  await page.getByRole('button', { name: 'Maximize Flow Canvas' }).click()
-  await expect(bottom).toBeHidden()
-  await expect(region(page, 'preview')).toBeHidden()
-  await page.keyboard.press('Escape')
-  await expect(bottom).toBeVisible()
-  await expect(region(page, 'preview')).toBeVisible()
-
-  await page.getByRole('button', { name: 'Maximize Live Preview' }).click()
+  // The shortcut does the same, and Escape restores outside text fields.
+  await page.getByRole('button', { name: 'Maximize Bottom Panel' }).focus()
+  await page.keyboard.press('Control+Alt+j')
   await expect(page.locator('#flow-canvas')).toBeHidden()
-  await page.getByRole('button', { name: 'Restore Live Preview' }).click()
+  await page.keyboard.press('Escape')
   await expect(page.locator('#flow-canvas')).toBeVisible()
+  expect(await size(bottom, 'height')).toBe(height)
 })
 
 test('resizes panels from the keyboard', async ({ planeto: { page } }) => {
   const sidebar = region(page, 'primarySidebar')
   const handle = separator(page, 'Primary Sidebar')
-  await expect(handle).toHaveAttribute('aria-valuenow', '220')
+  await expect(handle).toHaveAttribute('aria-valuenow', '280')
   const maxWidth = Number(await handle.getAttribute('aria-valuemax'))
   await handle.focus()
   for (const [key, width] of [
-    ['ArrowRight', 236],
-    ['Shift+ArrowRight', 300],
-    ['ArrowLeft', 284],
+    ['ArrowRight', 296],
+    ['Shift+ArrowRight', 360],
+    ['ArrowLeft', 344],
     ['Home', 200],
     ['ArrowLeft', 200],
     ['End', maxWidth],
-    ['Enter', 220],
+    ['Enter', 280],
   ] as const) {
     await page.keyboard.press(key)
     await expect(handle).toHaveAttribute('aria-valuenow', String(width))
@@ -157,24 +151,18 @@ test('resizes panels from the keyboard', async ({ planeto: { page } }) => {
 
   const right = region(page, 'rightSidebar')
   await separator(page, 'Right Sidebar').press('ArrowLeft')
-  expect(await size(right, 'width')).toBe(316)
+  expect(await size(right, 'width')).toBe(356)
 
   const bottom = region(page, 'bottomPanel')
   await separator(page, 'Bottom Panel').press('ArrowUp')
   expect(await size(bottom, 'height')).toBe(203)
   await separator(page, 'Bottom Panel').press('ArrowDown')
   expect(await size(bottom, 'height')).toBe(187)
-
-  const preview = region(page, 'preview')
-  const before = await size(preview, 'width')
-  await separator(page, 'Live Preview').press('ArrowLeft')
-  await expect(separator(page, 'Live Preview')).toHaveAttribute('aria-valuetext', '52 percent')
-  expect(await size(preview, 'width')).toBeGreaterThan(before)
 })
 
 test('resizes with the pointer and cancels a drag with Escape', async ({ planeto: { page } }) => {
   const sidebar = region(page, 'primarySidebar')
-  await expect(separator(page, 'Primary Sidebar')).toHaveAttribute('aria-valuenow', '220')
+  await expect(separator(page, 'Primary Sidebar')).toHaveAttribute('aria-valuenow', '280')
   const box = await separator(page, 'Primary Sidebar').boundingBox()
   if (!box) throw new Error('Separator is not visible')
   const x = box.x + box.width / 2
@@ -184,15 +172,15 @@ test('resizes with the pointer and cancels a drag with Escape', async ({ planeto
   await page.mouse.down()
   await page.mouse.move(x + 60, y, { steps: 4 })
   await page.mouse.up()
-  await expect.poll(() => size(sidebar, 'width')).toBe(280)
+  await expect.poll(() => size(sidebar, 'width')).toBe(340)
 
   await page.mouse.move(x + 60, y)
   await page.mouse.down()
   await page.mouse.move(x + 120, y, { steps: 4 })
-  await expect.poll(() => size(sidebar, 'width')).toBe(340)
+  await expect.poll(() => size(sidebar, 'width')).toBe(400)
   await page.keyboard.press('Escape')
   await page.mouse.up()
-  await expect.poll(() => size(sidebar, 'width')).toBe(280)
+  await expect.poll(() => size(sidebar, 'width')).toBe(340)
 })
 
 test('compacts a narrow window and restores it when widened', async ({
@@ -220,29 +208,29 @@ test('switches layout modes, saves Custom Layout, and enters/exits Zen Mode', as
       .click()
   }
 
+  // The fixture opened the bottom panel, which no built-in mode combines with the right sidebar.
+  await expect(picker()).toHaveAccessibleName('Layout mode: Custom (not saved)')
+  await pickMode('Split View')
   await expect(picker()).toHaveAccessibleName('Layout mode: Split View')
+  await expect(region(page, 'primarySidebar')).toBeVisible()
+  await expect(region(page, 'rightSidebar')).toBeVisible()
+  await expect(region(page, 'bottomPanel')).toBeHidden()
 
   await pickMode('Code Only')
   await expect(region(page, 'primarySidebar')).toBeVisible()
   await expect(region(page, 'bottomPanel')).toBeVisible()
-  await expect(region(page, 'preview')).toBeHidden()
   await expect(region(page, 'rightSidebar')).toBeHidden()
   await expect(picker()).toHaveAccessibleName('Layout mode: Code Only')
-
-  await pickMode('Preview Only')
-  await expect(region(page, 'preview')).toBeVisible()
-  await expect(page.locator('#flow-canvas')).toBeHidden()
-  await expect(region(page, 'primarySidebar')).toBeHidden()
 
   await pickMode('AI Focus')
   await expect(region(page, 'rightSidebar')).toBeVisible()
   await expect(region(page, 'primarySidebar')).toBeHidden()
   await expect(region(page, 'bottomPanel')).toBeHidden()
-  await expect(region(page, 'preview')).toBeVisible()
+  await expect(page.locator('#flow-canvas')).toBeVisible()
 
-  // Custom layout: hide preview from Split View, save it, switch away, then restore it.
+  // Custom layout: hide a panel from Split View, save it, switch away, then restore it.
   await pickMode('Split View')
-  await titleToggle(page, 'Live Preview').click()
+  await titleToggle(page, 'Right Sidebar').click()
   await expect(picker()).toHaveAccessibleName('Layout mode: Custom (not saved)')
   await picker().click()
   await page
@@ -252,9 +240,9 @@ test('switches layout modes, saves Custom Layout, and enters/exits Zen Mode', as
   await expect(picker()).toHaveAccessibleName('Layout mode: Custom Layout')
 
   await pickMode('Split View')
-  await expect(region(page, 'preview')).toBeVisible()
+  await expect(region(page, 'rightSidebar')).toBeVisible()
   await pickMode('Custom Layout')
-  await expect(region(page, 'preview')).toBeHidden()
+  await expect(region(page, 'rightSidebar')).toBeHidden()
 
   // Zen Mode: Alt+Shift+Z hides everything except editor; Escape does not exit Zen.
   await page.keyboard.press('Alt+Shift+Z')
@@ -270,8 +258,7 @@ test('switches layout modes, saves Custom Layout, and enters/exits Zen Mode', as
   await page.getByRole('button', { name: 'Exit Zen Mode' }).click()
   await expect(page.getByRole('button', { name: 'Exit Zen Mode' })).toHaveCount(0)
   await expect(region(page, 'primarySidebar')).toBeVisible()
-  await expect(region(page, 'rightSidebar')).toBeVisible()
-  await expect(region(page, 'preview')).toBeHidden()
+  await expect(region(page, 'rightSidebar')).toBeHidden()
 
   // Reset Layout restores Split View.
   await picker().click()
@@ -280,7 +267,7 @@ test('switches layout modes, saves Custom Layout, and enters/exits Zen Mode', as
     .getByRole('menuitem', { name: 'Reset Layout' })
     .click()
   await expect(picker()).toHaveAccessibleName('Layout mode: Split View')
-  await expect(region(page, 'preview')).toBeVisible()
+  await expect(region(page, 'primarySidebar')).toBeVisible()
   expect(errors).toEqual([])
 })
 
@@ -318,8 +305,8 @@ test('migrates a version 1 saved layout on startup', async () => {
       await expect(page.locator('#primary-sidebar h2')).toHaveText('Explorer')
       await expect(region(page, 'rightSidebar')).toBeVisible()
       await expectSelectedTab(page, 'Problems')
-      // Old default sizes migrate to automatic (220 px at 1400 width).
-      expect(await size(region(page, 'primarySidebar'), 'width')).toBe(220)
+      // Old default sizes migrate to automatic (280 px at 1400 width).
+      expect(await size(region(page, 'primarySidebar'), 'width')).toBe(280)
       expect(errors).toEqual([])
     } finally {
       await second.app.close()
@@ -335,7 +322,7 @@ test('keeps the layout across an application restart', async () => {
     const first = await launch(profile)
     try {
       const { page } = first
-      await expect(separator(page, 'Primary Sidebar')).toHaveAttribute('aria-valuenow', '220')
+      await expect(separator(page, 'Primary Sidebar')).toHaveAttribute('aria-valuenow', '280')
       await separator(page, 'Primary Sidebar').press('Shift+ArrowRight')
       await separator(page, 'Bottom Panel').press('ArrowUp')
       await titleToggle(page, 'Right Sidebar').click()
@@ -348,7 +335,7 @@ test('keeps the layout across an application restart', async () => {
     const second = await launch(profile)
     try {
       const { page, errors } = second
-      expect(await size(region(page, 'primarySidebar'), 'width')).toBe(284)
+      expect(await size(region(page, 'primarySidebar'), 'width')).toBe(344)
       expect(await size(region(page, 'bottomPanel'), 'height')).toBe(203)
       await expect(region(page, 'rightSidebar')).toBeHidden()
       await expect(page.locator('#primary-sidebar h2')).toHaveText('Search')

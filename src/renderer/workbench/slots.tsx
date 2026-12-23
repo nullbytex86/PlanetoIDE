@@ -14,7 +14,6 @@ import { LivePreview } from '../features/preview'
 import {
   BottomPanelContent,
   PrimarySidebarContent,
-  RightSidebarContent,
   StatusBarItems,
 } from './integration'
 
@@ -43,13 +42,11 @@ export interface WorkbenchSlots {
   readonly AiAssistant: ComponentType<AiAssistantProps>
   /** Body of the "Flow Canvas" panel. */
   readonly FlowCanvas: ComponentType
-  /** Body of the "Integrated Live Vibe Preview" panel. */
+  /** Body of the "Live Preview" panel beside the editor. */
   readonly LivePreview: ComponentType
-  /** Body of the collapsible "Vibe Check & Tuning" section. */
-  readonly RightSidebarContent: ComponentType
   /** One instance per visited tab; instances stay mounted. */
   readonly BottomPanelContent: ComponentType<BottomPanelContentProps>
-  /** Right-hand side of the status bar (cursor, FPS, branch). */
+  /** Right-hand side of the status bar (cursor, branch). */
   readonly StatusBarItems: ComponentType
 }
 
@@ -58,7 +55,6 @@ export const slots: WorkbenchSlots = {
   AiAssistant,
   FlowCanvas,
   LivePreview,
-  RightSidebarContent,
   BottomPanelContent,
   StatusBarItems,
 }

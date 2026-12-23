@@ -9,15 +9,17 @@ import {
 } from '@shared/skills'
 import { failure, success } from '../core/ipc-guard'
 import type { ToolDomain } from '../core/tool-domain'
+import { localize } from '../core/localize'
 
 const MAX_SKILL_BYTES = 128 * 1024
+const MAX_LIBRARY_BYTES = 16 * 1024 * 1024
 const isEmpty = (args: readonly unknown[]): args is [] => args.length === 0
 const isSkillArray = (args: readonly unknown[]): args is [readonly InstalledSkill[]] =>
   args.length === 1 && Array.isArray(args[0])
 
 function parseSkillMarkdown(fileName: string, content: string): InstalledSkill {
   let name = basename(fileName, '.md')
-  let description = 'Imported local SKILL.md instructions.'
+  let description = localize('Imported local SKILL.md instructions.')
   let body = content
   const fm = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(content)
   if (fm) {
@@ -69,9 +71,13 @@ export function createSkillsDomain(
       },
       [SKILLS_INVOKE.saveAll]: async (skills) => {
         try {
+          const json = JSON.stringify(skills, null, 2)
+          if (Buffer.byteLength(json) > MAX_LIBRARY_BYTES) {
+            return failure('TOO_LARGE', 'Skills exceed the 16 MB limit.')
+          }
           await mkdir(userDataDir, { recursive: true })
           const tmp = `${filePath}.tmp`
-          await writeFile(tmp, JSON.stringify(skills, null, 2), 'utf8')
+          await writeFile(tmp, json, 'utf8')
           await rename(tmp, filePath)
           return success()
         } catch {
@@ -81,9 +87,9 @@ export function createSkillsDomain(
       [SKILLS_INVOKE.importFile]: async () => {
         const win = getWindow()
         const opts = {
-          title: 'Import SKILL.md',
+          title: localize('Import SKILL.md'),
           properties: ['openFile' as const],
-          filters: [{ name: 'Markdown Skill', extensions: ['md'] }],
+          filters: [{ name: localize('Markdown Skill'), extensions: ['md'] }],
         }
         const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
         const chosen = res.filePaths[0]

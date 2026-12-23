@@ -1,4 +1,5 @@
 /// <reference lib="dom" />
+import { readFileSync } from 'node:fs'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -12,11 +13,27 @@ import {
 
 const root = resolve(import.meta.dirname, '..', '..')
 
+export const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
+  version: string
+}
+
 export interface RunningApp {
   readonly app: ElectronApplication
   readonly page: Page
   /** Console errors and uncaught exceptions of the renderer since the window was obtained. */
   readonly errors: string[]
+}
+
+/** Attaches the first bundled skill to the AI composer, which is shown once it has context. */
+export async function attachSkill(page: Page): Promise<void> {
+  await page
+    .getByRole('navigation', { name: 'Activity Bar' })
+    .getByRole('button', { name: 'Skills', exact: true })
+    .click()
+  const sidebar = page.locator('#primary-sidebar')
+  await sidebar.getByRole('button', { name: 'Install' }).first().click()
+  await sidebar.getByRole('tab', { name: /Installed/ }).click()
+  await sidebar.getByRole('button', { name: 'Use in AI' }).first().click()
 }
 
 export const createProfile = (): Promise<string> => mkdtemp(join(tmpdir(), 'planeto-e2e-'))
@@ -46,9 +63,12 @@ export async function setContentSize(
 }
 
 export async function launch(profile: string, driver = electron): Promise<RunningApp> {
-  const app = await driver.launch({
-    args: [root, `--user-data-dir=${profile}`, '--force-device-scale-factor=1'],
-  })
+  // PLANETO_E2E_EXE runs the same scenarios against a packaged build (dist\win-unpacked).
+  const packaged = process.env['PLANETO_E2E_EXE']
+  const flags = [`--user-data-dir=${profile}`, '--force-device-scale-factor=1']
+  const app = await driver.launch(
+    packaged ? { executablePath: packaged, args: flags } : { args: [root, ...flags] },
+  )
   try {
     const page = await app.firstWindow()
     const errors: string[] = []
@@ -65,6 +85,9 @@ export async function launch(profile: string, driver = electron): Promise<Runnin
       .toBe(true)
     // Wide enough that no panel is hidden automatically.
     await setContentSize({ app, page }, 1400, 850)
+    // The scenarios work with the bottom panel, which a new profile does not show.
+    const bottom = page.getByRole('button', { name: 'Bottom Panel', exact: true })
+    if ((await bottom.getAttribute('aria-pressed')) !== 'true') await bottom.click()
     return { app, page, errors }
   } catch (error) {
     await app.close()

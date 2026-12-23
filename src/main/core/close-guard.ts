@@ -10,6 +10,8 @@ export interface CloseGuardPorts {
   requestSaveAll(requestId: number): void
   /** Closes the window; `handleClose` lets this one through. */
   closeWindow(): void
+  /** The window closes and no unsaved work is meant to be kept. */
+  closingCleanly?(): void
   /** A close that was asked for will not happen: cancelled, or the files were not saved. */
   closeAbandoned?(): void
 }
@@ -32,6 +34,8 @@ export function createCloseGuard(
 ): CloseGuard {
   let unsaved = 0
   let asking = false
+  /** This document had unsaved files at some point, so there may be something to clean up. */
+  let hadUnsaved = false
   let bypass = false
   let lastRequestId = 0
   let pending: { readonly id: number; readonly timer: ReturnType<typeof setTimeout> } | null = null
@@ -50,6 +54,7 @@ export function createCloseGuard(
 
   const close = (): void => {
     bypass = true
+    ports.closingCleanly?.()
     ports.closeWindow()
   }
 
@@ -81,9 +86,14 @@ export function createCloseGuard(
   return {
     setUnsavedCount: (count) => {
       unsaved = count
+      hadUnsaved ||= count > 0
     },
     handleClose: () => {
-      if (bypass || unsaved === 0) return false
+      if (bypass) return false
+      if (unsaved === 0) {
+        if (hadUnsaved) ports.closingCleanly?.()
+        return false
+      }
       if (!asking && pending === null) void askToClose()
       return true
     },
@@ -98,6 +108,7 @@ export function createCloseGuard(
     reset: () => {
       generation += 1
       unsaved = 0
+      hadUnsaved = false
       bypass = false
       clearPending()
     },

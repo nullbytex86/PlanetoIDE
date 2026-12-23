@@ -1,4 +1,4 @@
-/** `window.planeto.terminal`. Owner: terminal-engineer. */
+/** `window.planeto.terminal`. */
 import {
   TERMINAL_EVENT,
   TERMINAL_INVOKE,

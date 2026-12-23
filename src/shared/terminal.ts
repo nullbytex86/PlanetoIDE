@@ -1,5 +1,5 @@
 /**
- * Integrated terminal contract v1.2 (PHASE 4). FROZEN: change only through a CONTRACT CHANGE REQUEST.
+ * Integrated terminal contract v1.2 (PHASE 4).
  *
  * Main owns the profiles, executables, arguments, environment and working directory (the open
  * folder). The renderer only picks a profile id. Output is untrusted text for the terminal emulator.

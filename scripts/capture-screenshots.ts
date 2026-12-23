@@ -14,7 +14,6 @@ const SIZES = [
 
 const root = resolve(import.meta.dirname, '..')
 const outDir = join(root, 'artifacts', 'screenshots')
-const phase = process.env['PLANETO_PHASE'] ?? 'update1'
 
 async function capture(width: number, height: number): Promise<void> {
   // A throwaway profile keeps the persisted layout of the developer out of the shot.
@@ -55,14 +54,11 @@ async function capture(width: number, height: number): Promise<void> {
 
     await page.getByTestId('workbench-ready').waitFor({ state: 'attached' })
     await page.evaluate(() => document.fonts.ready.then(() => undefined))
-    if (phase !== '1') {
-      await page.getByTestId('editor-ready').waitFor({ state: 'attached' })
-      await page.getByTestId('preview-ready').waitFor({ state: 'attached' })
-    }
+    await page.getByTestId('editor-ready').waitFor({ state: 'attached' })
     // Let entry transitions settle and the FPS meter complete a few windows.
     await page.waitForTimeout(2500)
 
-    const file = join(outDir, `phase-${phase}-${width}x${height}.png`)
+    const file = join(outDir, `${width}x${height}.png`)
     await page.screenshot({ path: file })
     console.log(`${file} (${method}), console errors: ${errors.length}`)
     for (const error of errors) console.log(`  ${error}`)

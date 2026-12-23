@@ -1,4 +1,4 @@
-/** Integrated terminal (PHASE 4). Owner: terminal-engineer. */
+/** Integrated terminal (PHASE 4). */
 import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { statSync } from 'node:fs'
@@ -12,6 +12,7 @@ import {
   type TerminalInvokeMap,
 } from '@shared/terminal'
 import { failure, success } from '../core/ipc-guard'
+import { localize } from '../core/localize'
 import type { ToolContext, ToolDomain, ToolWorkspace } from '../core/tool-domain'
 import { shellEnvironment } from './environment'
 import { createProfileDetector, hasWslDistribution, type ResolvedProfile } from './profiles'
@@ -97,7 +98,9 @@ export function createTerminalDomain(
         if (!workspace) return stale()
         const profiles = await dependencies.detectProfiles(workspace.root)
         if (!context.getWorkspace(workspaceId)) return stale()
-        return success(profiles.map(({ id, label, isDefault }) => ({ id, label, isDefault })))
+        return success(
+          profiles.map(({ id, label, isDefault }) => ({ id, label: localize(label), isDefault })),
+        )
       },
 
       [TERMINAL_INVOKE.create]: async (workspaceId, profileId, size) => {
@@ -124,7 +127,7 @@ export function createTerminalDomain(
           try {
             const session = manager.start({
               workspaceId,
-              title: number === 1 ? profile.label : `${profile.label} ${number}`,
+              title: localize(profile.label) + (number === 1 ? '' : ` ${number}`),
               spawn,
               file: profile.file,
               args: profile.args,

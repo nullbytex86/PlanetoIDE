@@ -73,7 +73,7 @@ export function DiffView({ diff, fallbackFocus }: DiffViewProps) {
           <span className="sr-only">{tr('compared with')}</span> {diff.modifiedLabel}
         </p>
         <span className="text-fg-muted shrink-0">{tr('Read-only')}</span>
-        {isDemo && <Badge kind="Demo" title="Demo project: sample data" />}
+        {isDemo && <Badge kind="Demo" title={tr('Demo project: sample data')} />}
         <IconButton
           label={tr('Close diff')}
           tooltip={tr('Close (Esc)')}

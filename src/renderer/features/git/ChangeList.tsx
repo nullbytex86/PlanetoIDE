@@ -70,7 +70,7 @@ export function ChangeList({
               <button
                 type="button"
                 title={`${path} (${word}${from})`}
-                aria-label={`${path}, ${word}${from}, ${staged ? 'staged' : tr('not staged')}. ${openLabel}`}
+                aria-label={`${path}, ${word}${from}, ${staged ? tr('staged') : tr('not staged')}. ${openLabel}`}
                 aria-current={active ? 'true' : undefined}
                 onClick={() => onOpen(change)}
                 className="h-control active:bg-pressed focus-visible:shadow-focus-inset flex min-w-0 flex-1 items-center gap-1.5 rounded-sm pl-2 text-left outline-none"

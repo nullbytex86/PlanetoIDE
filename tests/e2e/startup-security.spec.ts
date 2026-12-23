@@ -1,5 +1,5 @@
 /// <reference lib="dom" />
-import { expect, test } from './app'
+import { expect, test, version } from './app'
 
 test('starts one frameless window with the workbench and no console errors', async ({
   planeto: { app, page, errors },
@@ -8,7 +8,7 @@ test('starts one frameless window with the workbench and no console errors', asy
   await page.reload()
   await expect(page.getByTestId('workbench-ready')).toBeVisible()
   await expect(page.getByRole('contentinfo', { name: 'Status Bar' })).toContainText(
-    'Desktop · v0.1.0',
+    `Desktop · v${version}`,
   )
   await page.evaluate(() => document.fonts.ready.then(() => undefined))
   expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)).toBe(1)
@@ -107,8 +107,8 @@ test('exposes exactly the PlanetoApi shape on window.planeto', async ({ planeto:
       'trashEntry:function',
       'writeFile:function',
     ],
-    preview: ['openDemoExternal:function'],
-    app: ['getInfo:function'],
+    preview: ['openExternal:function', 'start:function'],
+    app: ['getInfo:function', 'setLanguage:function'],
     terminal: [
       'acknowledge:function',
       'close:function',
@@ -157,26 +157,61 @@ test('exposes exactly the PlanetoApi shape on window.planeto', async ({ planeto:
     ai: [
       'abort:function',
       'clearKey:function',
+      'closeCli:function',
       'fetchModels:function',
+      'listClis:function',
       'listProviders:function',
       'onChunk:function',
+      'onCliData:function',
+      'onCliExit:function',
       'onDone:function',
+      'resizeCli:function',
       'saveProvider:function',
       'send:function',
+      'startCli:function',
       'testConnection:function',
+      'writeCli:function',
     ],
     tasks: ['load:function', 'save:function'],
     skills: ['importFile:function', 'list:function', 'saveAll:function'],
     music: [
+      'getLyrics:function',
       'getNowPlaying:function',
       'mediaCommand:function',
       'openPlatform:function',
       'pickFiles:function',
+      'seek:function',
+      'setVolume:function',
+    ],
+    discord: ['getStatus:function', 'onStatusChanged:function', 'update:function'],
+    system: [
+      'getSystemInfo:function',
+      'loadBackups:function',
+      'onOpenRequest:function',
+      'openLink:function',
+      'openRequested:function',
+      'saveBackups:function',
+    ],
+    updates: [
+      'check:function',
+      'dismissWhatsNew:function',
+      'download:function',
+      'getReleaseHistory:function',
+      'getState:function',
+      'installNow:function',
+      'installOnQuit:function',
+      'onStateChange:function',
+      'openLogs:function',
+      'openReleasePage:function',
+      'rebuildLocal:function',
+      'relaunch:function',
+      'remindLater:function',
+      'setPreferences:function',
     ],
   })
 
   const info = await page.evaluate(() => window.planeto?.app.getInfo())
-  expect(info).toMatchObject({ ok: true, value: { name: 'PlanetoIDE', version: '0.1.0' } })
+  expect(info).toMatchObject({ ok: true, value: { name: 'PlanetoIDE', version } })
 })
 
 // After a cancelled navigation Playwright's page object keeps "waiting for navigation to finish",

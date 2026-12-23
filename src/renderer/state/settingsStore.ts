@@ -90,13 +90,13 @@ export function parseSettings(raw: string | null): AppSettings {
     },
     discord: {
       enabled: booleanOr(discord['enabled'], def.discord.enabled),
-      showProject: booleanOr(discord['showProject'], def.discord.showProject),
-      showFile: booleanOr(discord['showFile'], def.discord.showFile),
+      shareProject: booleanOr(discord['shareProject'], def.discord.shareProject),
+      shareFile: booleanOr(discord['shareFile'], def.discord.shareFile),
       showLanguage: booleanOr(discord['showLanguage'], def.discord.showLanguage),
       showActivity: booleanOr(discord['showActivity'], def.discord.showActivity),
       showElapsed: booleanOr(discord['showElapsed'], def.discord.showElapsed),
       showAiModel: booleanOr(discord['showAiModel'], def.discord.showAiModel),
-      showRepository: booleanOr(discord['showRepository'], def.discord.showRepository),
+      shareRepository: booleanOr(discord['shareRepository'], def.discord.shareRepository),
     },
   }
 }

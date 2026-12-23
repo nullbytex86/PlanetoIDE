@@ -17,6 +17,7 @@ import type { ToolContext, ToolDomain } from '../core/tool-domain'
 import { fetchProviderModels, isValidProviderId, streamProviderMessage } from './client'
 import { AiCliSessionManager, detectAiClis } from './cliSessions'
 import { AiSecretStore } from './secrets'
+import { localize } from '../core/localize'
 
 const isEmpty = (args: readonly unknown[]): args is [] => args.length === 0
 const isProviderArg = (args: readonly unknown[]): args is [AiProviderId] =>
@@ -111,32 +112,26 @@ export function createAiDomain(
     },
     handlers: {
       [AI_INVOKE.listProviders]: async () => success(await store.listStatuses()),
-      [AI_INVOKE.saveProvider]: async (input) => {
-        if (input.apiKey !== undefined) await store.setKey(input.id, input.apiKey)
-        await store.setSettings(input.id, input.baseUrl, input.defaultModel)
-        return success(await store.statusOf(input.id))
-      },
+      [AI_INVOKE.saveProvider]: async (input) => success(await store.save(input)),
       [AI_INVOKE.clearKey]: async (providerId) => {
         await store.clearKey(providerId)
         return success(await store.statusOf(providerId))
       },
       [AI_INVOKE.testConnection]: async (providerId) => {
-        const status = await store.statusOf(providerId)
-        const key = await store.getKey(providerId)
+        const { status, key } = await store.credentials(providerId)
         try {
           const models = await fetchProviderModels(status, key)
           return success({
             ok: true,
-            message: `Connected (${models.length} models discovered).`,
+            message: localize(`Connected (${models.length} models discovered).`),
           })
         } catch (err: unknown) {
           const msg = err instanceof Error ? err.message : 'Connection failed.'
-          return success({ ok: false, message: msg })
+          return success({ ok: false, message: localize(msg) })
         }
       },
       [AI_INVOKE.fetchModels]: async (providerId) => {
-        const status = await store.statusOf(providerId)
-        const key = await store.getKey(providerId)
+        const { status, key } = await store.credentials(providerId)
         try {
           const models = await fetchProviderModels(status, key)
           return success(models)
@@ -145,8 +140,7 @@ export function createAiDomain(
         }
       },
       [AI_INVOKE.send]: async (request) => {
-        const status = await store.statusOf(request.providerId)
-        const key = await store.getKey(request.providerId)
+        const { status, key } = await store.credentials(request.providerId)
         const controller = new AbortController()
         inflight.set(request.requestId, controller)
 
@@ -166,7 +160,7 @@ export function createAiDomain(
             context.emit(AI_EVENT.done, {
               requestId: request.requestId,
               ok: false,
-              error: err instanceof Error ? err.message : 'Streaming failed.',
+              error: localize(err instanceof Error ? err.message : 'Streaming failed.'),
             })
           })
 

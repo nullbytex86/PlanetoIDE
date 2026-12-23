@@ -39,22 +39,26 @@ export function buildRendererCsp(devServer: URL | null = null): string {
 }
 
 /**
- * Policy of the Live Preview documents. Sources name the preview origin instead of `'self'` because
- * the iframe has an opaque origin. No inline scripts or styles, no network.
+ * Policy of the Live Preview documents: the user's own pages, after their consent. Sources name the
+ * preview origin instead of `'self'` because the iframe has an opaque origin. Ordinary web pages
+ * need inline code and HTTPS resources; plugins, forms, nested frames and the IDE stay out of reach.
  */
 export function buildPreviewCsp(devServer: URL | null = null): string {
   const own = PREVIEW_ORIGIN
   const embedder = devServer === null ? APP_ORIGIN : `${devServer.protocol}//${devServer.host}`
+  const resources = [own, 'https:', 'data:', 'blob:']
   return serialize({
-    'default-src': ["'none'"],
-    'script-src': [own],
-    'style-src': [own],
-    'img-src': [own, 'data:'],
-    'font-src': [own],
-    'media-src': [own],
-    'connect-src': ["'none'"],
+    'default-src': [own],
+    'script-src': [own, 'https:', 'blob:', "'unsafe-inline'", "'unsafe-eval'"],
+    'style-src': [own, 'https:', "'unsafe-inline'"],
+    'img-src': resources,
+    'font-src': resources,
+    'media-src': resources,
+    'connect-src': resources,
+    'worker-src': [own, 'blob:'],
+    'frame-src': ["'none'"],
     'object-src': ["'none'"],
-    'base-uri': ["'none'"],
+    'base-uri': [own],
     'form-action': ["'none'"],
     'frame-ancestors': [embedder],
     // Keeps the document sandboxed even if it is ever loaded outside the IDE's iframe.

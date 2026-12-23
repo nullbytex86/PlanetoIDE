@@ -4,11 +4,23 @@ import type {
   AiProviderSendRequest,
   AiProviderStatus,
 } from '@shared/ai'
+import { canCarryKey } from '@shared/ai-url'
 
 const TIMEOUT_MS = 15_000
 
 function trimSlash(url: string): string {
   return url.replace(/\/+$/, '')
+}
+
+/** A redirect could take the key to another server, so none is followed. */
+function send(url: string, init: RequestInit): Promise<Response> {
+  return fetch(url, { ...init, redirect: 'error' })
+}
+
+function requireSafeAddress(base: string, apiKey: string | null): void {
+  if (apiKey && !canCarryKey(base)) {
+    throw new Error('An API key is only sent over HTTPS, or to a server on this computer.')
+  }
 }
 
 export async function fetchProviderModels(
@@ -21,18 +33,22 @@ export async function fetchProviderModels(
   const base = trimSlash(status.baseUrl)
   if (!base) throw new Error('Base URL is not configured.')
   if (status.requiresKey && !apiKey) throw new Error('API key is not configured.')
+  requireSafeAddress(base, apiKey)
 
   const signal = AbortSignal.timeout(TIMEOUT_MS)
 
   if (status.id === 'ollama') {
-    const res = await fetch(`${base}/api/tags`, { signal })
+    const res = await send(`${base}/api/tags`, { signal })
     if (!res.ok) throw new Error(`Ollama returned HTTP ${res.status}.`)
     const data = (await res.json()) as { models?: { name: string }[] }
     return (data.models ?? []).map((m) => ({ id: m.name, label: m.name, providerId: 'ollama' }))
   }
 
   if (status.id === 'gemini') {
-    const res = await fetch(`${base}/models?key=${encodeURIComponent(apiKey ?? '')}`, { signal })
+    const res = await send(`${base}/models`, {
+      signal,
+      headers: { 'x-goog-api-key': apiKey ?? '' },
+    })
     if (!res.ok) throw new Error(`Gemini returned HTTP ${res.status}.`)
     const data = (await res.json()) as {
       models?: { name: string; displayName?: string }[]
@@ -46,7 +62,7 @@ export async function fetchProviderModels(
   }
 
   if (status.id === 'anthropic') {
-    const res = await fetch(`${base}/models`, {
+    const res = await send(`${base}/models`, {
       signal,
       headers: {
         'x-api-key': apiKey ?? '',
@@ -65,7 +81,7 @@ export async function fetchProviderModels(
   // OpenAI-compatible (/models)
   const headers: Record<string, string> = {}
   if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`
-  const res = await fetch(`${base}/models`, { signal, headers })
+  const res = await send(`${base}/models`, { signal, headers })
   if (!res.ok) throw new Error(`${status.name} returned HTTP ${res.status}.`)
   const data = (await res.json()) as { data?: { id: string }[] }
   return (data.data ?? []).slice(0, 120).map((m) => ({
@@ -109,12 +125,13 @@ export async function streamProviderMessage(
   const base = trimSlash(status.baseUrl)
   if (!base) throw new Error('Base URL is not configured.')
   if (status.requiresKey && !apiKey) throw new Error('API key is not configured.')
+  requireSafeAddress(base, apiKey)
 
   const modePrompt = `You are Planeto AI running in ${request.mode.toUpperCase()} mode inside PlanetoIDE.`
   const systemText = request.systemPrompt ? `${modePrompt}\n\n${request.systemPrompt}` : modePrompt
 
   if (status.id === 'anthropic') {
-    const res = await fetch(`${base}/messages`, {
+    const res = await send(`${base}/messages`, {
       method: 'POST',
       signal,
       headers: {
@@ -151,11 +168,11 @@ export async function streamProviderMessage(
   }
 
   if (status.id === 'gemini') {
-    const url = `${base}/models/${encodeURIComponent(request.modelId)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey ?? '')}`
-    const res = await fetch(url, {
+    const url = `${base}/models/${encodeURIComponent(request.modelId)}:streamGenerateContent?alt=sse`
+    const res = await send(url, {
       method: 'POST',
       signal,
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey ?? '' },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemText }] },
         contents: request.messages.map((m) => ({
@@ -183,7 +200,7 @@ export async function streamProviderMessage(
   }
 
   if (status.id === 'ollama') {
-    const res = await fetch(`${base}/api/chat`, {
+    const res = await send(`${base}/api/chat`, {
       method: 'POST',
       signal,
       headers: { 'content-type': 'application/json' },
@@ -211,7 +228,7 @@ export async function streamProviderMessage(
   // OpenAI-compatible (/chat/completions)
   const headers: Record<string, string> = { 'content-type': 'application/json' }
   if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`
-  const res = await fetch(`${base}/chat/completions`, {
+  const res = await send(`${base}/chat/completions`, {
     method: 'POST',
     signal,
     headers,

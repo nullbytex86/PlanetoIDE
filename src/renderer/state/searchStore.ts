@@ -330,7 +330,7 @@ export const useSearchStore = create<SearchStore>()((set, get) => {
         if (!read.ok) return read.error.message
         const { content, version, eol, hasBom, hasMixedEol, isReadOnly } = read.value
         if (version !== file.version) return CHANGED
-        if (isReadOnly) return 'is read-only'
+        if (isReadOnly) return tr('is read-only')
         // Writing would also rewrite the line endings of lines that did not match.
         if (hasMixedEol) return tr('has mixed line endings')
         const next = replaceRanges(content, file.matches, replacement)

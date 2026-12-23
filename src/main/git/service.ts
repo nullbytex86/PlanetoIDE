@@ -29,6 +29,7 @@ import { decodeText } from '../workspace/text-codec'
 import { GitFailure, type GitOutput } from './exec'
 import { changesOf, parseBranches, parseLog, parseStatus, type ParsedStatus } from './parse'
 import { preflight, unsupportedMessage, type Preflight, type Repository } from './preflight'
+import { localize } from '../core/localize'
 
 export interface GitServiceOptions {
   /** Inherited environment; `process.env` by default. For tests. */
@@ -322,7 +323,7 @@ export function createGitService(
       if (!isOpen(current)) return stale()
       if (result.kind === 'unavailable') {
         const { reason, message } = result
-        return success({ state: 'unavailable', reason, message })
+        return success({ state: 'unavailable', reason, message: localize(message) })
       }
       if (result.kind === 'untrusted') {
         // Watched so that a corrected configuration is noticed; watching runs nothing.
@@ -339,7 +340,9 @@ export function createGitService(
               state: 'unavailable',
               reason: 'unsupported',
               message:
-                parsed.error.code === 'NOT_AVAILABLE' ? parsed.error.message : unsupportedMessage,
+                parsed.error.code === 'NOT_AVAILABLE'
+                  ? parsed.error.message
+                  : localize(unsupportedMessage),
             })
       }
       const { headCommit, branch, ahead, behind, entries } = parsed.value
@@ -545,15 +548,15 @@ export function createGitService(
     const answer = await context.confirm({
       type: 'warning',
       title: 'PlanetoIDE',
-      message: `Discard changes in ${count} ${count === 1 ? 'file' : 'files'}?`,
+      message: localize(`Discard changes in ${count} ${count === 1 ? 'file' : 'files'}?`),
       detail: [
         ...names.slice(0, 10),
-        ...(count > 10 ? [`and ${count - 10} more`] : []),
+        ...(count > 10 ? [localize(`and ${count - 10} more`)] : []),
         '',
-        ...(restore.length > 0 ? ['Changes in tracked files cannot be recovered.'] : []),
-        ...(trash.length > 0 ? ['Untracked files are moved to the Recycle Bin.'] : []),
+        ...(restore.length > 0 ? [localize('Changes in tracked files cannot be recovered.')] : []),
+        ...(trash.length > 0 ? [localize('Untracked files are moved to the Recycle Bin.')] : []),
       ].join('\n'),
-      buttons: ['Discard Changes', 'Cancel'],
+      buttons: [localize('Discard Changes'), localize('Cancel')],
       defaultId: 1,
       cancelId: 1,
       noLink: true,
@@ -743,16 +746,18 @@ export function createGitService(
         const answer = await context.confirm({
           type: 'warning',
           title: 'PlanetoIDE',
-          message: 'Trust this repository?',
+          message: localize('Trust this repository?'),
           detail: [
-            'Its local Git configuration has these settings:',
+            localize('Its local Git configuration has these settings:'),
             '',
             ...before.settings,
-            ...(before.omitted > 0 ? [`and ${before.omitted} more`] : []),
+            ...(before.omitted > 0 ? [localize(`and ${before.omitted} more`)] : []),
             '',
-            'They can run programs on your computer. Trust the repository only if you know where it comes from.',
+            localize(
+              'They can run programs on your computer. Trust the repository only if you know where it comes from.',
+            ),
           ].join('\n'),
-          buttons: ['Trust Repository', 'Cancel'],
+          buttons: [localize('Trust Repository'), localize('Cancel')],
           defaultId: 1,
           cancelId: 1,
           noLink: true,

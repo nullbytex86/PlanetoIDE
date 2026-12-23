@@ -48,8 +48,10 @@ function handlers(run: (...args: unknown[]) => void = () => undefined): IpcHandl
     'workspace:create-directory': ok,
     'workspace:rename-entry': none,
     'workspace:trash-entry': ok,
-    'preview:open-demo-external': ok,
+    'preview:start': ok,
+    'preview:open-external': ok,
     'app:get-info': none,
+    'app:set-language': ok,
   }
 }
 
@@ -90,8 +92,10 @@ const VALID: Record<IpcInvokeChannel, readonly unknown[]> = {
   'workspace:create-directory': ['id', 'a'],
   'workspace:rename-entry': ['id', 'a.txt', 'b.txt'],
   'workspace:trash-entry': ['id', 'a.txt'],
-  'preview:open-demo-external': [],
+  'preview:start': ['id', 'index.html'],
+  'preview:open-external': ['id', 'index.html'],
   'app:get-info': [],
+  'app:set-language': ['pl'],
 }
 
 describe('isTrustedSender', () => {
@@ -103,7 +107,7 @@ describe('isTrustedSender', () => {
     ['another window', { isOwnWindow: false }],
     ['a subframe', { isMainFrame: false }],
     ['another host', { url: 'app://evil/index.html' }],
-    ['the preview origin', { url: 'planeto-preview://starter/index.html' }],
+    ['the preview origin', { url: 'planeto-preview://project/index.html' }],
     ['a web page', { url: 'https://renderer/index.html' }],
     ['a URL with credentials', { url: 'app://user:pw@renderer/index.html' }],
     ['a malformed URL', { url: 'not a url' }],

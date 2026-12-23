@@ -22,6 +22,7 @@ import type {
   WorkspaceSession,
   WorkspaceState,
 } from '@shared/types'
+import { BACKUP_LIMITS, type BufferBackup } from '@shared/app'
 import { entryNameProblem, isWorkspacePath, WORKSPACE_LIMITS } from '@shared/workspace-protocol'
 import { create } from 'zustand'
 import { DEMO_EXPANDED_PATHS, MAIN_DOCUMENT_PATH, workspaceService } from '../mocks/workspace'
@@ -40,7 +41,8 @@ import {
   renameNodes,
   updateDirectory,
 } from '../services/workspaceTree'
-import { tr } from '../i18n/tr'
+import { polishCount, tr } from '../i18n/tr'
+import { useSettingsStore } from './settingsStore'
 
 /** A request to the editor to show and select a range, e.g. a search result. */
 export interface RevealRequest {
@@ -121,6 +123,7 @@ export interface WorkspaceStore extends WorkspaceState {
 }
 
 const SESSION_DELAY = 300
+const BACKUP_DELAY = 1000
 const PARALLEL_READS = 4
 
 const OPENED: OperationResult = { ok: true, value: undefined }
@@ -132,10 +135,13 @@ function failure<T>(code: OperationErrorCode, message: string): OperationResult<
 const failed = <T>(error: OperationError): OperationResult<T> => ({ ok: false, error })
 const stale = <T>() => failure<T>('STALE_WORKSPACE', tr('The folder is no longer open.'))
 const notInDemo = <T>() =>
-  failure<T>('NOT_AVAILABLE', 'Not available in the demo project: nothing is written to disk.')
+  failure<T>('NOT_AVAILABLE', tr('Not available in the demo project: nothing is written to disk.'))
 const notOpen = <T>() => failure<T>('NOT_FOUND', tr('The file is not open.'))
 const notText = <T>(name: string) =>
-  failure<T>('UNSUPPORTED_CONTENT', `${name} cannot be opened: it is a link or not a text file.`)
+  failure<T>(
+    'UNSUPPORTED_CONTENT',
+    tr('{0} cannot be opened: it is a link or not a text file.', name),
+  )
 
 /** A rejected IPC call becomes a result, like every other expected failure. */
 async function call<T>(operation: () => Promise<OperationResult<T>>): Promise<OperationResult<T>> {
@@ -225,6 +231,9 @@ let restoring = false
 let queue: Promise<unknown> = Promise.resolve()
 let sessionTimer: ReturnType<typeof setTimeout> | undefined
 let sessionKey = ''
+let backupTimer: ReturnType<typeof setTimeout> | undefined
+/** What main was last given; `null`: nothing for this folder yet. */
+let backupSent: readonly BufferBackup[] | null = null
 
 /** Saving, reloading, renaming, deleting and checking against the disk run one at a time. */
 function enqueue<T>(task: () => Promise<T>): Promise<T> {
@@ -285,12 +294,17 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get, store) => {
   /** Forgets the current project; everything in flight for it becomes stale. */
   const reset = (patch: Partial<WorkspaceStore>): void => {
     generation += 1
+    // A restore that was in flight for the old project no longer counts.
+    restoring = false
     savedContent.clear()
     listings.clear()
     pendingSaves.clear()
     clearTimeout(sessionTimer)
     sessionTimer = undefined
     sessionKey = ''
+    clearTimeout(backupTimer)
+    backupTimer = undefined
+    backupSent = null
     set({
       project: null,
       tree: [],
@@ -431,19 +445,27 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get, store) => {
       return root
     }
 
-    const paths = [...new Set(session.openPaths)]
+    const backups = await loadBackups(project.id)
+    if (started !== generation) return stale()
+    const paths = [...new Set([...session.openPaths, ...backups.map((backup) => backup.path)])]
     const results = await readTabs(project.id, paths)
     if (started !== generation) return stale()
-    const restored = results.filter((document) => document !== null)
-    for (const document of restored) {
+    for (const document of results) {
       // A file the user opened meanwhile keeps what it has.
-      if (!documentAt(document.path)) savedContent.set(document.path, document.content)
+      if (document && !documentAt(document.path)) {
+        savedContent.set(document.path, document.content)
+      }
     }
+    const restored = results
+      .map((document, index) => recovered(document, backups, paths[index] as WorkspacePath))
+      .filter((document) => document !== null)
     set((state) => {
       const openDocuments = [
-        ...restored.map(
-          (document) => state.openDocuments.find((open) => open.path === document.path) ?? document,
-        ),
+        // Recovered edits win over a tab opened meanwhile, unless that one was typed into.
+        ...restored.map((document) => {
+          const open = state.openDocuments.find((tab) => tab.path === document.path)
+          return open && (open.isDirty || !document.isDirty) ? open : document
+        }),
         ...state.openDocuments.filter((open) => !restored.some((d) => d.path === open.path)),
       ]
       const active =
@@ -460,15 +482,15 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get, store) => {
         notice:
           missing > 0
             ? tr(
-                '{0} {1} from the last session could not be reopened.',
-                missing,
-                missing === 1 ? 'file' : 'files',
+                '{0} from the last session could not be reopened.',
+                polishCount(missing, 'file') ?? `${missing} ${missing === 1 ? 'file' : 'files'}`,
               )
             : state.notice,
       }
     })
     restoring = false
     scheduleSession(get())
+    scheduleBackup(get())
     return OPENED
   }
 
@@ -478,13 +500,106 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get, store) => {
     if (result.ok) set({ recentFolders: result.value })
   }
 
+  // --- Unsaved buffers -------------------------------------------------------
+
+  const loadBackups = async (workspaceId: string): Promise<BufferBackup[]> => {
+    const { system } = planeto
+    if (!system) return []
+    const result = await call(() => system.loadBackups(workspaceId))
+    return result.ok ? result.value : []
+  }
+
+  const backupsOf = (state: WorkspaceStore): BufferBackup[] => {
+    let room: number = BACKUP_LIMITS.totalChars
+    const backups: BufferBackup[] = []
+    for (const { path, content, isDirty, source, disk } of state.openDocuments) {
+      if (!isDirty || source !== 'live' || !disk || !isWorkspacePath(path)) continue
+      if (content.length > Math.min(room, WORKSPACE_LIMITS.fileBytes)) continue
+      room -= content.length
+      const { baseVersion, eol, hasBom } = disk
+      backups.push({ path, content, baseVersion, eol, hasBom })
+      if (backups.length === BACKUP_LIMITS.files) break
+    }
+    return backups
+  }
+
+  const isSent = (backups: readonly BufferBackup[]): boolean =>
+    backupSent !== null &&
+    backupSent.length === backups.length &&
+    backups.every((backup, index) => {
+      const sent = backupSent?.[index]
+      return (
+        sent?.path === backup.path &&
+        sent.content === backup.content &&
+        sent.baseVersion === backup.baseVersion
+      )
+    })
+
+  const sendBackups = async (backups: BufferBackup[]): Promise<void> => {
+    const workspaceId = liveId()
+    const { system } = planeto
+    if (!system || workspaceId === null) return
+    backupSent = backups
+    const result = await call(() => system.saveBackups(workspaceId, backups))
+    // Tried again with the next change.
+    if (!result.ok && backupSent === backups) backupSent = null
+  }
+
+  /** While a folder is being left, `leaving` decides what is kept. */
+  const scheduleBackup = (state: WorkspaceStore): void => {
+    if (!canSaveSession(state) || state.isSwitching || backupTimer !== undefined) return
+    if (isSent(backupsOf(state))) return
+    // Not put off by further typing: a crash loses at most this much.
+    backupTimer = setTimeout(() => {
+      backupTimer = undefined
+      const current = get()
+      if (canSaveSession(current) && !current.isSwitching) void sendBackups(backupsOf(current))
+    }, BACKUP_DELAY)
+  }
+
+  /** The buffer left unsaved by a crash, over what is on disk now. */
+  const recovered = (
+    document: EditorDocument | null,
+    backups: readonly BufferBackup[],
+    path: WorkspacePath,
+  ): EditorDocument | null => {
+    const backup = backups.find((each) => each.path === path)
+    if (!backup || document?.content === backup.content) return document
+    const { content, baseVersion, eol, hasBom } = backup
+    // Saving reports a conflict if the file has changed since the edits were made.
+    if (document?.disk) {
+      return { ...document, content, isDirty: true, disk: { ...document.disk, baseVersion } }
+    }
+    const name = nameOf(path)
+    const languageId = languageForName(name)
+    if (languageId === null) return null
+    // The file is gone: the buffer is all that is left of it.
+    return {
+      path,
+      name,
+      languageId,
+      content,
+      isDirty: true,
+      isReadOnly: false,
+      source: 'live',
+      disk: { baseVersion, diskVersion: null, eol, hasBom, hasMixedEol: false },
+    }
+  }
+
   const restoreProject = async (): Promise<void> => {
     const started = generation
     set({ status: 'loading', errorMessage: null })
     const result = await call(() => planeto.workspace.restore())
     if (started !== generation) return
-    if (result.ok && result.value) await adopt(result.value)
-    else {
+    if (result.ok && result.value) {
+      const { project, session } = result.value
+      // Unsaved buffers come back either way; this setting is about the tabs.
+      const restoreTabs = useSettingsStore.getState().settings.general.restoreSession
+      await adopt({
+        project,
+        session: restoreTabs ? session : { ...session, openPaths: [], activePath: null },
+      })
+    } else {
       await loadDemo()
       if (!result.ok && started === generation) set({ notice: result.error.message })
     }
@@ -533,7 +648,9 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get, store) => {
       if (!result.ok) {
         if (result.error.code === 'NOT_FOUND') patchDisk(path, { diskVersion: null })
         else if (result.error.code !== 'STALE_WORKSPACE') {
-          set({ notice: `${document.name} could not be checked: ${result.error.message}` })
+          set({
+            notice: tr('{0} could not be checked: {1}', document.name, result.error.message),
+          })
         }
         return
       }
@@ -587,7 +704,7 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get, store) => {
       const document = documentAt(path)
       if (!document?.disk) return notOpen()
       if (document.isReadOnly) {
-        return failure('PERMISSION_DENIED', `${document.name} is read-only.`)
+        return failure('PERMISSION_DENIED', tr('{0} is read-only.', document.name))
       }
       const { baseVersion, diskVersion, eol, hasBom } = document.disk
       if (!overwrite && !document.isDirty && diskVersion === baseVersion) {
@@ -639,7 +756,7 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get, store) => {
       const reason = read.ok ? tr('it is not a text file.') : read.error.message
       return failure(
         'UNSUPPORTED_CONTENT',
-        `Saved ${nameOf(target)}, but it cannot be opened: ${reason}`,
+        tr('Saved {0}, but it cannot be opened: {1}', nameOf(target), reason),
       )
     }
     const open = documentAt(target)
@@ -676,7 +793,7 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get, store) => {
       const document = documentAt(path)
       if (!document?.disk) return notOpen()
       if (isSame && document.isReadOnly) {
-        return failure('PERMISSION_DENIED', `${document.name} is read-only.`)
+        return failure('PERMISSION_DENIED', tr('{0} is read-only.', document.name))
       }
       const name = nameOf(target)
       if (!isSame && documentAt(target)?.isDirty) {
@@ -753,9 +870,16 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get, store) => {
     if (get().isSwitching) return failure('CANCELLED', tr('Another folder is being opened.'))
     // Raised before the unsaved check, so that nothing can be typed after it.
     set({ isSwitching: true })
+    // Recovered edits that are not on screen yet were not asked about, so their backup stays.
+    const halfRestored = restoring
     try {
       const confirmed = await confirmDiscard()
       if (!confirmed.ok) return confirmed
+      // Saved or given up on by choice.
+      clearTimeout(backupTimer)
+      backupTimer = undefined
+      if (!halfRestored) await sendBackups([])
+      backupSent = null
       await flushSession()
       return await action()
     } finally {
@@ -786,7 +910,7 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get, store) => {
     const workspaceId = liveId()
     if (workspaceId === null) return notInDemo()
     const problem = entryNameProblem(name)
-    if (problem !== null) return failure('INVALID_ARGUMENT', problem)
+    if (problem !== null) return failure('INVALID_ARGUMENT', tr(problem))
     const path = joinPath(parentPath, name)
     const started = generation
     const result = await call(() =>
@@ -898,9 +1022,21 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get, store) => {
       sentCount = count
       await call(() => planeto.window.setUnsavedCount(count))
     }
+    // Another launch named a folder: opened like any other, unsaved files are asked about first.
+    const { system } = planeto
+    // One that arrives during a switch waits for it to end instead of being turned away.
+    let isOpenWaiting = false
+    const openRequested = (): void => {
+      if (!system) return
+      isOpenWaiting = get().isSwitching
+      if (!isOpenWaiting) void open(() => system.openRequested())
+    }
+    system?.onOpenRequest(openRequested)
     store.subscribe((state) => {
       void sendCount()
       scheduleSession(state)
+      scheduleBackup(state)
+      if (isOpenWaiting && !state.isSwitching) openRequested()
     })
     planeto.workspace.onChange(handleChange)
     planeto.window.onSaveAllRequested((requestId) => {
@@ -1121,7 +1257,7 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get, store) => {
     renameEntry: (path, newName) => {
       if (liveId() === null) return Promise.resolve(notInDemo())
       const problem = entryNameProblem(newName)
-      if (problem !== null) return Promise.resolve(failure('INVALID_ARGUMENT', problem))
+      if (problem !== null) return Promise.resolve(failure('INVALID_ARGUMENT', tr(problem)))
       if (newName === nameOf(path)) return Promise.resolve({ ok: true, value: path })
       const started = generation
       return enqueue(async (): Promise<OperationResult<WorkspacePath>> => {

@@ -32,6 +32,7 @@ function fakeDesktop(files: Record<string, string>, session: WorkspaceSession = 
   const disk = new Map(Object.entries(files))
   let change: (event: WorkspaceChange) => void = () => {}
   let saveAllRequest: (requestId: number) => void = () => {}
+  let openRequest: () => void = () => {}
   const opened = (id: string) => ok({ project: { id, name: id, source: 'live' }, session } as const)
 
   const list = (path: string) => {
@@ -108,8 +109,18 @@ function fakeDesktop(files: Record<string, string>, session: WorkspaceSession = 
     finishClose: vi.fn<PlanetoApi['window']['finishClose']>(async () => done),
   }
 
+  const system = {
+    openRequested: vi.fn(async () => opened('requested')),
+    onOpenRequest: vi.fn((listener: () => void) => {
+      openRequest = listener
+      return () => {}
+    }),
+  }
+
   return {
-    api: { workspace, window } as unknown as PlanetoApi,
+    api: { workspace, window, system } as unknown as PlanetoApi,
+    system,
+    requestOpen: () => openRequest(),
     disk,
     workspace,
     window,
@@ -371,6 +382,28 @@ describe('workspaceStore with a folder', () => {
     release()
     expect(await switching).toEqual(done)
     expect(state().isSwitching).toBe(false)
+  })
+
+  it('opens a folder named during a switch once the switch ends', async () => {
+    const desktop = fakeDesktop(FILES)
+    const { state } = await load(desktop)
+    let release = (): void => {}
+    const openFolder = desktop.workspace.openFolder.getMockImplementation()
+    if (!openFolder) throw new Error('The fake has no openFolder')
+    desktop.workspace.openFolder.mockImplementationOnce(async () => {
+      await new Promise<void>((resolve) => (release = resolve))
+      return openFolder()
+    })
+
+    const switching = state().openFolder()
+    await vi.waitFor(() => expect(desktop.workspace.openFolder).toHaveBeenCalled())
+    desktop.requestOpen()
+    expect(desktop.system.openRequested).not.toHaveBeenCalled()
+    release()
+    await switching
+
+    await vi.waitFor(() => expect(state().project?.id).toBe('requested'))
+    expect(desktop.system.openRequested).toHaveBeenCalledTimes(1)
   })
 
   it('stops switching after a cancel, an error and a rejected call', async () => {

@@ -66,7 +66,6 @@ export function useLayoutShortcuts(): void {
         'Alt+KeyB': () => state.togglePanel('rightSidebar'),
         KeyJ: () => state.togglePanel('bottomPanel'),
         'Alt+KeyJ': () => state.toggleMaximized('bottomPanel'),
-        'Alt+KeyP': () => state.togglePanel('preview'),
         Backquote: () => state.showBottomTab('terminal'),
       }
       const action = actions[binding]

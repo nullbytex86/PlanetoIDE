@@ -20,6 +20,7 @@ import {
   sendWindowsMediaCommand,
   setWindowsSpotifyVolume,
 } from './mediaControl'
+import { localize } from '../core/localize'
 
 export const PLATFORM_URLS: Readonly<Record<MusicPlatformId, string>> = {
   spotify: 'https://open.spotify.com',
@@ -81,9 +82,11 @@ export function createMusicDomain(
       [MUSIC_INVOKE.pickFiles]: async () => {
         const win = getWindow()
         const opts = {
-          title: 'Add Audio Files',
+          title: localize('Add Audio Files'),
           properties: ['openFile' as const, 'multiSelections' as const],
-          filters: [{ name: 'Audio Files', extensions: ['mp3', 'wav', 'ogg', 'm4a', 'flac'] }],
+          filters: [
+            { name: localize('Audio Files'), extensions: ['mp3', 'wav', 'ogg', 'm4a', 'flac'] },
+          ],
         }
         const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
         if (res.canceled || res.filePaths.length === 0) {

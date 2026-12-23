@@ -8,7 +8,16 @@ const shared = resolve(import.meta.dirname, 'src/shared')
 export default defineConfig({
   main: {
     resolve: { alias: { '@shared': shared } },
-    build: { rollupOptions: { input: resolve(import.meta.dirname, 'src/main/index.ts') } },
+    build: {
+      rollupOptions: {
+        // `index.js` is the bootstrap, `app.js` the app: the first can recover from the second.
+        input: {
+          index: resolve(import.meta.dirname, 'src/main/bootstrap.ts'),
+          app: resolve(import.meta.dirname, 'src/main/index.ts'),
+        },
+        output: { entryFileNames: '[name].js' },
+      },
+    },
   },
   preload: {
     resolve: { alias: { '@shared': shared } },

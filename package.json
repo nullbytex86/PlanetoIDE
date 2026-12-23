@@ -1,7 +1,7 @@
 {
   "name": "planetoide",
   "productName": "PlanetoIDE",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Minimalistyczny edytor kodu dla Windows z AI, terminalem, Gitem i odtwarzaczem muzyki",
   "keywords": [
     "ide",
@@ -36,7 +36,8 @@
     "test": "vitest run",
     "test:e2e": "npm run build && playwright test",
     "screenshots": "npm run build && node scripts/capture-screenshots.ts",
-    "package:win": "npm run build && electron-builder --win --config electron-builder.yml"
+    "package:win": "npm run build && electron-builder --win --config electron-builder.yml --publish never",
+    "installer:art": "node scripts/generate-installer-art.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -62,7 +63,6 @@
     "jsdom": "^31.3.0",
     "lucide-react": "^1.95.0",
     "monaco-editor": "^0.58.0",
-    "motion": "^15.0.3",
     "prettier": "^3.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -74,9 +74,14 @@
     "zustand": "^5.1.1"
   },
   "overrides": {
-    "dompurify": "^3.4.19"
+    "dompurify": "^3.4.19",
+    "semver@>=7.0.0 <7.8.6": "^7.8.6",
+    "minimatch@>=7.0.0 <11.0.8": "^11.0.22",
+    "plist@<5.0.1": "^5.2.2",
+    "tar@<8.0.2": "^8.1.12"
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "node-pty": "^1.1.0",
     "typescript": "~6.0",
     "typescript-language-server": "^6.0.0"

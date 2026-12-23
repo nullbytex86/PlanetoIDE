@@ -16,7 +16,7 @@ Szczegóły: [docs/TESTING.md](docs/TESTING.md).
 
 Otwórz [issue](https://github.com/nullbytex86/PlanetoIDE/issues/new/choose) i podaj:
 
-- wersję PlanetoIDE i rodzaj paczki (portable, win-unpacked, `npm run dev`),
+- wersję PlanetoIDE i rodzaj paczki (instalator, win-unpacked, `npm run dev`),
 - wersję Windows,
 - kroki do odtworzenia, wynik oczekiwany i faktyczny.
 

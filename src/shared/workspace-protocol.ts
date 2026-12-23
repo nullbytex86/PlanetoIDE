@@ -1,6 +1,6 @@
 /**
  * Workspace limits and lexical path rules. Pure functions, no dependencies.
- * FROZEN: change only through a CONTRACT CHANGE REQUEST.
+ *
  *
  * Main enforces these on every request; the renderer uses them only for early feedback. They say
  * nothing about the disk: main must additionally check the real path against links and junctions.

@@ -37,7 +37,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       >
         <TriangleAlert aria-hidden="true" className="size-icon-lg text-error shrink-0" />
         <p className="text-body text-fg">
-          {name} {tr('stopped working.')}
+          {tr(name)} {tr('stopped working.')}
         </p>
         <button
           type="button"

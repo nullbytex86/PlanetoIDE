@@ -32,8 +32,16 @@ function isFile(path: string): boolean {
   }
 }
 
+/**
+ * In a packaged app the server and TypeScript lie beside the archive: another process runs them,
+ * and a working directory cannot be inside an archive.
+ */
+export function unpackedPath(path: string): string {
+  return path.replace(/\bapp\.asar(?=[\\/])/, 'app.asar.unpacked')
+}
+
 function packageDirectory(name: string): string {
-  return dirname(createRequire(import.meta.url).resolve(`${name}/package.json`))
+  return unpackedPath(dirname(createRequire(import.meta.url).resolve(`${name}/package.json`)))
 }
 
 /**

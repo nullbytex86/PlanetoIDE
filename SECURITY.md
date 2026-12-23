@@ -4,6 +4,10 @@
 
 Poprawki bezpieczeństwa trafiają do najnowszego wydania.
 
+## Aktualizacje
+
+Aplikacja pobiera aktualizacje tylko z wydań tego repozytorium i sprawdza sumę SHA-512 pobranego instalatora. Wydania **nie są obecnie podpisane cyfrowo**, więc bezpieczeństwo aktualizacji opiera się na HTTPS i kontroli dostępu do repozytorium.
+
 ## Zgłaszanie podatności
 
 Nie opisuj podatności w publicznym issue. Użyj prywatnego zgłoszenia na GitHubie: zakładka **Security** → **Report a vulnerability**

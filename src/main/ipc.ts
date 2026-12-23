@@ -1,7 +1,5 @@
 /** Registers a handler for every allowlisted channel, and for nothing else. */
-import { access } from 'node:fs/promises'
-import { join } from 'node:path'
-import { app, ipcMain, shell, type BrowserWindow, type IpcMainInvokeEvent } from 'electron'
+import { app, ipcMain, type BrowserWindow, type IpcMainInvokeEvent } from 'electron'
 import { IPC_INVOKE, IPC_INVOKE_ALLOWLIST } from '@shared/ipc-channels'
 import type { AppInfo, OperationResult } from '@shared/types'
 import { runClipboardCommand, type InputGate } from './core/clipboard'
@@ -12,14 +10,16 @@ import {
   success,
   type IpcHandlers,
 } from './core/ipc-guard'
+import { setUiLanguage } from './core/language'
 import type { CloseGuard } from './core/close-guard'
 import { guardedToolInvoke, type ToolDomain } from './core/tool-domain'
+import type { Preview } from './preview'
 import type { WorkspaceManager } from './workspace/workspace-manager'
 
 export interface IpcContext {
   readonly getWindow: () => BrowserWindow | null
   readonly rendererOrigin: string
-  readonly previewDirectory: string
+  readonly preview: Preview
   readonly workspace: WorkspaceManager
   readonly closeGuard: CloseGuard
   /** Recent activations by the user, for the clipboard commands. */
@@ -40,39 +40,23 @@ function appInfo(): AppInfo {
   }
 }
 
-/**
- * Opens the bundled demo with the system handler for `.html`. The path is fixed here; nothing
- * comes from the renderer. A packaged build must keep the demo outside the asar archive,
- * because other applications cannot read inside it.
- */
-async function openDemoExternal(previewDirectory: string): Promise<OperationResult> {
-  const entry = join(previewDirectory, 'index.html')
-  try {
-    await access(entry)
-  } catch {
-    return failure('NOT_FOUND', 'The demo project is missing.')
-  }
-  const error = await shell.openPath(entry)
-  return error === '' ? success() : failure('IO_ERROR', 'The demo could not be opened.')
-}
-
 /** Pause after an external open, so a misbehaving renderer cannot flood the desktop. */
 const EXTERNAL_OPEN_COOLDOWN_MS = 1000
 
 /** Runs one `operation` at a time and refuses new ones until the cooldown has passed. */
-function rateLimited(
-  operation: () => Promise<OperationResult>,
+function rateLimited<A extends unknown[]>(
+  operation: (...args: A) => Promise<OperationResult>,
   cooldownMs: number,
-): () => Promise<OperationResult> {
+): (...args: A) => Promise<OperationResult> {
   let busy = false
   let readyAt = 0
-  return async () => {
+  return async (...args) => {
     if (busy || performance.now() < readyAt) {
       return failure('NOT_AVAILABLE', 'Please wait a moment and try again.')
     }
     busy = true
     try {
-      return await operation()
+      return await operation(...args)
     } finally {
       busy = false
       readyAt = performance.now() + cooldownMs
@@ -85,7 +69,7 @@ export type RegisterToolDomain = <M>(domain: ToolDomain<M>) => void
 
 /** Registers the core channels and returns the registration of the tool domains. */
 export function registerIpc(context: IpcContext): RegisterToolDomain {
-  const { getWindow, rendererOrigin, previewDirectory, workspace, closeGuard, userInput } = context
+  const { getWindow, rendererOrigin, preview, workspace, closeGuard, userInput } = context
   const onWindow = (action: (window: BrowserWindow) => void): OperationResult => {
     const window = getWindow()
     if (window === null) return failure('NOT_AVAILABLE', 'There is no window.')
@@ -93,7 +77,10 @@ export function registerIpc(context: IpcContext): RegisterToolDomain {
     return success()
   }
 
-  const openDemo = rateLimited(() => openDemoExternal(previewDirectory), EXTERNAL_OPEN_COOLDOWN_MS)
+  const openPage = rateLimited(
+    (id: string, path: string) => preview.openExternal(id, path),
+    EXTERNAL_OPEN_COOLDOWN_MS,
+  )
 
   const handlers: IpcHandlers = {
     [IPC_INVOKE.windowMinimize]: () => onWindow((window) => window.minimize()),
@@ -152,8 +139,13 @@ export function registerIpc(context: IpcContext): RegisterToolDomain {
     [IPC_INVOKE.workspaceCreateDirectory]: (id, path) => workspace.createDirectory(id, path),
     [IPC_INVOKE.workspaceRenameEntry]: (id, path, name) => workspace.renameEntry(id, path, name),
     [IPC_INVOKE.workspaceTrashEntry]: (id, path) => workspace.trashEntry(id, path),
-    [IPC_INVOKE.previewOpenDemoExternal]: openDemo,
+    [IPC_INVOKE.previewStart]: (id, path) => preview.start(id, path),
+    [IPC_INVOKE.previewOpenExternal]: openPage,
     [IPC_INVOKE.appGetInfo]: () => success(appInfo()),
+    [IPC_INVOKE.appSetLanguage]: (language) => {
+      setUiLanguage(language)
+      return success()
+    },
   }
 
   const isTrusted = (event: IpcMainInvokeEvent): boolean => {

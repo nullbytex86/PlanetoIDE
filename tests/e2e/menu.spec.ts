@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
+import { version } from './app'
 import { chooseSavePath, editorText, expect, openFolder, row, tab, test, textOf } from './workspace'
 
 test('navigates the menubar with keyboard and opens About and Shortcuts dialogs', async ({
@@ -34,7 +35,7 @@ test('navigates the menubar with keyboard and opens About and Shortcuts dialogs'
     .click()
   const aboutDialog = page.getByRole('dialog', { name: 'About PlanetoIDE' })
   await expect(aboutDialog).toBeVisible()
-  await expect(aboutDialog).toContainText('Version 0.1.0')
+  await expect(aboutDialog).toContainText(`Version${version}`)
   await aboutDialog.getByRole('button', { name: 'Close' }).click()
   await expect(aboutDialog).toHaveCount(0)
   expect(errors).toEqual([])

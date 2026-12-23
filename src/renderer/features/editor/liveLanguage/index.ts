@@ -27,7 +27,8 @@ let isInstalled = false
 
 const isLive = (): boolean => useLanguageStore.getState().workspaceId !== null
 
-const currentMode = (): BuiltInMode => builtInMode(isLive(), useLanguageStore.getState().message)
+export const currentMode = (): BuiltInMode =>
+  builtInMode(isLive(), useLanguageStore.getState().message)
 
 /** Models of workspace documents are `file:///<path>`. */
 function pathOf(uri: Monaco.Uri): WorkspacePath | null {

@@ -17,6 +17,7 @@ import { skillsApi } from './skills'
 import { tasksApi } from './tasks'
 import { terminalApi } from './terminal'
 import { updatesApi } from './updates'
+import { systemApi } from './app'
 
 const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean'
 
@@ -78,10 +79,12 @@ const api: PlanetoApi = {
     onChange: (listener) => subscribe(IPC_EVENT.workspaceChange, isWorkspaceChange, listener),
   },
   preview: {
-    openDemoExternal: () => invoke(IPC_INVOKE.previewOpenDemoExternal),
+    start: (workspaceId, path) => invoke(IPC_INVOKE.previewStart, workspaceId, path),
+    openExternal: (workspaceId, path) => invoke(IPC_INVOKE.previewOpenExternal, workspaceId, path),
   },
   app: {
     getInfo: () => invoke(IPC_INVOKE.appGetInfo),
+    setLanguage: (language) => invoke(IPC_INVOKE.appSetLanguage, language),
   },
   // A group that is not implemented is left out, not exposed as `undefined`.
   ...(terminalApi && { terminal: terminalApi }),
@@ -94,6 +97,7 @@ const api: PlanetoApi = {
   ...(skillsApi && { skills: skillsApi }),
   ...(musicApi && { music: musicApi }),
   ...(updatesApi && { updates: updatesApi }),
+  system: systemApi,
   discord: discordApi,
 }
 

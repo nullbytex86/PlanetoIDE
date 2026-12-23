@@ -1,0 +1,26 @@
+﻿import packageJson from '../../package.json' with { type: 'json' }
+import { expect, test } from './app'
+
+const current = `Version ${packageJson.version}`
+
+test('shows the release history in the notification centre and in the settings', async ({
+  planeto: { page, errors },
+}) => {
+  await page.getByRole('button', { name: 'Notifications and updates' }).click()
+  const centre = page.getByRole('dialog', { name: 'Notifications and updates' })
+  await expect(centre).toBeFocused()
+  await centre.getByRole('button', { name: 'Release history' }).click()
+  for (const heading of [current, 'New features', 'Fixes']) {
+    await expect(centre.getByText(heading, { exact: true }).first()).toBeVisible()
+  }
+  // Older versions are listed, closed until asked for.
+  const first = centre.getByText('Monaco editor with tabs and a command palette.')
+  await expect(first).toBeHidden()
+  await centre.getByText('Version 0.1.0').click()
+  await expect(first).toBeVisible()
+
+  await centre.getByRole('button', { name: 'Update settings' }).click()
+  await expect(page.getByText('Release history', { exact: true })).toBeVisible()
+  await expect(page.getByText(current, { exact: true })).toBeVisible()
+  expect(errors).toEqual([])
+})

@@ -67,8 +67,9 @@ test("closes without writing on Don't Save", async ({ planeto, sandbox }) => {
   const file = await makeDirty(planeto, sandbox)
   await answerWith(planeto.app, "Don't Save")
   const closed = planeto.app.waitForEvent('close')
-  await closeButton(planeto).click()
-  await closed
+  // The window can be gone before the click reports back, which Playwright treats as an error.
+  const click = closeButton(planeto).click()
+  await Promise.all([closed, click.catch(() => undefined)])
   expect(await textOf(file)).toBe(ORIGINAL)
 })
 
@@ -76,8 +77,9 @@ test('writes every file before closing on Save All', async ({ planeto, sandbox }
   const file = await makeDirty(planeto, sandbox)
   await answerWith(planeto.app, 'Save All')
   const closed = planeto.app.waitForEvent('close')
-  await closeButton(planeto).click()
-  await closed
+  // The window can be gone before the click reports back, which Playwright treats as an error.
+  const click = closeButton(planeto).click()
+  await Promise.all([closed, click.catch(() => undefined)])
   expect(await textOf(file)).toBe(MINE)
 })
 
@@ -107,9 +109,9 @@ test('switching folders shows the right main.js, also from Recent Folders', asyn
     await expect(editorText(page)).toContainText(marker)
   }
   const recent = async (name: string) => {
-    await toolbar(page, 'Recent Folders').click()
+    await toolbar(page, 'File actions').click()
     await page
-      .getByRole('menu', { name: 'Recent folders' })
+      .getByRole('menu', { name: 'File actions' })
       .getByRole('menuitem', { name: new RegExp(`^${name}`) })
       .click()
     await expect(tree(page, name)).toBeVisible()
@@ -129,12 +131,12 @@ test('switching folders shows the right main.js, also from Recent Folders', asyn
   await recent('beta')
   await expect(editorText(page)).toContainText('BETA_MARKER')
 
-  await toolbar(page, 'Recent Folders').click()
+  await toolbar(page, 'File actions').click()
   await page.getByRole('menuitem', { name: 'Close Folder' }).click()
-  await expect(tree(page, 'Retro Orbitals')).toBeVisible()
-  // The demo main.js, whether shown from its header or scrolled to the damping widget.
-  await expect(tab(page, 'main.js')).toBeVisible()
-  await expect(editorText(page)).toContainText(/Retro\s+Orbitals|friction/)
+  await expect(tree(page, 'Workspace')).toBeVisible()
+  // The demo's own main document is back.
+  await expect(tab(page, 'app.ts')).toBeVisible()
+  await expect(editorText(page)).toContainText('startApp')
   await expect(editorText(page)).not.toContainText('BETA_MARKER')
   expect(await otherDialogs(app)).toEqual([])
   expect(errors).toEqual([])
@@ -150,13 +152,13 @@ test('asks about unsaved files before another folder replaces them', async ({
   await chooseFolder(app, beta)
 
   await answerWith(app, 'Cancel')
-  await toolbar(page, 'Open Folder').click()
+  await page.keyboard.press('Control+o')
   await expect.poll(() => otherDialogs(app)).toEqual([UNSAVED_DIALOG])
   await expect(tree(page, 'alpha')).toBeVisible()
   await expect(dirtyTab(page, 'main.js')).toBeVisible()
 
   await answerWith(app, 'Save All')
-  await toolbar(page, 'Open Folder').click()
+  await page.keyboard.press('Control+o')
   await expect(tree(page, 'beta')).toBeVisible()
   expect(await textOf(file)).toBe(MINE)
 })
@@ -166,9 +168,9 @@ test('offers no Save for unsaved demo edits when a folder is opened', async ({
   sandbox,
 }) => {
   const folder = await sandbox.folder('alpha', { 'a.txt': 'a' })
-  await expect(editorText(page)).toContainText('friction')
+  await expect(editorText(page)).toContainText('startApp')
   await typeFirstLine(page, '// demo edit')
-  await expect(dirtyTab(page, 'main.js')).toBeVisible()
+  await expect(dirtyTab(page, 'app.ts')).toBeVisible()
   await answerWith(app, "Don't Save")
   await openFolder(app, page, folder, 'alpha')
   expect(await askedDialogs(app)).toEqual([
@@ -218,7 +220,9 @@ test('restores the folder, tabs and active file after a restart', async ({
     const second = await start()
     await showExplorer(second.page)
     await expect(tree(second.page, 'alpha')).toBeVisible()
-    await expect(second.page.getByRole('banner')).toContainText('alpha')
+    await expect(second.page.getByRole('contentinfo', { name: 'Status Bar' })).toContainText(
+      'alpha',
+    )
     await expect(tab(second.page, 'main.js')).toBeVisible()
     await expect(tab(second.page, 'app.ts')).toHaveAttribute('aria-selected', 'true')
     await expect(row(second.page, 'src')).toHaveAttribute('aria-expanded', 'true')
@@ -227,15 +231,15 @@ test('restores the folder, tabs and active file after a restart', async ({
     expect(second.errors).toEqual([])
 
     // A closed folder is not reopened.
-    await toolbar(second.page, 'Recent Folders').click()
+    await toolbar(second.page, 'File actions').click()
     await second.page.getByRole('menuitem', { name: 'Close Folder' }).click()
-    await expect(tree(second.page, 'Retro Orbitals')).toBeVisible()
+    await expect(tree(second.page, 'Workspace')).toBeVisible()
     await quit()
 
     const third = await start()
     await showExplorer(third.page)
-    await expect(tree(third.page, 'Retro Orbitals')).toBeVisible()
-    await toolbar(third.page, 'Recent Folders').click()
+    await expect(tree(third.page, 'Workspace')).toBeVisible()
+    await toolbar(third.page, 'File actions').click()
     await expect(third.page.getByRole('menuitem', { name: /^alpha/ })).toBeVisible()
   } finally {
     if (running) await releaseApp(running.app)

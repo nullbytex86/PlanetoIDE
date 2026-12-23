@@ -4,6 +4,7 @@
  * the user's NTLM hash to that host. Pure module.
  */
 import type { MessageBoxOptions } from 'electron'
+import { localize } from '../core/localize'
 
 /**
  * Sent as the message of the `failed` state. The renderer recognises the first words and keeps
@@ -18,13 +19,17 @@ export const TRUST_ANSWER = 0
 export const TRUST_QUESTION: MessageBoxOptions = {
   type: 'warning',
   title: 'PlanetoIDE',
-  message: 'Trust this folder and start the language server?',
+  message: localize('Trust this folder and start the language server?'),
   detail: [
-    'The TypeScript language server reads the files that this folder names, for example in tsconfig.json or in reference comments. Such a name can point to a network computer, and Windows may then send your sign-in data (NTLM hash) to it.',
+    localize(
+      'The TypeScript language server reads the files that this folder names, for example in tsconfig.json or in reference comments. Such a name can point to a network computer, and Windows may then send your sign-in data (NTLM hash) to it.',
+    ),
     '',
-    'Trust the folder only if you know where it comes from. Without trust the editor offers only its built-in features.',
+    localize(
+      'Trust the folder only if you know where it comes from. Without trust the editor offers only its built-in features.',
+    ),
   ].join('\n'),
-  buttons: ['Trust Folder', 'Cancel'],
+  buttons: [localize('Trust Folder'), localize('Cancel')],
   defaultId: 1,
   cancelId: 1,
   noLink: true,

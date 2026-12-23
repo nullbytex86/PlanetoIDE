@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import type { MediaCommand, NowPlayingInfo, SyncedLyricLine, TrackLyrics } from '@shared/music'
+import { powershellPath } from '../core/system32'
 
 const execFileAsync = promisify(execFile)
 
@@ -35,7 +36,7 @@ export async function sendWindowsMediaCommand(command: MediaCommand): Promise<vo
     `[MediaKeys]::keybd_event(${vk}, 0, 0, 0)`,
     `[MediaKeys]::keybd_event(${vk}, 0, 2, 0)`,
   ].join('\n')
-  await execFileAsync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
+  await execFileAsync(powershellPath(), ['-NoProfile', '-NonInteractive', '-Command', script], {
     timeout: 5000,
     windowsHide: true,
   })
@@ -106,7 +107,7 @@ $pos = if ($dur -gt 0) { [Math]::Min($dur, [Math]::Round($timeline.Position.Tota
 `
   try {
     const { stdout } = await execFileAsync(
-      'powershell.exe',
+      powershellPath(),
       ['-NoProfile', '-NonInteractive', '-Command', script],
       { timeout: 3500, windowsHide: true, maxBuffer: 4 * 1024 * 1024 },
     )
@@ -147,7 +148,7 @@ export async function queryWindowsSpotify(): Promise<NowPlayingInfo> {
     const script =
       '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; Get-Process -Name Spotify -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -ne "" } | Select-Object -First 1 -ExpandProperty MainWindowTitle'
     const { stdout } = await execFileAsync(
-      'powershell.exe',
+      powershellPath(),
       ['-NoProfile', '-NonInteractive', '-Command', script],
       { timeout: 3000, windowsHide: true },
     )
@@ -203,7 +204,7 @@ if ($session) {
   $null = Await ($session.TryChangePlaybackPositionAsync([int64]${ticks})) ([bool])
 }
 `
-  await execFileAsync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
+  await execFileAsync(powershellPath(), ['-NoProfile', '-NonInteractive', '-Command', script], {
     timeout: 4000,
     windowsHide: true,
   })
@@ -300,7 +301,7 @@ public static class PlanetoSpotifyAudio {
 $pids = @(Get-Process -Name Spotify -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)
 if ($pids.Count -gt 0) { [PlanetoSpotifyAudio]::SetVolume($pids, [float]${clamped.toFixed(3)}) }
 `
-  await execFileAsync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
+  await execFileAsync(powershellPath(), ['-NoProfile', '-NonInteractive', '-Command', script], {
     timeout: 4000,
     windowsHide: true,
   })
@@ -389,7 +390,7 @@ export async function fetchTrackLyrics(artist: string, title: string): Promise<T
   }
 
   try {
-    const headers = { 'User-Agent': 'PlanetoIDE/0.1.0 (https://github.com/nullbytex86/PlanetoIDE)' }
+    const headers = { 'User-Agent': 'PlanetoIDE (https://github.com/nullbytex86/PlanetoIDE)' }
     let fallbackPlain: TrackLyrics | null = null
 
     const exactUrl = `https://lrclib.net/api/get?artist_name=${encodeURIComponent(cleanArtist)}&track_name=${encodeURIComponent(cleanTitle)}`

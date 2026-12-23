@@ -2,6 +2,7 @@
 node_modules/
 out/
 dist/
+release/
 coverage/
 # Self-update staging and backup
 out.next/
@@ -31,3 +32,6 @@ AGENTS.md
 .windsurfrules
 UPDATE1_PROGRESS.md
 FILE_OWNERSHIP.md
+
+# Written while packaging (build/after-pack.cjs).
+build/uninstall-files.nsh

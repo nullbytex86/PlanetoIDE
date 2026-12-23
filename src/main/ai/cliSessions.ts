@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 import { promisify } from 'node:util'
 import type { AiCliInfo, AiCliSession, AiCliStartMode, AiProviderId } from '@shared/ai'
+import { powershellPath, system32 } from '../core/system32'
 import { shellEnvironment } from '../terminal/environment'
 import { loadSpawnPty } from '../terminal/pty'
 import type { PtyProcess } from '../terminal/sessions'
@@ -89,11 +90,14 @@ const CLI_DEFINITIONS: readonly CliDefinition[] = [
 const CLI_BY_PROVIDER = new Map(CLI_DEFINITIONS.map((d) => [d.providerId, d]))
 
 async function resolveCommandPath(command: string): Promise<string | null> {
-  const probe = process.platform === 'win32' ? 'where.exe' : 'which'
+  const isWin = process.platform === 'win32'
+  const probe = isWin ? system32('where.exe') : 'which'
   try {
     const { stdout } = await execFileAsync(probe, [command], {
       timeout: 2500,
       windowsHide: true,
+      // `where` also searches the folder it runs in.
+      ...(isWin ? { cwd: system32() } : {}),
     })
     const first = stdout
       .split(/\r?\n/)
@@ -156,12 +160,14 @@ export class AiCliSessionManager {
       FORCE_COLOR: '1',
     }
     delete env['ELECTRON_RUN_AS_NODE']
+    // The session runs in the workspace: a `node.exe` planted there must not answer a CLI shim.
+    env['NoDefaultCurrentDirectoryInExePath'] = '1'
 
     const safeCols = Math.max(20, Math.min(300, Math.round(cols)))
     const safeRows = Math.max(8, Math.min(120, Math.round(rows)))
 
     const isWin = process.platform === 'win32'
-    const file = isWin ? 'powershell.exe' : process.env['SHELL'] || '/bin/sh'
+    const file = isWin ? powershellPath() : process.env['SHELL'] || '/bin/sh'
     const cmdLine =
       mode === 'install'
         ? isWin
@@ -218,7 +224,7 @@ export class AiCliSessionManager {
     const pid = (pty as unknown as { pid?: number }).pid
     if (process.platform === 'win32' && typeof pid === 'number' && pid > 0) {
       try {
-        execFileSync('taskkill.exe', ['/PID', String(pid), '/T', '/F'], {
+        execFileSync(system32('taskkill.exe'), ['/PID', String(pid), '/T', '/F'], {
           windowsHide: true,
           timeout: 3000,
           stdio: 'ignore',

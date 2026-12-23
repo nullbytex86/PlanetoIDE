@@ -146,9 +146,9 @@ function ExplorerWithMap() {
     readonly label: string
     readonly icon: typeof FolderTree
   }[] = [
-    { id: 'tree', label: 'Drzewo', icon: FolderTree },
-    { id: 'deps', label: 'Zależności', icon: Network },
-    { id: 'recent', label: 'Ostatnie', icon: Clock },
+    { id: 'tree', label: tr('Tree'), icon: FolderTree },
+    { id: 'deps', label: tr('Dependencies'), icon: Network },
+    { id: 'recent', label: tr('Recent'), icon: Clock },
     { id: 'git', label: 'Git', icon: GitBranch },
   ]
 
@@ -162,7 +162,7 @@ function ExplorerWithMap() {
           </h2>
           <p className="mt-1 flex items-center gap-1.5 text-[11.5px] text-[#999BA8]">
             <span className="truncate">
-              {project.source === 'demo' ? 'Workspace:' : project.name}
+              {project.source === 'demo' ? tr('Workspace:') : project.name}
             </span>
             {project.source === 'demo' && (
               <span className="rounded-[5px] border border-[rgba(255,255,255,0.1)] bg-[#1A1B21] px-1.5 py-[1px] text-[10px] font-medium text-[#E4E6EB]">
@@ -194,7 +194,7 @@ function ExplorerWithMap() {
         </div>
       </header>
 
-      {/* Segmented Pills: Drzewo | Zależności | Ostatnie | Git */}
+      {/* Segmented Pills: Tree | Dependencies | Recent | Git */}
       <div className="shrink-0 px-3 pb-2.5">
         <div
           role="tablist"

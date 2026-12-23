@@ -229,7 +229,8 @@ export function createSessionManager(ports: SessionPorts) {
     write: (workspaceId: string, sessionId: string, data: string): OperationResult => {
       const session = find(workspaceId, sessionId)
       if (!session || session.exitCode !== null) return unknownSession()
-      session.pty.write(data)
+      // The shell may have ended between its last output and its exit event.
+      ignoreGone(() => session.pty.write(data))
       return success()
     },
 

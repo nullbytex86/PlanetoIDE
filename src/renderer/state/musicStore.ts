@@ -10,6 +10,10 @@ interface MusicState {
   readonly activeIndex: number
   readonly playing: boolean
   readonly volume: number
+  /** Position and length of the local track, in seconds. */
+  readonly currentTime: number
+  readonly duration: number
+  readonly repeat: boolean
   readonly errorMessage: string | null
 
   toggleOpen(): void
@@ -17,11 +21,20 @@ interface MusicState {
   toggleCompact(): void
   setPlaying(playing: boolean): void
   setVolume(volume: number): void
+  toggleRepeat(): void
+  seekLocal(seconds: number): void
   selectTrack(index: number): void
   nextTrack(): void
   prevTrack(): void
   addLocalFiles(): Promise<void>
   openPlatform(platform: MusicPlatformId): Promise<void>
+}
+
+let audioElement: HTMLAudioElement | null = null
+
+/** Called by `LocalAudio`, the owner of the element. */
+export function registerAudio(element: HTMLAudioElement | null): void {
+  audioElement = element
 }
 
 export const useMusicStore = create<MusicState>()((set, get) => ({
@@ -31,6 +44,9 @@ export const useMusicStore = create<MusicState>()((set, get) => ({
   activeIndex: 0,
   playing: false,
   volume: 0.7,
+  currentTime: 0,
+  duration: 0,
+  repeat: false,
   errorMessage: null,
 
   toggleOpen: () => set(({ open }) => ({ open: !open })),
@@ -38,6 +54,11 @@ export const useMusicStore = create<MusicState>()((set, get) => ({
   toggleCompact: () => set(({ compact }) => ({ compact: !compact })),
   setPlaying: (playing) => set({ playing }),
   setVolume: (volume) => set({ volume: Math.max(0, Math.min(1, volume)) }),
+  toggleRepeat: () => set(({ repeat }) => ({ repeat: !repeat })),
+  seekLocal: (seconds) => {
+    if (audioElement) audioElement.currentTime = seconds
+    set({ currentTime: seconds })
+  },
   selectTrack: (index) => set({ activeIndex: index, playing: true }),
 
   nextTrack: () => {

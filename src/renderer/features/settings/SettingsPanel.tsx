@@ -18,6 +18,7 @@ import {
   MessageCircle,
   Music,
   Palette,
+  RefreshCw,
   RotateCcw,
   Search,
   Shield,
@@ -31,6 +32,8 @@ import { useLayoutStore } from '../../state/layoutStore'
 import { useSettingsStore } from '../../state/settingsStore'
 import { tr } from '../../i18n/tr'
 import { DiscordSettings } from '../discord/DiscordSettings'
+import { AboutDetails } from './AboutDetails'
+import { UpdatesSettings } from './UpdatesSettings'
 
 export type SettingsCategory =
   | 'general'
@@ -44,6 +47,7 @@ export type SettingsCategory =
   | 'discord'
   | 'shortcuts'
   | 'privacy'
+  | 'updates'
   | 'about'
 
 const CATEGORIES: readonly {
@@ -119,10 +123,16 @@ const CATEGORIES: readonly {
     keywords: 'security sandbox csp secrets safstorage trust',
   },
   {
+    id: 'updates',
+    labelKey: 'settings.cat.updates',
+    icon: RefreshCw,
+    keywords: 'update version channel beta stable download install history logs aktualizacje',
+  },
+  {
     id: 'about',
     labelKey: 'settings.cat.about',
     icon: Info,
-    keywords: 'version electron node chrome',
+    keywords: 'version electron node chrome license github',
   },
 ]
 
@@ -189,7 +199,6 @@ export interface SettingsPanelProps {
   readonly compact?: boolean
   readonly onOpenFull?: () => void
   readonly aiProvidersSlot?: ReactNode
-  readonly aboutText?: string
   readonly shortcutsList?: readonly (readonly [string, string])[]
 }
 
@@ -198,7 +207,6 @@ export function SettingsPanel({
   compact = false,
   onOpenFull,
   aiProvidersSlot,
-  aboutText,
   shortcutsList = [],
 }: SettingsPanelProps) {
   const t = useT()
@@ -637,16 +645,6 @@ export function SettingsPanel({
                   />
                 }
               />
-              <Row
-                title={tr('Dock Mini Player under Live Preview')}
-                control={
-                  <Toggle
-                    checked={settings.music.docked}
-                    label={tr('Dock Mini Player')}
-                    onChange={(docked) => updateMusic({ docked })}
-                  />
-                }
-              />
             </div>
           )}
 
@@ -677,11 +675,6 @@ export function SettingsPanel({
                 </li>
                 <li>
                   {tr(
-                    'Live Preview runs in an opaque-origin sandboxed iframe without network access.',
-                  )}
-                </li>
-                <li>
-                  {tr(
                     'Opened projects are treated as untrusted until explicitly trusted for Git or LSP.',
                   )}
                 </li>
@@ -689,13 +682,13 @@ export function SettingsPanel({
             </div>
           )}
 
+          {activeCat === 'updates' && (
+            <UpdatesSettings Row={Row} Toggle={Toggle} selectClass={SELECT_CLS} />
+          )}
+
           {activeCat === 'about' && (
-            <div className="text-body space-y-2 py-2">
-              <p className="text-fg font-semibold">PlanetoIDE</p>
-              <p className="text-fg-secondary">{tr('Vibe Coding & Flow State Studio')}</p>
-              <p className="text-label text-fg-secondary select-text">
-                {aboutText ?? tr('Browser preview')}
-              </p>
+            <div className="py-2">
+              <AboutDetails />
             </div>
           )}
         </div>

@@ -1,5 +1,5 @@
 /** Origins the main process trusts. Pure module (no electron). */
-import { PREVIEW_DEMO_HOST, PREVIEW_SCHEME } from '@shared/preview-protocol'
+import { PREVIEW_ORIGIN } from '@shared/preview-protocol'
 
 /** Scheme serving the production renderer, without `://`. */
 export const APP_SCHEME = 'app'
@@ -7,7 +7,7 @@ export const APP_HOST = 'renderer'
 export const APP_ORIGIN = `${APP_SCHEME}://${APP_HOST}`
 export const APP_ENTRY_URL = `${APP_ORIGIN}/index.html`
 
-export const PREVIEW_ORIGIN = `${PREVIEW_SCHEME}://${PREVIEW_DEMO_HOST}`
+export { PREVIEW_ORIGIN }
 
 const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(['localhost', '127.0.0.1', '[::1]'])
 

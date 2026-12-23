@@ -1,7 +1,8 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { safeStorage } from 'electron'
-import type { AiProviderId, AiProviderStatus } from '@shared/ai'
+import type { AiProviderId, AiProviderSaveInput, AiProviderStatus } from '@shared/ai'
+import { changesServer } from '@shared/ai-url'
 
 export interface ProviderMeta {
   readonly id: AiProviderId
@@ -124,16 +125,20 @@ export class AiSecretStore {
   private readonly memoryKeys = new Map<AiProviderId, string>()
   private config: StoredConfig = { baseUrls: {}, defaultModels: {} }
   private encryptedKeys: Record<string, string> = {}
-  private loaded = false
+  private loading: Promise<void> | null = null
+  private queue: Promise<unknown> = Promise.resolve()
 
   constructor(private readonly userDataDir: string) {
     this.configPath = join(userDataDir, 'ai-config.json')
     this.secretsPath = join(userDataDir, 'ai-secrets.json')
   }
 
-  async ensureLoaded(): Promise<void> {
-    if (this.loaded) return
-    this.loaded = true
+  ensureLoaded(): Promise<void> {
+    this.loading ??= this.load()
+    return this.loading
+  }
+
+  private async load(): Promise<void> {
     try {
       const raw = JSON.parse(await readFile(this.configPath, 'utf8')) as Partial<StoredConfig>
       this.config = {
@@ -165,6 +170,12 @@ export class AiSecretStore {
     this.memoryKeys.set(id, trimmed)
     if (safeStorage.isEncryptionAvailable()) {
       this.encryptedKeys[id] = safeStorage.encryptString(trimmed).toString('base64')
+      await this.persist()
+    } else if (this.encryptedKeys[id] !== undefined) {
+      // The older saved key must not come back after a restart.
+      this.encryptedKeys = Object.fromEntries(
+        Object.entries(this.encryptedKeys).filter(([other]) => other !== id),
+      )
       await this.persist()
     }
   }
@@ -204,6 +215,37 @@ export class AiSecretStore {
     if (baseUrl !== undefined) this.config.baseUrls[id] = baseUrl.trim()
     if (defaultModel !== undefined) this.config.defaultModels[id] = defaultModel.trim()
     await this.persist()
+  }
+
+  /** One at a time, so that nobody reads a new address together with the previous key. */
+  private exclusive<T>(task: () => Promise<T>): Promise<T> {
+    const result = this.queue.then(task)
+    this.queue = result.catch(() => undefined)
+    return result
+  }
+
+  /** The address and the key that belongs to it, read together. */
+  credentials(id: AiProviderId): Promise<{ status: AiProviderStatus; key: string | null }> {
+    return this.exclusive(async () => ({
+      status: await this.statusOf(id),
+      key: await this.getKey(id),
+    }))
+  }
+
+  save(input: AiProviderSaveInput): Promise<AiProviderStatus> {
+    return this.exclusive(async () => {
+      const before = await this.statusOf(input.id)
+      const meta = PROVIDER_CATALOG.find((p) => p.id === input.id)
+      const after =
+        input.baseUrl === undefined
+          ? before.baseUrl
+          : input.baseUrl.trim() || (meta?.defaultBaseUrl ?? '')
+      // A key belongs to the server it was entered for. It goes before the new address is written.
+      if (changesServer(before.baseUrl, after)) await this.clearKey(input.id)
+      await this.setSettings(input.id, input.baseUrl, input.defaultModel)
+      if (input.apiKey !== undefined) await this.setKey(input.id, input.apiKey)
+      return this.statusOf(input.id)
+    })
   }
 
   async statusOf(id: AiProviderId): Promise<AiProviderStatus> {
