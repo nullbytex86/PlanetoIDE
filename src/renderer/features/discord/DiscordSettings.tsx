@@ -13,12 +13,12 @@ const OPTIONS: readonly {
   readonly description: string
 }[] = [
   {
-    key: 'showProject',
+    key: 'shareProject',
     title: 'Project name',
     description: 'Name of the open folder.',
   },
   {
-    key: 'showFile',
+    key: 'shareFile',
     title: 'File name',
     description: 'Name of the edited file, never its path or content.',
   },
@@ -44,7 +44,7 @@ const OPTIONS: readonly {
     description: 'Name of the selected model, never your prompts.',
   },
   {
-    key: 'showRepository',
+    key: 'shareRepository',
     title: 'Repository button',
     description:
       'Link to the repository, only when it is public. The host (e.g. GitHub) is asked without signing in. The link reveals the project name.',

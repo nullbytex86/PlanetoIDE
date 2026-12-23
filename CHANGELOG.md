@@ -50,6 +50,8 @@ its GitHub release and is what the app shows in "What's New".
 
 ### Changed
 
+- Discord Rich Presence no longer shares the project name, the file name or the repository link
+  unless you turn each of them on. This also applies to settings saved by 0.1.0.
 - The application code is packed into an ASAR archive and starts from fewer files.
 - The "Restore session" setting now also controls which tabs are reopened.
 - Building the app from its own sources is offered only in development runs.

@@ -52,6 +52,8 @@ Nagłówki kategorii zostają po angielsku: aplikacja tłumaczy je sama.
 
 ### Changed
 
+- Discord Rich Presence nie udostępnia już nazwy projektu, nazwy pliku ani linku do repozytorium,
+  dopóki każdej z tych rzeczy nie włączysz. Dotyczy to też ustawień zapisanych przez 0.1.0.
 - Kod aplikacji jest spakowany w archiwum ASAR i startuje z mniejszej liczby plików.
 - Ustawienie „Przywracaj sesję” decyduje teraz także o tym, które karty są ponownie otwierane.
 - Budowanie aplikacji z jej własnych źródeł jest dostępne tylko w wersji deweloperskiej.

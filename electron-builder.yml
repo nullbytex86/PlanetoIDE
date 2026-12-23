@@ -31,6 +31,7 @@ files:
   - '!node_modules/node-pty/{deps,src,third_party,scripts}/**'
   # Local compiler output; the N-API build shipped in `prebuilds` is what gets loaded.
   - '!node_modules/node-pty/build/**'
+  - '!node_modules/node-pty/node-addon-api/**'
   # Compiler messages in languages the interface does not have.
   - '!node_modules/typescript/lib/{cs,de,es,fr,it,ja,ko,pt-br,ru,tr,zh-cn,zh-tw}/**'
   - '!**/*.pdb'

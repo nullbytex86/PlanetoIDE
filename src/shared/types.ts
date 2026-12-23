@@ -326,16 +326,19 @@ export interface AppSettings {
     readonly docked: boolean
     readonly volume: number
   }
-  /** Discord Rich Presence. Off until the user turns it on; each item can be hidden. */
+  /**
+   * Discord Rich Presence. Off until the user turns it on; each item can be hidden. What names
+   * the project or a file (`share*`) stays hidden until it is turned on as well.
+   */
   readonly discord: {
     readonly enabled: boolean
-    readonly showProject: boolean
-    readonly showFile: boolean
+    readonly shareProject: boolean
+    readonly shareFile: boolean
     readonly showLanguage: boolean
     readonly showActivity: boolean
     readonly showElapsed: boolean
     readonly showAiModel: boolean
-    readonly showRepository: boolean
+    readonly shareRepository: boolean
   }
 }
 
@@ -359,13 +362,13 @@ export const DEFAULT_SETTINGS: AppSettings = {
   music: { docked: false, volume: 0.7 },
   discord: {
     enabled: false,
-    showProject: true,
-    showFile: true,
+    shareProject: false,
+    shareFile: false,
     showLanguage: true,
     showActivity: true,
     showElapsed: true,
     showAiModel: true,
-    showRepository: true,
+    shareRepository: false,
   },
 }
 

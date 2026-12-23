@@ -108,13 +108,13 @@ export function derivePresence(input: PresenceInput): DiscordPresence | null {
   const { settings, project, fileName } = input
   if (!settings.enabled) return null
   return {
-    workspaceId: settings.showRepository && project?.isLive ? project.id : null,
-    project: settings.showProject ? text(project?.name) : null,
-    file: settings.showFile ? text(fileName) : null,
+    workspaceId: settings.shareRepository && project?.isLive ? project.id : null,
+    project: settings.shareProject ? text(project?.name) : null,
+    file: settings.shareFile ? text(fileName) : null,
     language: settings.showLanguage && fileName !== null ? discordLanguage(fileName) : null,
     activity: settings.showActivity ? activityOf(input) : null,
     aiModel: settings.showAiModel ? text(input.aiModel) : null,
     showElapsed: settings.showElapsed,
-    showRepository: settings.showRepository,
+    showRepository: settings.shareRepository,
   }
 }
