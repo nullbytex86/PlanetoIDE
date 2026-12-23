@@ -37,7 +37,8 @@ electronLanguages:
   - en-US
   - pl
 # Switches Electron features off in the shipped executable. RunAsNode stays on: the language
-# server is run by the app's own binary.
+# server is run by the app's own binary, talks over stdin (which utilityProcess does not offer)
+# and starts tsserver with child_process.fork, which throws when this fuse is off.
 electronFuses:
   enableNodeOptionsEnvironmentVariable: false
   enableNodeCliInspectArguments: false
