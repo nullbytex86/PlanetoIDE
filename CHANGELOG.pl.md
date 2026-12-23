@@ -5,6 +5,13 @@ Nagłówki kategorii zostają po angielsku: aplikacja tłumaczy je sama.
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-23
+
+### Added
+
+- Implementacja zadania z AI: wybór effortu, od niskiego do maksymalnego dla Claude i do wysokiego dla Codex.
+- Tablica zadań (siatka i lista) oraz pasek boczny grupują zadania według statusu i pokazują ich liczbę w każdej grupie.
+
 ## [0.2.2] - 2026-12-23
 
 ### Added

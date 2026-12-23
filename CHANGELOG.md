@@ -7,6 +7,13 @@ its GitHub release and is what the app shows in "What's New".
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-23
+
+### Added
+
+- Implementing a task with AI: choose the effort, from low to maximum for Claude and up to high for Codex.
+- The task board (grid and list) and the tasks sidebar group tasks by status, with a count for each group.
+
 ## [0.2.2] - 2026-12-23
 
 ### Added
