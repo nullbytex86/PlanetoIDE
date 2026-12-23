@@ -16,7 +16,7 @@ import type { MapInvokeMap } from './map'
 import type { MusicInvokeMap } from './music'
 import type { SearchEventMap, SearchInvokeMap } from './search'
 import type { SkillsInvokeMap } from './skills'
-import type { TasksInvokeMap } from './tasks'
+import type { TasksEventMap, TasksInvokeMap } from './tasks'
 import type { TerminalEventMap, TerminalInvokeMap } from './terminal'
 import type { UpdatesEventMap, UpdatesInvokeMap } from './updates'
 import type { AppEventMap, AppInvokeMap } from './app'
@@ -194,6 +194,7 @@ export interface ToolEventMap
     GitEventMap,
     LanguageEventMap,
     AiEventMap,
+    TasksEventMap,
     UpdatesEventMap,
     AppEventMap,
     DiscordEventMap {}

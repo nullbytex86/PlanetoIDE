@@ -2,14 +2,21 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
   EMPTY_TASKS_SNAPSHOT,
+  TASK_AGENTS,
+  TASK_PROMPT_LIMIT,
+  TASKS_EVENT,
   TASKS_INVOKE,
   TASKS_INVOKE_ALLOWLIST,
   TASKS_SCHEMA_VERSION,
+  type TaskAgentRunRequest,
+  type TasksEventMap,
   type TasksInvokeMap,
   type TasksSnapshot,
 } from '@shared/tasks'
 import { failure, success } from '../core/ipc-guard'
-import type { ToolDomain } from '../core/tool-domain'
+import { localize } from '../core/localize'
+import type { ToolContext, ToolDomain } from '../core/tool-domain'
+import { AGENT_LABELS, startAgent, type AgentProcess } from './agent'
 
 // Far above what the board produces; stops a faulty renderer from filling the disk.
 const MAX_TASKS_BYTES = 8 * 1024 * 1024
@@ -25,15 +32,58 @@ function isSnapshot(args: readonly unknown[]): args is [TasksSnapshot] {
   )
 }
 
-export function createTasksDomain(userDataDir: string): ToolDomain<TasksInvokeMap> {
+function isRunRequest(args: readonly unknown[]): args is [TaskAgentRunRequest] {
+  if (args.length !== 1 || typeof args[0] !== 'object' || args[0] === null) return false
+  const v = args[0] as Record<string, unknown>
+  return (
+    typeof v['workspaceId'] === 'string' &&
+    typeof v['runId'] === 'string' &&
+    v['runId'].length > 0 &&
+    (TASK_AGENTS as readonly unknown[]).includes(v['agent']) &&
+    typeof v['prompt'] === 'string' &&
+    v['prompt'].length > 0 &&
+    v['prompt'].length <= TASK_PROMPT_LIMIT
+  )
+}
+
+const isRunId = (args: readonly unknown[]): args is [string] =>
+  args.length === 1 && typeof args[0] === 'string' && args[0].length > 0
+
+export function createTasksDomain(
+  context: ToolContext<TasksEventMap>,
+  userDataDir: string,
+  start: typeof startAgent = startAgent,
+): ToolDomain<TasksInvokeMap> {
   const filePath = join(userDataDir, 'tasks.json')
+  // One at a time: two agents editing the same folder would overwrite each other.
+  let active: { runId: string; workspaceId: string; process: AgentProcess | null } | null = null
+
+  const finish = (runId: string, error?: string): void => {
+    if (active?.runId !== runId) return
+    active = null
+    context.emit(TASKS_EVENT.agentDone, {
+      runId,
+      ok: error === undefined,
+      ...(error === undefined ? {} : { error }),
+    })
+  }
+
+  const stop = (error: string): void => {
+    if (!active) return
+    active.process?.kill()
+    finish(active.runId, error)
+  }
 
   return {
     allowlist: TASKS_INVOKE_ALLOWLIST,
-    onWorkspaceClosed: () => undefined,
+    onWorkspaceClosed: (workspaceId) => {
+      if (active?.workspaceId === workspaceId) stop(localize('The project was closed.'))
+    },
     validators: {
       [TASKS_INVOKE.load]: isEmpty,
       [TASKS_INVOKE.save]: isSnapshot,
+      [TASKS_INVOKE.runAgent]: isRunRequest,
+      [TASKS_INVOKE.stopAgent]: isRunId,
     },
     handlers: {
       [TASKS_INVOKE.load]: async () => {
@@ -66,6 +116,56 @@ export function createTasksDomain(userDataDir: string): ToolDomain<TasksInvokeMa
         } catch {
           return failure('IO_ERROR', 'Tasks could not be saved to disk.')
         }
+      },
+      [TASKS_INVOKE.runAgent]: async ({ workspaceId, runId, agent, prompt }) => {
+        const workspace = context.getWorkspace(workspaceId)
+        if (!workspace) return failure('NOT_FOUND', 'The project is no longer open.')
+        if (active) return failure('NOT_AVAILABLE', 'AI is already working on another task.')
+        const run = { runId, workspaceId, process: null as AgentProcess | null }
+        active = run
+        // Stop and closing the project both clear `active` while this is still waiting.
+        const abandoned = (): boolean => active !== run
+
+        try {
+          const answer = await context.confirm({
+            type: 'warning',
+            buttons: [localize('Run'), localize('Cancel')],
+            defaultId: 1,
+            cancelId: 1,
+            message: localize(`Let ${AGENT_LABELS[agent]} work on this task?`),
+            detail: `${workspace.root}\n\n${localize(
+              'The agent reads and changes files in this folder without asking about each one. Run it only in a project you trust.',
+            )}`,
+          })
+          if (answer !== 0 || abandoned() || !context.getWorkspace(workspaceId)) {
+            if (!abandoned()) active = null
+            return success({ started: false })
+          }
+
+          const child = await start(agent, workspace.root, prompt, {
+            progress: (text) => {
+              if (!abandoned()) context.emit(TASKS_EVENT.agentProgress, { runId, text })
+            },
+            exit: (error) => finish(runId, error === undefined ? undefined : localize(error)),
+          })
+          if (!child) {
+            if (!abandoned()) active = null
+            return failure('NOT_AVAILABLE', 'The AI agent is not installed.')
+          }
+          if (abandoned()) {
+            child.kill()
+            return success({ started: false })
+          }
+          run.process = child
+          return success({ started: true })
+        } catch (error) {
+          if (!abandoned()) active = null
+          throw error
+        }
+      },
+      [TASKS_INVOKE.stopAgent]: (runId) => {
+        if (active?.runId === runId) stop(localize('Stopped.'))
+        return success()
       },
     },
   }

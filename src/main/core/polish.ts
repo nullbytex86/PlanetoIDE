@@ -218,6 +218,20 @@ export const POLISH: Readonly<Record<string, string>> = {
   'Could not seek playback position.': 'Nie udało się zmienić pozycji odtwarzania.',
   'Could not update Spotify volume.': 'Nie udało się zmienić głośności Spotify.',
 
+  // AI tasks
+  'The project was closed.': 'Projekt został zamknięty.',
+  'The project is no longer open.': 'Projekt nie jest już otwarty.',
+  'AI is already working on another task.': 'AI pracuje już nad innym zadaniem.',
+  'The AI agent is not installed.': 'Agent AI nie jest zainstalowany.',
+  'The AI agent stopped with an error.': 'Agent AI zakończył pracę błędem.',
+  'The AI agent could not be started.': 'Nie udało się uruchomić agenta AI.',
+  'Stopped.': 'Zatrzymano.',
+  Run: 'Uruchom',
+  'The agent reads and changes files in this folder without asking about each one. Run it only in a project you trust.':
+    'Agent czyta i zmienia pliki w tym folderze bez pytania o każdy z nich. Uruchamiaj go tylko w projekcie, któremu ufasz.',
+  'Let Claude Code work on this task?': 'Pozwolić Claude Code pracować nad tym zadaniem?',
+  'Let OpenAI Codex work on this task?': 'Pozwolić OpenAI Codex pracować nad tym zadaniem?',
+
   // AI
   'Connection failed.': 'Połączenie się nie powiodło.',
   'Streaming failed.': 'Przesyłanie odpowiedzi się nie powiodło.',
