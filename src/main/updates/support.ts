@@ -1,5 +1,10 @@
 /** Version comparison, release notes and error classification. Pure module (no electron). */
-import type { ReleaseHistoryEntry, ReleaseNoteLine, UpdateErrorCode } from '@shared/updates'
+import type {
+  ReleaseHistoryEntry,
+  ReleaseNoteLine,
+  UpdateErrorCode,
+  UpdateState,
+} from '@shared/updates'
 
 const MAX_NOTE_LINES = 60
 const HTML_TAG =
@@ -110,6 +115,26 @@ export function releaseHistory(changelog: string): ReleaseHistoryEntry[] {
     })
   }
   return history
+}
+
+/** The state with the notes of those versions that the translated changelog describes. */
+export function withTranslatedNotes(state: UpdateState, changelog: string): UpdateState {
+  const translate = <T extends { version: string; notes: readonly ReleaseNoteLine[] }>(
+    value: T | null,
+  ): T | null => {
+    if (value === null) return null
+    const notes = changelogSection(changelog, value.version)
+    return notes.length > 0 ? { ...value, notes } : value
+  }
+  return { ...state, release: translate(state.release), whatsNew: translate(state.whatsNew) }
+}
+
+/** The history of `english`, with the notes `translated` has for a version. */
+export function translatedHistory(english: string, translated: string): ReleaseHistoryEntry[] {
+  return releaseHistory(english).map((entry) => {
+    const notes = changelogSection(translated, entry.version)
+    return notes.length > 0 ? { ...entry, notes } : entry
+  })
 }
 
 export function classifyUpdateError(error: unknown, during: 'check' | 'download'): UpdateErrorCode {

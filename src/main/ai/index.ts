@@ -17,6 +17,7 @@ import type { ToolContext, ToolDomain } from '../core/tool-domain'
 import { fetchProviderModels, isValidProviderId, streamProviderMessage } from './client'
 import { AiCliSessionManager, detectAiClis } from './cliSessions'
 import { AiSecretStore } from './secrets'
+import { localize } from '../core/localize'
 
 const isEmpty = (args: readonly unknown[]): args is [] => args.length === 0
 const isProviderArg = (args: readonly unknown[]): args is [AiProviderId] =>
@@ -122,11 +123,11 @@ export function createAiDomain(
           const models = await fetchProviderModels(status, key)
           return success({
             ok: true,
-            message: `Connected (${models.length} models discovered).`,
+            message: localize(`Connected (${models.length} models discovered).`),
           })
         } catch (err: unknown) {
           const msg = err instanceof Error ? err.message : 'Connection failed.'
-          return success({ ok: false, message: msg })
+          return success({ ok: false, message: localize(msg) })
         }
       },
       [AI_INVOKE.fetchModels]: async (providerId) => {
@@ -159,7 +160,7 @@ export function createAiDomain(
             context.emit(AI_EVENT.done, {
               requestId: request.requestId,
               ok: false,
-              error: err instanceof Error ? err.message : 'Streaming failed.',
+              error: localize(err instanceof Error ? err.message : 'Streaming failed.'),
             })
           })
 

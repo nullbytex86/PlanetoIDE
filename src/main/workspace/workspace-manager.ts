@@ -44,6 +44,7 @@ import {
 import { EMPTY_SESSION } from './session'
 import { createStateFile, type FolderRecord } from './state-file'
 import { watchWorkspace } from './watcher'
+import { localize } from '../core/localize'
 
 export const STATE_FILE_NAME = 'workspace-state.json'
 
@@ -288,8 +289,8 @@ export function createWorkspaceManager(options: WorkspaceManagerOptions) {
     createProject: (): Promise<OperationResult<OpenedWorkspace>> =>
       withDialog(async () => {
         const { canceled, filePath } = await showSave({
-          title: 'New Project',
-          buttonLabel: 'Create Project',
+          title: localize('New Project'),
+          buttonLabel: localize('Create Project'),
           properties: ['createDirectory', 'dontAddToRecent'],
         })
         if (canceled || filePath === '') return failure('CANCELLED', 'No project was created.')
@@ -459,10 +460,10 @@ export function createWorkspaceManager(options: WorkspaceManagerOptions) {
           const question = {
             type: 'warning' as const,
             title: 'PlanetoIDE',
-            message: `Move "${basename(target.value)}" to the Recycle Bin?`,
+            message: localize(`Move "${basename(target.value)}" to the Recycle Bin?`),
             // Which of several equally named entries: relative, never an absolute path.
             detail: path,
-            buttons: ['Move to Recycle Bin', 'Cancel'],
+            buttons: [localize('Move to Recycle Bin'), localize('Cancel')],
             defaultId: 1,
             cancelId: 1,
             noLink: true,

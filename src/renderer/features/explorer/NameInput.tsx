@@ -2,6 +2,7 @@ import type { OperationResult } from '@shared/types'
 import { entryNameProblem } from '@shared/workspace-protocol'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { cx } from '../../components/ui/cx'
+import { tr } from '../../i18n/tr'
 
 interface NameInputProps {
   readonly label: string
@@ -30,7 +31,8 @@ export function NameInput({ label, initialName, onSubmit, onClose }: NameInputPr
     input.setSelectionRange(0, dot > 0 ? dot : initialName.length)
   }, [initialName])
 
-  const problem = failure ?? (name === '' ? null : entryNameProblem(name))
+  const invalidName = name === '' ? null : entryNameProblem(name)
+  const problem = failure ?? (invalidName === null ? null : tr(invalidName))
 
   const close = (restoreFocus: boolean) => {
     if (done.current) return
@@ -42,7 +44,7 @@ export function NameInput({ label, initialName, onSubmit, onClose }: NameInputPr
     if (busy) return
     const invalid = entryNameProblem(name)
     if (invalid !== null) {
-      setFailure(invalid)
+      setFailure(tr(invalid))
       return
     }
     setBusy(true)

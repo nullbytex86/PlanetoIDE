@@ -14,6 +14,7 @@ import {
 import { entryNameProblem, isWorkspacePath, WORKSPACE_LIMITS } from '@shared/workspace-protocol'
 import { hasExactKeys, isWorkspaceSession } from '../workspace/session'
 import { originOf } from './origins'
+import { localize } from './localize'
 
 function isAppLocale(value: unknown): value is AppLocale {
   return APP_LOCALES.some((locale) => locale === value)
@@ -35,7 +36,7 @@ export function failure(
   code: OperationErrorCode,
   message: string,
 ): Extract<OperationResult, { ok: false }> {
-  return { ok: false, error: { code, message } }
+  return { ok: false, error: { code, message: localize(message) } }
 }
 
 export function success(): OperationResult

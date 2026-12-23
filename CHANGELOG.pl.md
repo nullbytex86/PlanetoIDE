@@ -1,0 +1,82 @@
+# Historia zmian
+
+Polska wersja [CHANGELOG.md](CHANGELOG.md), pokazywana w aplikacji z polskim interfejsem.
+Nagłówki kategorii zostają po angielsku: aplikacja tłumaczy je sama.
+
+## [0.2.0]
+
+### Added
+
+- Instalator Windows `PlanetoIDE-Setup-<version>.exe`: domyślnie dla jednego użytkownika, z wyborem
+  folderu, skrótami na pulpicie i w menu Start, opcjonalnym poleceniem „Otwórz w PlanetoIDE”
+  w menu kontekstowym i poleceniem `planeto` w terminalu oraz czystą deinstalacją, która pyta
+  przed usunięciem ustawień.
+- Automatyczne aktualizacje z GitHub Releases: sprawdzanie po starcie i co cztery godziny,
+  pobieranie w tle i różnicowe z postępem, prędkością i pozostałym czasem, weryfikacja
+  integralności.
+- Karta aktualizacji w centrum powiadomień z opisem wydania, przyciskami „Uruchom ponownie
+  i zaktualizuj”, „Zainstaluj przy zamknięciu” i „Przypomnij później”.
+- Historia wydań w centrum powiadomień i w ustawieniach, dostępna bez internetu.
+- Okno „Co nowego” po aktualizacji.
+- Karty ustawień „Aktualizacje” (kanał Stable lub Beta, historia, logi) i „O PlanetoIDE”.
+- Powrót do poprzedniej wersji, gdy aktualizacja się nie uruchamia.
+- Odzyskiwanie niezapisanych zmian po awarii lub zaniku zasilania.
+- Otwieranie folderu z wiersza poleceń, także w już uruchomionym oknie.
+- Rotacja plików logów.
+- Znów działa Live Preview: strony otwartego folderu obok edytora, odświeżane po zapisie, lub
+  otwierane w zewnętrznej przeglądarce. Skrypty działają dopiero po Twojej zgodzie dla folderu.
+- Miniodtwarzacz i wybór trybu pracy AI są znów dostępne z interfejsu.
+
+### Performance
+
+- Zainstalowana aplikacja uruchamia się bezpośrednio; dawny przenośny `.exe` rozpakowywał się przy
+  każdym starcie.
+- Nie są już dołączane tłumaczenia komunikatów kompilatora, których interfejs nie może pokazać,
+  ani pozostałości po budowaniu biblioteki terminala.
+
+### Security
+
+- Klucz API jest wysyłany tylko przez HTTPS lub do serwera na tym komputerze, nigdy nie podąża za
+  przekierowaniem, nie jest już częścią adresu i jest usuwany po zmianie serwera dostawcy.
+- Programy systemu Windows są uruchamiane przez pełną ścieżkę, więc plik podłożony w otwartym
+  folderze nie może zająć ich miejsca.
+- Plik wykonywalny ignoruje `NODE_OPTIONS` i `--inspect` i uruchamia tylko spakowany,
+  zweryfikowany kod.
+- Poprzednia wersja jest przywracana tylko wtedy, gdy zachowany instalator nie zmienił się i jest
+  zgodny z instalatorem z oficjalnego wydania.
+- Proces wyszukiwania ma limit pamięci, a pisanie do właśnie zakończonego terminala nie kończy się
+  już błędem.
+- Usunięto podatności zgłoszone w narzędziach do pakowania.
+
+### Changed
+
+- Kod aplikacji jest spakowany w archiwum ASAR i startuje z mniejszej liczby plików.
+- Ustawienie „Przywracaj sesję” decyduje teraz także o tym, które karty są ponownie otwierane.
+- Budowanie aplikacji z jej własnych źródeł jest dostępne tylko w wersji deweloperskiej.
+
+### Fixed
+
+- Prompt przywrócony z historii znów pojawia się w polu AI, podobnie jak powód nieudanego żądania.
+- Część etykiet Eksploratora i panelu AI była po polsku w angielskim interfejsie.
+- Proces mógł zostać w tle po zamknięciu okna, gdy Discord nie był uruchomiony.
+- Komunikaty błędów, okna systemowe i opisy wydań były po angielsku w polskim interfejsie.
+- Nieudana instalacja aktualizacji pozostaje zgłoszona, a nieudany powrót do poprzedniej wersji
+  nie zamyka już aplikacji bez słowa.
+
+### Removed
+
+- Przenośny `.exe`. Zapisane przez niego ustawienia przejmuje zainstalowana aplikacja.
+- Możliwość ustawienia repozytorium wydań: aktualizacje pochodzą tylko z oficjalnego.
+
+## [0.1.0]
+
+Pierwsze publiczne wydanie.
+
+### Added
+
+- Edytor Monaco z kartami i paletą poleceń.
+- Obsługa języka TypeScript i wyszukiwanie w plikach.
+- Wbudowany terminal i Git.
+- Wbudowane narzędzia AI.
+- Odtwarzacz Spotify Desktop i Discord Rich Presence.
+- Interfejs po angielsku i po polsku.

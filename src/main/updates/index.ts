@@ -8,6 +8,7 @@ import {
   UPDATES_INVOKE_ALLOWLIST,
   type DeveloperBuildState,
   type UpdatesEventMap,
+  type UpdateState,
   type UpdatesInvokeMap,
 } from '@shared/updates'
 import { failure, success } from '../core/ipc-guard'
@@ -18,7 +19,9 @@ import { isPlanetoSourceFolder, runBuild } from './local-build'
 import { createUpdateStore, isPreferencesPatch } from './persistence'
 import { createRecovery, updaterCacheDirectory } from './recovery'
 import { createUpdateService } from './service'
-import { changelogSection, releaseHistory } from './support'
+import { localize } from '../core/localize'
+import { isPolishUi } from '../core/language'
+import { changelogSection, releaseHistory, translatedHistory, withTranslatedNotes } from './support'
 
 export const REPOSITORY_URL = 'https://github.com/nullbytex86/PlanetoIDE'
 
@@ -49,15 +52,19 @@ export function createUpdatesDomain(
   // Only an installed build has `app-update.yml`; unpacked test builds do not update themselves.
   const installed = app.isPackaged && existsSync(join(process.resourcesPath, 'app-update.yml'))
 
-  /** The changelog that ships inside the app. */
-  const changelog = (): string => {
+  /** A changelog that ships inside the app. */
+  const bundled = (name: string): string => {
     try {
-      return readFileSync(join(app.getAppPath(), 'CHANGELOG.md'), 'utf8')
+      return readFileSync(join(app.getAppPath(), name), 'utf8')
     } catch (error) {
-      ports.log.warn('Could not read the bundled changelog', error)
+      ports.log.warn(`Could not read the bundled ${name}`, error)
       return ''
     }
   }
+  const changelog = (): string => bundled('CHANGELOG.md')
+  /** The state as the interface shows it: in the picked language. */
+  const shown = (state: UpdateState): UpdateState =>
+    isPolishUi() ? withTranslatedNotes(state, bundled('CHANGELOG.pl.md')) : state
 
   const service = createUpdateService({
     currentVersion,
@@ -71,7 +78,7 @@ export function createUpdatesDomain(
     localNotes: (version) => changelogSection(changelog(), version),
     // Written by 0.1.0, which did not record the version it ran as.
     hadEarlierVersion: existsSync(join(userDataDir, 'updates-config.json')),
-    emit: (state) => context.emit(UPDATES_EVENT.state, state),
+    emit: (state) => context.emit(UPDATES_EVENT.state, shown(state)),
     requestQuit: ports.requestQuit,
   })
 
@@ -90,7 +97,7 @@ export function createUpdatesDomain(
   updateDeveloper({})
   service.start()
 
-  const current = () => success(service.getState())
+  const current = () => success(shown(service.getState()))
 
   const rebuildLocal = async () => {
     if (app.isPackaged || sourceRoot === null) {
@@ -105,9 +112,9 @@ export function createUpdatesDomain(
       const choice = await context.confirm({
         type: 'warning',
         title: 'PlanetoIDE',
-        message: 'Build this folder and restart the development app with it?',
+        message: localize('Build this folder and restart the development app with it?'),
         detail: `${sourceRoot}\n\n"npm run build" will run from this folder.`,
-        buttons: ['Build', 'Cancel'],
+        buttons: [localize('Build'), localize('Cancel')],
         defaultId: 1,
         cancelId: 1,
         noLink: true,
@@ -204,7 +211,12 @@ export function createUpdatesDomain(
         return problem === '' ? success() : failure('IO_ERROR', problem)
       },
       [UPDATES_INVOKE.rebuildLocal]: rebuildLocal,
-      [UPDATES_INVOKE.getReleaseHistory]: () => success(releaseHistory(changelog())),
+      [UPDATES_INVOKE.getReleaseHistory]: () =>
+        success(
+          isPolishUi()
+            ? translatedHistory(changelog(), bundled('CHANGELOG.pl.md'))
+            : releaseHistory(changelog()),
+        ),
       [UPDATES_INVOKE.relaunch]: () => {
         if (app.isPackaged || developer.rebuilding) {
           return failure('NOT_AVAILABLE', 'Nothing to restart for.')

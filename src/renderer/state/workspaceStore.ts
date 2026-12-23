@@ -910,7 +910,7 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get, store) => {
     const workspaceId = liveId()
     if (workspaceId === null) return notInDemo()
     const problem = entryNameProblem(name)
-    if (problem !== null) return failure('INVALID_ARGUMENT', problem)
+    if (problem !== null) return failure('INVALID_ARGUMENT', tr(problem))
     const path = joinPath(parentPath, name)
     const started = generation
     const result = await call(() =>
@@ -1257,7 +1257,7 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get, store) => {
     renameEntry: (path, newName) => {
       if (liveId() === null) return Promise.resolve(notInDemo())
       const problem = entryNameProblem(newName)
-      if (problem !== null) return Promise.resolve(failure('INVALID_ARGUMENT', problem))
+      if (problem !== null) return Promise.resolve(failure('INVALID_ARGUMENT', tr(problem)))
       if (newName === nameOf(path)) return Promise.resolve({ ok: true, value: path })
       const started = generation
       return enqueue(async (): Promise<OperationResult<WorkspacePath>> => {

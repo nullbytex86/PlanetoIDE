@@ -32,6 +32,7 @@ import {
 } from './translate'
 import { TRUST_ANSWER, TRUST_QUESTION, UNTRUSTED_MESSAGE } from './trust'
 import { comparablePath, fromFileUri, toFileUri } from './uri'
+import { localize } from '../core/localize'
 
 export interface LanguageDependencies {
   readonly findBundle: () => ServerBundle | null
@@ -205,9 +206,10 @@ export function createLanguageService(
   const setState = (
     session: Session,
     status: LanguageServerState['status'],
-    message: string | null = null,
+    text: string | null = null,
   ): void => {
     if (session.isDisposed) return
+    const message = text === null ? null : localize(text)
     if (session.state.status === status && session.state.message === message) return
     session.state = { status, message }
     context.emit('language:state-change', { workspaceId: session.workspace.id, status, message })

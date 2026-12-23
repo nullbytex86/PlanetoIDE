@@ -18,6 +18,7 @@ files:
   - package.json
   # Release notes shown after an update, when GitHub cannot be reached.
   - CHANGELOG.md
+  - CHANGELOG.pl.md
   - node_modules/node-pty/**
   - node_modules/typescript/**
   - node_modules/typescript-language-server/**

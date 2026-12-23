@@ -23,6 +23,9 @@ its GitHub release and is what the app shows in "What's New".
 - Recovery of unsaved changes after a crash or power loss.
 - Opening a folder from the command line, also in an already running window.
 - Rotating log files.
+- Live Preview again: the pages of the opened folder beside the editor, reloaded after saving,
+  or opened in the external browser. Scripts run only after you allow it for the folder.
+- Mini Player and the choice of the AI work mode are reachable from the interface again.
 
 ### Performance
 
@@ -37,6 +40,11 @@ its GitHub release and is what the app shows in "What's New".
 - Programs of Windows are started by their full path, so that a file placed in an opened folder
   cannot take their place.
 - The executable ignores `NODE_OPTIONS` and `--inspect` and runs only the packaged, verified code.
+- A previous version is restored only when its kept installer is unchanged and matches the one of
+  the official release.
+- The search worker has a memory limit, and writing to a terminal that has just ended no longer
+  fails.
+- Advisories in the packaging tools are resolved.
 
 ### Changed
 
@@ -51,7 +59,7 @@ its GitHub release and is what the app shows in "What's New".
 - Some labels of the Explorer and the AI panel were shown in Polish in the English interface.
 - The process could stay in the background after the window was closed when Discord was not
   running.
-- Several labels stayed in English in the Polish interface.
+- Error messages, system dialogs and release notes stayed in English in the Polish interface.
 - A failed installation of an update stays reported, and a failed return to the previous
   version no longer closes the app without a word.
 
@@ -59,7 +67,6 @@ its GitHub release and is what the app shows in "What's New".
 
 - The portable `.exe`. Settings made with it are picked up by the installed app.
 - The configurable release repository: updates come only from the official one.
-- Menu entries and shortcuts of the Live Preview panel, which has not been shown since 0.1.0.
 
 ## [0.1.0]
 
