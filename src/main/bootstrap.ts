@@ -2,11 +2,33 @@
  * The real entry point. It depends on almost nothing, so that it still runs when an update has
  * broken the app, and then offers the previous version back.
  */
-import { app, dialog } from 'electron'
-import { createRecovery, MAX_FAILED_LAUNCHES, type PendingUpdate } from './updates/recovery'
+import { app, dialog, net } from 'electron'
+import {
+  createRecovery,
+  MAX_FAILED_LAUNCHES,
+  RollbackRefused,
+  type PendingUpdate,
+  type RollbackRefusal,
+} from './updates/recovery'
+import { publishedInstallerHashes } from './updates/release-manifest'
 
 // Built as its own file next to this one; the variable keeps the bundler from merging them.
 const APP_ENTRY = './app.js'
+
+const REFUSALS: Record<RollbackRefusal, readonly [english: string, polish: string]> = {
+  changed: [
+    'The kept installer has changed since it was saved, so it was not run.',
+    'Zachowany instalator zmienił się od czasu zapisania, więc nie został uruchomiony.',
+  ],
+  'not-genuine': [
+    'The kept installer is not the one of the official release, so it was not run.',
+    'Zachowany instalator nie jest instalatorem z oficjalnego wydania, więc nie został uruchomiony.',
+  ],
+  unverified: [
+    'The kept installer could not be checked against the official release (no connection?), so it was not run.',
+    'Nie udało się porównać zachowanego instalatora z oficjalnym wydaniem (brak połączenia?), więc nie został uruchomiony.',
+  ],
+}
 
 async function offerRollback(pending: PendingUpdate, reason: string): Promise<void> {
   const recovery = createRecovery(app.getPath('userData'))
@@ -31,7 +53,9 @@ async function offerRollback(pending: PendingUpdate, reason: string): Promise<vo
   })
   if (choice !== 0) return
   try {
-    await recovery.rollBack(pending)
+    await recovery.rollBack(pending, (version) =>
+      publishedInstallerHashes(version, (url, init) => net.fetch(url, init)),
+    )
     app.exit(0)
   } catch (error) {
     console.error('The previous version could not be restored', error)
@@ -41,7 +65,9 @@ async function offerRollback(pending: PendingUpdate, reason: string): Promise<vo
         polish
           ? 'Nie udało się przywrócić poprzedniej wersji. Pobierz instalator ze strony wydań.'
           : 'The previous version could not be restored. Download the installer from the releases page.'
-      }\nhttps://github.com/nullbytex86/PlanetoIDE/releases\n\n${String(error)}`,
+      }\nhttps://github.com/nullbytex86/PlanetoIDE/releases\n\n${
+        error instanceof RollbackRefused ? REFUSALS[error.reason][polish ? 1 : 0] : String(error)
+      }`,
     )
   }
 }

@@ -2,11 +2,16 @@
  * The way back from an update that does not start. Before installing, the running version's own
  * installer is kept aside and a marker is written; the marker is removed once the new version has
  * started properly. Pure module (no electron), used by the bootstrap before the app is loaded.
+ *
+ * The copy lies in a folder the user can write to, so it is run only when it is still the file that
+ * was kept (digest recorded then) and is the installer the official release of that version lists.
  */
 import { spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { readJsonFile, writeJsonFile } from './persistence'
+import { compareVersions } from './support'
 
 /** Launches of a new version that never became healthy before a rollback is offered. */
 export const MAX_FAILED_LAUNCHES = 2
@@ -15,7 +20,30 @@ export interface PendingUpdate {
   readonly from: string
   readonly to: string
   readonly launches: number
+  /** SHA-512 (base64) of the installer kept for the rollback. */
+  readonly sha512?: string
 }
+
+export type RollbackRefusal =
+  /** The file is not the one that was kept. */
+  | 'changed'
+  /** The official release lists another installer. */
+  | 'not-genuine'
+  /** The official release could not be asked. */
+  | 'unverified'
+
+export class RollbackRefused extends Error {
+  constructor(
+    readonly reason: RollbackRefusal,
+    options?: ErrorOptions,
+  ) {
+    super(`The previous installer was not run: ${reason}`, options)
+    this.name = 'RollbackRefused'
+  }
+}
+
+const digest = (path: string): string =>
+  createHash('sha512').update(readFileSync(path)).digest('base64')
 
 /** `--updated` keeps the user's data, `/S` is silent, `--force-run` starts the app afterwards. */
 const ROLLBACK_ARGS = ['--updated', '/S', '--force-run']
@@ -41,7 +69,12 @@ export function createRecovery(userData: string) {
   const read = (path: string): PendingUpdate | null => {
     const raw = readJsonFile(path)
     return typeof raw?.['from'] === 'string' && typeof raw['to'] === 'string'
-      ? { from: raw['from'], to: raw['to'], launches: Number(raw['launches']) || 0 }
+      ? {
+          from: raw['from'],
+          to: raw['to'],
+          launches: Number(raw['launches']) || 0,
+          ...(typeof raw['sha512'] === 'string' && { sha512: raw['sha512'] }),
+        }
       : null
   }
 
@@ -55,7 +88,12 @@ export function createRecovery(userData: string) {
       rmSync(installer, { force: true })
       const kept = existsSync(source)
       if (kept) copyFileSync(source, installer)
-      writeJsonFile(marker, { from, to, launches: 0 })
+      writeJsonFile(marker, {
+        from,
+        to,
+        launches: 0,
+        ...(kept && { sha512: digest(installer) }),
+      })
       return kept
     },
     pending: (): PendingUpdate | null => read(marker),
@@ -72,10 +110,29 @@ export function createRecovery(userData: string) {
     },
     canRollBack: (): boolean => existsSync(installer),
     /**
-     * Starts the previous installer and records why; the caller must quit at once. Rejects when
-     * it cannot be started, and then keeps the marker so that the offer is made again.
+     * Verifies and starts the previous installer and records why; the caller must quit at once.
+     * Rejects when it is refused or cannot be started, and then keeps the marker so that the offer
+     * is made again.
      */
-    async rollBack(pending: PendingUpdate): Promise<void> {
+    async rollBack(
+      pending: PendingUpdate,
+      publishedHashes: (version: string) => Promise<readonly string[]>,
+    ): Promise<void> {
+      const kept = read(marker)?.sha512
+      if (kept === undefined || !existsSync(installer) || digest(installer) !== kept) {
+        throw new RollbackRefused('changed')
+      }
+      // Only ever backwards: the marker cannot be used to move to some other release.
+      if (compareVersions(pending.from, pending.to) >= 0) throw new RollbackRefused('not-genuine')
+      let published: readonly string[]
+      try {
+        published = await publishedHashes(pending.from)
+      } catch (error) {
+        throw new RollbackRefused('unverified', { cause: error })
+      }
+      if (!published.includes(kept)) throw new RollbackRefused('not-genuine')
+      // Asking took a while; the file is read again right before it runs.
+      if (digest(installer) !== kept) throw new RollbackRefused('changed')
       const child = spawn(installer, ROLLBACK_ARGS, { detached: true, stdio: 'ignore' })
       await new Promise<void>((resolve, reject) => {
         child.once('spawn', resolve)

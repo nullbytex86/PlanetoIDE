@@ -1,8 +1,14 @@
+import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { createUpdateStore, isPreferencesPatch } from '../../../src/main/updates/persistence'
-import { createRecovery, updaterCacheDirectory } from '../../../src/main/updates/recovery'
+import {
+  createRecovery,
+  RollbackRefused,
+  updaterCacheDirectory,
+} from '../../../src/main/updates/recovery'
+import { publishedInstallerHashes } from '../../../src/main/updates/release-manifest'
 import {
   changelogSection,
   classifyUpdateError,
@@ -84,6 +90,35 @@ describe('the update state file', () => {
   })
 })
 
+const sha512 = (text: string): string => createHash('sha512').update(text).digest('base64')
+
+describe('the published installer', () => {
+  const manifest = 'version: 1.0.0\nfiles:\n  - url: a.exe\n    sha512: AAAA==\nsha512: AAAA==\n'
+
+  it('is read from the release of the fixed repository', async () => {
+    const asked: string[] = []
+    const hashes = await publishedInstallerHashes('1.0.0', (url) => {
+      asked.push(url)
+      return Promise.resolve(new Response(manifest))
+    })
+    expect(hashes).toEqual(['AAAA==', 'AAAA=='])
+    expect(asked).toEqual([
+      'https://github.com/nullbytex86/PlanetoIDE/releases/download/v1.0.0/latest.yml',
+    ])
+  })
+
+  it('is not taken from a manifest of another version, or without a release', async () => {
+    const reply = (status: number, body = '') =>
+      publishedInstallerHashes('2.0.0', () => Promise.resolve(new Response(body, { status })))
+    await expect(reply(200, manifest)).resolves.toEqual([])
+    await expect(reply(404)).rejects.toThrow()
+    await expect(reply(500)).rejects.toThrow()
+    await expect(
+      publishedInstallerHashes('../1.0.0', () => Promise.resolve(new Response(manifest))),
+    ).rejects.toThrow()
+  })
+})
+
 describe('recovery', () => {
   it('keeps the running installer and counts launches of the new version', async () => {
     const userData = await temporaryDirectory()
@@ -120,10 +155,35 @@ describe('recovery', () => {
     const recovery = createRecovery(userData)
     recovery.prepare('1.0.0', '1.1.0', cache)
     const pending = { from: '1.0.0', to: '1.1.0', launches: 3 }
-    await expect(recovery.rollBack(pending)).rejects.toThrow()
+    const published = () => Promise.resolve([sha512('not a program')])
+    const failure = await recovery.rollBack(pending, published).catch((error: unknown) => error)
+    // It passed verification; only starting it failed.
+    expect(failure).toBeInstanceOf(Error)
+    expect(failure).not.toBeInstanceOf(RollbackRefused)
     expect(recovery.pending()).not.toBeNull()
     expect(recovery.takeRolledBack()).toBeNull()
   })
+
+  it.each([
+    ['was replaced', 'changed', 'evil', () => Promise.resolve([sha512('evil')])],
+    ['is not the released one', 'not-genuine', null, () => Promise.resolve([sha512('other')])],
+    ['cannot be checked', 'unverified', null, () => Promise.reject(new Error('offline'))],
+  ] as const)(
+    'does not run an installer that %s',
+    async (_case, reason, replacement, published) => {
+      const userData = await temporaryDirectory()
+      const cache = join(userData, 'cache')
+      await mkdir(cache)
+      await writeFile(join(cache, 'installer.exe'), 'old installer')
+      const recovery = createRecovery(userData)
+      recovery.prepare('1.0.0', '1.1.0', cache)
+      if (replacement !== null) await writeFile(recovery.installerPath, replacement)
+      const pending = { from: '1.0.0', to: '1.1.0', launches: 3 }
+
+      await expect(recovery.rollBack(pending, published)).rejects.toMatchObject({ reason })
+      expect(recovery.pending()).not.toBeNull()
+    },
+  )
 
   it('reads the cache folder name of the installed app', async () => {
     const resources = await temporaryDirectory()
