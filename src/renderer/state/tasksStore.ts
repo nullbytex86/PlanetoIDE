@@ -45,10 +45,14 @@ interface TasksState {
   readonly tasks: readonly TaskItem[]
   readonly selectedProjectId: string | 'all'
   readonly boardOpen: boolean
+  /** The task open in the board's edit form. */
+  readonly editingTaskId: string | null
 
   load(): Promise<void>
   setSelectedProject(projectId: string | 'all'): void
   setBoardOpen(open: boolean): void
+  /** Opens the board with the edit form of this task; `null` closes the form. */
+  editTask(id: string | null): void
   addProject(name: string, folderName?: string): TaskProject
   archiveProject(id: string): void
   addTask(input: NewTaskInput): TaskItem
@@ -72,6 +76,7 @@ export const useTasksStore = create<TasksState>()((set, get) => {
     tasks: [],
     selectedProjectId: 'all',
     boardOpen: false,
+    editingTaskId: null,
 
     load: async () => {
       if (get().loaded) return
@@ -91,7 +96,10 @@ export const useTasksStore = create<TasksState>()((set, get) => {
     },
 
     setSelectedProject: (selectedProjectId) => set({ selectedProjectId }),
-    setBoardOpen: (boardOpen) => set({ boardOpen }),
+    setBoardOpen: (boardOpen) =>
+      set(boardOpen ? { boardOpen } : { boardOpen, editingTaskId: null }),
+    editTask: (editingTaskId) =>
+      set(editingTaskId === null ? { editingTaskId } : { editingTaskId, boardOpen: true }),
 
     addProject: (rawName, folderName) => {
       const project: TaskProject = {

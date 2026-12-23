@@ -35,4 +35,19 @@ describe('tasksStore (Planeto Tasks)', () => {
     expect(saved).toContain('Add language selector')
     expect(saved).toContain('in-progress')
   })
+
+  it('opens a task for editing, persists the changes and forgets it when the board closes', () => {
+    const store = useTasksStore.getState()
+    const task = store.addTask({ title: 'Old title' })
+
+    store.editTask(task.id)
+    expect(useTasksStore.getState()).toMatchObject({ boardOpen: true, editingTaskId: task.id })
+
+    store.updateTask(task.id, { title: 'New title', description: 'First line\nSecond line' })
+    expect(useTasksStore.getState().tasks[0]).toMatchObject({ title: 'New title', status: 'todo' })
+    expect(localStorage.getItem('planeto.tasks')).toContain('New title')
+
+    store.setBoardOpen(false)
+    expect(useTasksStore.getState().editingTaskId).toBeNull()
+  })
 })

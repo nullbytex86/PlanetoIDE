@@ -6,7 +6,7 @@ import {
   type TaskPriority,
   type TaskStatus,
 } from '@shared/tasks'
-import { FolderPlus, LayoutDashboard, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { FolderPlus, LayoutDashboard, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { cx } from '../../components/ui/cx'
 import { IconButton } from '../../components/ui/IconButton'
@@ -35,6 +35,7 @@ export function TasksSidebar() {
   const addTask = useTasksStore((state) => state.addTask)
   const moveTask = useTasksStore((state) => state.moveTask)
   const deleteTask = useTasksStore((state) => state.deleteTask)
+  const editTask = useTasksStore((state) => state.editTask)
   const implement = useTaskAgentStore((state) => state.implement)
 
   const [addingProject, setAddingProject] = useState(false)
@@ -201,6 +202,15 @@ export function TasksSidebar() {
                         className="text-accent-purple hover:bg-accent-fill flex size-6 items-center justify-center rounded-sm"
                       >
                         <Sparkles aria-hidden="true" className="size-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={tr('Edit task {0}', task.title)}
+                        title={tr('Edit task')}
+                        onClick={() => editTask(task.id)}
+                        className="text-fg-muted hover:text-fg flex size-6 items-center justify-center rounded-sm"
+                      >
+                        <Pencil aria-hidden="true" className="size-3.5" />
                       </button>
                       <button
                         type="button"

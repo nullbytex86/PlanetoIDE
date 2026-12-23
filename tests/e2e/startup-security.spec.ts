@@ -172,7 +172,14 @@ test('exposes exactly the PlanetoApi shape on window.planeto', async ({ planeto:
       'testConnection:function',
       'writeCli:function',
     ],
-    tasks: ['load:function', 'save:function'],
+    tasks: [
+      'load:function',
+      'onAgentDone:function',
+      'onAgentProgress:function',
+      'runAgent:function',
+      'save:function',
+      'stopAgent:function',
+    ],
     skills: ['importFile:function', 'list:function', 'saveAll:function'],
     music: [
       'getLyrics:function',

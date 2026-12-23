@@ -5,6 +5,7 @@ import {
   type TaskCategory,
   type TaskItem,
   type TaskPriority,
+  type TaskProject,
   type TaskStatus,
 } from '@shared/tasks'
 import {
@@ -13,6 +14,7 @@ import {
   FolderPlus,
   LayoutGrid,
   List,
+  Pencil,
   Plus,
   Search,
   Sparkles,
@@ -57,6 +59,7 @@ function TaskCard({
 }) {
   const moveTask = useTasksStore((state) => state.moveTask)
   const deleteTask = useTasksStore((state) => state.deleteTask)
+  const editTask = useTasksStore((state) => state.editTask)
   const implement = useTaskAgentStore((state) => state.implement)
 
   const doneCount = task.subtasks.filter((s) => s.done).length
@@ -69,14 +72,25 @@ function TaskCard({
     >
       <div className="flex items-start justify-between gap-2">
         <h4 className="text-body text-fg font-semibold">{task.title}</h4>
-        <button
-          type="button"
-          aria-label={tr('Delete task {0}', task.title)}
-          onClick={() => deleteTask(task.id)}
-          className="text-fg-muted hover:text-error shrink-0 rounded-sm p-0.5"
-        >
-          <Trash2 aria-hidden="true" className="size-3.5" />
-        </button>
+        <div className="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            aria-label={tr('Edit task {0}', task.title)}
+            title={tr('Edit task')}
+            onClick={() => editTask(task.id)}
+            className="text-fg-muted hover:text-fg rounded-sm p-0.5"
+          >
+            <Pencil aria-hidden="true" className="size-3.5" />
+          </button>
+          <button
+            type="button"
+            aria-label={tr('Delete task {0}', task.title)}
+            onClick={() => deleteTask(task.id)}
+            className="text-fg-muted hover:text-error rounded-sm p-0.5"
+          >
+            <Trash2 aria-hidden="true" className="size-3.5" />
+          </button>
+        </div>
       </div>
       {task.description && (
         <p className="text-label text-fg-secondary line-clamp-2">{task.description}</p>
@@ -134,6 +148,144 @@ function TaskCard({
   )
 }
 
+function TaskEditor({
+  task,
+  projects,
+}: {
+  readonly task: TaskItem
+  readonly projects: readonly TaskProject[]
+}) {
+  const updateTask = useTasksStore((state) => state.updateTask)
+  const editTask = useTasksStore((state) => state.editTask)
+
+  // The task as it was when the form opened. An agent can move it while the form is open.
+  const [initial] = useState(task)
+  const [title, setTitle] = useState(task.title)
+  const [description, setDescription] = useState(task.description)
+  const [priority, setPriority] = useState(task.priority)
+  const [category, setCategory] = useState(task.category)
+  const [status, setStatus] = useState(task.status)
+  const [projectId, setProjectId] = useState(task.projectId)
+
+  const save = () => {
+    const name = title.trim()
+    if (!name) return
+    const text = description.trim()
+    // Only what the user changed, so nothing newer gets overwritten.
+    updateTask(task.id, {
+      ...(name !== initial.title ? { title: name } : {}),
+      ...(text !== initial.description ? { description: text } : {}),
+      ...(priority !== initial.priority ? { priority } : {}),
+      ...(category !== initial.category ? { category } : {}),
+      ...(status !== initial.status ? { status } : {}),
+      ...(projectId !== initial.projectId ? { projectId } : {}),
+    })
+    editTask(null)
+  }
+
+  return (
+    <form
+      aria-label={tr('Edit task {0}', initial.title)}
+      onSubmit={(event) => {
+        event.preventDefault()
+        save()
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return
+        // Closes the form only, not the whole board.
+        event.preventDefault()
+        event.stopPropagation()
+        editTask(null)
+      }}
+      className="border-line bg-sidebar grid shrink-0 grid-cols-1 gap-2 border-b p-3 sm:grid-cols-4"
+    >
+      <input
+        type="text"
+        autoFocus
+        value={title}
+        onChange={(event) => setTitle(event.target.value)}
+        aria-label={tr('Task title')}
+        className="h-control border-line-control bg-input text-body text-fg rounded-sm border px-2 sm:col-span-4"
+      />
+      <textarea
+        rows={4}
+        value={description}
+        onChange={(event) => setDescription(event.target.value)}
+        placeholder={tr('Short description...')}
+        aria-label={tr('Task description')}
+        className="border-line-control bg-input text-label text-fg resize-y rounded-sm border px-2 py-1.5 sm:col-span-4"
+      />
+      <select
+        aria-label={tr('Task priority')}
+        value={priority}
+        onChange={(event) => setPriority(event.target.value as TaskPriority)}
+        className="h-control border-line-control bg-input text-label text-fg rounded-sm border px-2"
+      >
+        {TASK_PRIORITIES.map((p) => (
+          <option key={p} value={p}>
+            {tr('Priority:')} {p}
+          </option>
+        ))}
+      </select>
+      <select
+        aria-label={tr('Task category')}
+        value={category}
+        onChange={(event) => setCategory(event.target.value as TaskCategory)}
+        className="h-control border-line-control bg-input text-label text-fg rounded-sm border px-2"
+      >
+        {TASK_CATEGORIES.map((c) => (
+          <option key={c} value={c}>
+            {tr('Category:')} {c}
+          </option>
+        ))}
+      </select>
+      <select
+        aria-label={tr('Task column')}
+        value={status}
+        onChange={(event) => setStatus(event.target.value as TaskStatus)}
+        className="h-control border-line-control bg-input text-label text-fg rounded-sm border px-2"
+      >
+        {TASK_STATUSES.map((s) => (
+          <option key={s} value={s}>
+            {tr('Column:')} {STATUS_LABELS[s]}
+          </option>
+        ))}
+      </select>
+      <select
+        aria-label={tr('Task project')}
+        value={projectId ?? ''}
+        onChange={(event) => setProjectId(event.target.value || null)}
+        className="h-control border-line-control bg-input text-label text-fg rounded-sm border px-2"
+      >
+        <option value="">{tr('No project')}</option>
+        {projects
+          .filter((p) => !p.archived || p.id === initial.projectId)
+          .map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+      </select>
+      <div className="flex justify-end gap-2 sm:col-span-4">
+        <button
+          type="button"
+          onClick={() => editTask(null)}
+          className="h-control border-line-control bg-card text-label text-fg hover:bg-hover rounded-sm border px-3"
+        >
+          {tr('Cancel')}
+        </button>
+        <button
+          type="submit"
+          disabled={!title.trim()}
+          className="h-control bg-accent-purple text-on-accent rounded-sm px-3 text-xs font-semibold disabled:opacity-50"
+        >
+          {tr('Save changes')}
+        </button>
+      </div>
+    </form>
+  )
+}
+
 export function TasksBoardModal() {
   const t = useT()
   const open = useTasksStore((state) => state.boardOpen)
@@ -147,6 +299,10 @@ export function TasksBoardModal() {
   const addTask = useTasksStore((state) => state.addTask)
   const moveTask = useTasksStore((state) => state.moveTask)
   const implement = useTaskAgentStore((state) => state.implement)
+  const editTask = useTasksStore((state) => state.editTask)
+  const editingTask = useTasksStore((state) =>
+    state.tasks.find((task) => task.id === state.editingTaskId),
+  )
 
   const [view, setView] = useState<'board' | 'grid' | 'list'>('board')
   const [query, setQuery] = useState('')
@@ -293,7 +449,11 @@ export function TasksBoardModal() {
             </div>
             <button
               type="button"
-              onClick={() => setShowNewTask((v) => !v)}
+              onClick={() => {
+                // One form at a time: from the edit form this switches to the new task one.
+                setShowNewTask((v) => editingTask !== undefined || !v)
+                editTask(null)
+              }}
               className="h-control bg-accent-purple text-on-accent flex items-center gap-1 rounded-sm px-2.5 text-xs font-semibold"
             >
               <Plus aria-hidden="true" className="size-3.5" />
@@ -307,7 +467,11 @@ export function TasksBoardModal() {
           </div>
         </header>
 
-        {showNewTask && (
+        {editingTask && (
+          <TaskEditor key={editingTask.id} task={editingTask} projects={projects} />
+        )}
+
+        {showNewTask && !editingTask && (
           <div className="border-line bg-sidebar grid shrink-0 grid-cols-1 gap-2 border-b p-3 sm:grid-cols-4">
             <input
               type="text"
@@ -441,6 +605,15 @@ export function TasksBoardModal() {
                   <span className="text-caption text-fg-secondary">
                     {STATUS_LABELS[task.status]}
                   </span>
+                  <button
+                    type="button"
+                    aria-label={tr('Edit task {0}', task.title)}
+                    title={tr('Edit task')}
+                    onClick={() => editTask(task.id)}
+                    className="text-fg-muted hover:text-fg hover:bg-hover flex size-6 items-center justify-center rounded-sm"
+                  >
+                    <Pencil aria-hidden="true" className="size-3.5" />
+                  </button>
                   <button
                     type="button"
                     aria-label={tr('Implement {0} with AI', task.title)}
