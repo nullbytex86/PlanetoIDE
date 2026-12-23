@@ -6,6 +6,7 @@ import { IconButton } from '../../components/ui/IconButton'
 import { useT } from '../../i18n'
 import { BUILTIN_SKILL_TEMPLATES, useSkillsStore } from '../../state/skillsStore'
 import { tr } from '../../i18n/tr'
+import { SkillIcon } from './SkillIcon'
 
 export function SkillsPanel() {
   const t = useT()
@@ -184,7 +185,8 @@ export function SkillsPanel() {
                   className="border-line bg-card flex flex-col gap-1.5 rounded-sm border p-2.5"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
+                    <SkillIcon skillId={tpl.id} category={tpl.category} />
+                    <div className="min-w-0 flex-1">
                       <p className="text-body text-fg font-semibold">{tpl.name}</p>
                       <p className="text-caption text-accent-cyan">
                         {tpl.category} {tr('· Built-in template')}
@@ -221,8 +223,9 @@ export function SkillsPanel() {
                 key={skill.id}
                 className="border-line bg-card flex flex-col gap-1.5 rounded-sm border p-2.5"
               >
-                <div className="flex items-start justify-between gap-1">
-                  <div className="min-w-0">
+                <div className="flex items-start justify-between gap-2">
+                  <SkillIcon skillId={skill.id} category={skill.category} />
+                  <div className="min-w-0 flex-1">
                     <p className="text-body text-fg font-semibold">{skill.name}</p>
                     <p className="text-caption text-fg-secondary">
                       {skill.category} · {skill.scope}
