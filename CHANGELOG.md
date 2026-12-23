@@ -7,11 +7,7 @@ its GitHub release and is what the app shows in "What's New".
 
 ## [Unreleased]
 
-### Added
-
-- To Do: the AI button on a task now lets Claude Code or OpenAI Codex carry it out in the open folder, after you confirm. The task moves to "in-progress" while the agent works and to "review" when it finishes; after a failure or Stop it goes back. Without an installed agent the task is handed to the AI chat as before.
-
-## [0.2.0] - 2026-12-23
+## [0.2.1] - 2026-12-23
 
 PlanetoIDE is now an installed Windows application that updates itself. This release replaces the portable executable of 0.1.0 with an installer and adds in-app updates, crash recovery and a round of security hardening.
 
@@ -20,7 +16,7 @@ PlanetoIDE is now an installed Windows application that updates itself. This rel
 The portable version cannot update itself, so this step is manual and needed only once:
 
 1. Save your work and close the portable PlanetoIDE.
-2. Download `PlanetoIDE-Setup-0.2.0.exe` from the assets of this release and run it.
+2. Download `PlanetoIDE-Setup-0.2.1.exe` from the assets of this release and run it.
 3. Start the installed app. Your settings in `%APPDATA%\PlanetoIDE` are picked up automatically; check the Discord sharing options, which are now off.
 4. Delete the old portable `.exe` and any shortcuts that point to it. Your projects are not touched.
 
@@ -30,6 +26,7 @@ Windows SmartScreen may warn about an unknown publisher ("More info", then "Run 
 
 ### Added
 
+- Tasks can be edited: title, description, priority, category, column and project.
 - Windows installer `PlanetoIDE-Setup-<version>.exe`: per-user by default, choice of folder,
   Desktop and Start menu shortcuts, optional "Open in PlanetoIDE" context menu and `planeto`
   terminal command, clean uninstall that asks before removing settings.
@@ -47,6 +44,8 @@ Windows SmartScreen may warn about an unknown publisher ("More info", then "Run 
 - Live Preview again: the pages of the opened folder beside the editor, reloaded after saving,
   or opened in the external browser. Scripts run only after you allow it for the folder.
 - Mini Player and the choice of the AI work mode are reachable from the interface again.
+- To Do: the AI button on a task now lets Claude Code or OpenAI Codex carry it out in the open folder, after you confirm. The task moves to "in-progress" while the agent works and to "review" when it finishes; after a failure or Stop it goes back. Without an installed agent the task is handed to the AI chat as before.
+- Skills: every template and installed skill now has an icon that matches its category or subject.
 
 ### Performance
 

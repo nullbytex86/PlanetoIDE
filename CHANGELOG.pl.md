@@ -5,11 +5,7 @@ Nagłówki kategorii zostają po angielsku: aplikacja tłumaczy je sama.
 
 ## [Unreleased]
 
-### Added
-
-- To Do: przycisk AI przy zadaniu pozwala teraz Claude Code albo OpenAI Codex zrealizować je w otwartym folderze, po Twoim potwierdzeniu. Zadanie przechodzi do "in-progress", gdy agent pracuje, i do "review", gdy skończy; po błędzie albo zatrzymaniu wraca na poprzedni status. Bez zainstalowanego agenta zadanie trafia do czatu AI, jak wcześniej.
-
-## [0.2.0] - 2026-12-23
+## [0.2.1] - 2026-12-23
 
 PlanetoIDE jest teraz instalowaną aplikacją Windows, która sama się aktualizuje. To wydanie zastępuje przenośny plik z 0.1.0 instalatorem i dodaje aktualizacje w aplikacji, odzyskiwanie po awarii oraz wzmocnienia bezpieczeństwa.
 
@@ -18,7 +14,7 @@ PlanetoIDE jest teraz instalowaną aplikacją Windows, która sama się aktualiz
 Wersja portable nie potrafi się sama zaktualizować, więc ten krok trzeba wykonać ręcznie, tylko raz:
 
 1. Zapisz pracę i zamknij przenośne PlanetoIDE.
-2. Pobierz `PlanetoIDE-Setup-0.2.0.exe` z plików tego wydania i uruchom go.
+2. Pobierz `PlanetoIDE-Setup-0.2.1.exe` z plików tego wydania i uruchom go.
 3. Uruchom zainstalowaną aplikację. Ustawienia z `%APPDATA%\PlanetoIDE` zostaną odczytane automatycznie; sprawdź opcje udostępniania w Discordzie, które są teraz wyłączone.
 4. Usuń stary przenośny `.exe` i prowadzące do niego skróty. Twoje projekty nie są ruszane.
 
@@ -28,6 +24,7 @@ Windows SmartScreen może ostrzec o nieznanym wydawcy („Więcej informacji”,
 
 ### Added
 
+- Edycja zadań: tytuł, opis, priorytet, kategoria, kolumna i projekt.
 - Instalator Windows `PlanetoIDE-Setup-<version>.exe`: domyślnie dla jednego użytkownika, z wyborem
   folderu, skrótami na pulpicie i w menu Start, opcjonalnym poleceniem „Otwórz w PlanetoIDE”
   w menu kontekstowym i poleceniem `planeto` w terminalu oraz czystą deinstalacją, która pyta
@@ -47,6 +44,8 @@ Windows SmartScreen może ostrzec o nieznanym wydawcy („Więcej informacji”,
 - Znów działa Live Preview: strony otwartego folderu obok edytora, odświeżane po zapisie, lub
   otwierane w zewnętrznej przeglądarce. Skrypty działają dopiero po Twojej zgodzie dla folderu.
 - Miniodtwarzacz i wybór trybu pracy AI są znów dostępne z interfejsu.
+- To Do: przycisk AI przy zadaniu pozwala teraz Claude Code albo OpenAI Codex zrealizować je w otwartym folderze, po Twoim potwierdzeniu. Zadanie przechodzi do "in-progress", gdy agent pracuje, i do "review", gdy skończy; po błędzie albo zatrzymaniu wraca na poprzedni status. Bez zainstalowanego agenta zadanie trafia do czatu AI, jak wcześniej.
+- Skills: każdy szablon i zainstalowany skill ma teraz ikonę dopasowaną do kategorii lub tematu.
 
 ### Performance
 
