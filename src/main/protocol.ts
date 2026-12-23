@@ -4,43 +4,39 @@ import { protocol } from 'electron'
 import { PREVIEW_SCHEME } from '@shared/preview-protocol'
 import { buildPreviewCsp, buildRendererCsp } from './core/csp'
 import { contentTypeFor } from './core/mime'
-import { APP_ORIGIN, APP_SCHEME, PREVIEW_ORIGIN } from './core/origins'
+import { APP_ORIGIN, APP_SCHEME } from './core/origins'
 import { resolveRealFile, resolveRequestPath } from './core/paths'
+import type { ServedFile } from './preview'
 
 /** Must run before `app` is ready. */
 export function registerSchemes(): void {
   protocol.registerSchemesAsPrivileged([
     { scheme: APP_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } },
-    { scheme: PREVIEW_SCHEME, privileges: { standard: true, secure: true } },
+    // The preview has an opaque origin: its module scripts and `fetch` are CORS requests.
+    {
+      scheme: PREVIEW_SCHEME,
+      privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true },
+    },
   ])
 }
 
-interface ServedRoot {
-  readonly scheme: string
-  readonly origin: string
-  readonly directory: string
-  readonly csp: string
-}
-
-function serve({ scheme, origin, directory, csp }: ServedRoot): void {
-  const headers = {
-    'Content-Security-Policy': csp,
-    'X-Content-Type-Options': 'nosniff',
-  }
+function serve(
+  scheme: string,
+  resolveFile: (requestUrl: string) => Promise<ServedFile | null>,
+  headers: Readonly<Record<string, string>>,
+): void {
   const notFound = (): Response => new Response(null, { status: 404, headers })
 
   protocol.handle(scheme, async (request) => {
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response(null, { status: 405, headers })
     }
-    const requested = resolveRequestPath(request.url, origin, directory)
-    if (requested === null) return notFound()
-    const filePath = await resolveRealFile(requested, directory)
-    if (filePath === null) return notFound()
+    const file = await resolveFile(request.url)
+    if (file === null) return notFound()
     try {
-      const body = await readFile(filePath)
+      const body = await readFile(file.filePath)
       return new Response(request.method === 'HEAD' ? null : new Uint8Array(body), {
-        headers: { ...headers, 'Content-Type': contentTypeFor(requested) },
+        headers: { ...headers, 'Content-Type': contentTypeFor(file.name) },
       })
     } catch {
       return notFound()
@@ -50,19 +46,24 @@ function serve({ scheme, origin, directory, csp }: ServedRoot): void {
 
 export function handleProtocols(options: {
   readonly rendererDirectory: string
-  readonly previewDirectory: string
+  readonly previewFile: (requestUrl: string) => Promise<ServedFile | null>
   readonly devServer: URL | null
 }): void {
-  serve({
-    scheme: APP_SCHEME,
-    origin: APP_ORIGIN,
-    directory: options.rendererDirectory,
-    csp: buildRendererCsp(),
-  })
-  serve({
-    scheme: PREVIEW_SCHEME,
-    origin: PREVIEW_ORIGIN,
-    directory: options.previewDirectory,
-    csp: buildPreviewCsp(options.devServer),
+  const root = options.rendererDirectory
+  serve(
+    APP_SCHEME,
+    async (url) => {
+      const name = resolveRequestPath(url, APP_ORIGIN, root)
+      if (name === null) return null
+      const filePath = await resolveRealFile(name, root)
+      return filePath === null ? null : { filePath, name }
+    },
+    { 'Content-Security-Policy': buildRendererCsp(), 'X-Content-Type-Options': 'nosniff' },
+  )
+  serve(PREVIEW_SCHEME, options.previewFile, {
+    'Content-Security-Policy': buildPreviewCsp(options.devServer),
+    'X-Content-Type-Options': 'nosniff',
+    'Access-Control-Allow-Origin': '*',
+    'Cache-Control': 'no-store',
   })
 }

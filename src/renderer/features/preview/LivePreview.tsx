@@ -1,204 +1,147 @@
-import { buildPreviewUrl } from '@shared/preview-protocol'
-import { VIEWPORT_PRESETS } from '@shared/types'
-import { ExternalLink, RotateCw, TriangleAlert } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { cx } from '../../components/ui/cx'
-import { useElementSize } from '../../layout/useElementSize'
+/**
+ * The page of the open folder beside the editor. The frame is sandboxed with an opaque origin, and
+ * it reloads after the files of the folder change on disk (which includes saving in the editor).
+ */
+import { buildPreviewUrl, isPreviewablePage } from '@shared/preview-protocol'
+import { ExternalLink, FileCode, Maximize2, MonitorPlay, RotateCw, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { IconButton } from '../../components/ui/IconButton'
 import { isDesktop, planeto } from '../../services/planeto'
+import { useLayoutStore } from '../../state/layoutStore'
 import { usePreviewStore } from '../../state/previewStore'
-import { useResolvedReducedMotion } from '../../state/settingsStore'
-import { HudControls } from './HudControls'
-import { PlayerBar } from './PlayerBar'
-import { PreviewToolbar } from './PreviewToolbar'
-import { usePreviewBridge } from './usePreviewBridge'
+import { useWorkspaceStore } from '../../state/workspaceStore'
 import { tr } from '../../i18n/tr'
+import { openPageExternally, previewPageFor } from './pages'
 
-/** Free space around a fixed-size viewport, in CSS pixels. */
-const FRAME_MARGIN = 16
+/** One save often touches several files; they end in a single reload. */
+const RELOAD_DELAY_MS = 200
 
-/** Narrower stages start with the HUD collapsed. */
-const HUD_MIN_STAGE_WIDTH = 320
-
-/** Glass buttons over the preview, readable above any content. */
-const OVERLAY_BUTTON =
-  'h-control border-line-strong bg-hud backdrop-blur-hud text-label text-fg hover:bg-elevated active:bg-elevated pointer-events-auto flex items-center gap-1.5 rounded-sm border px-2.5'
-
-const UNAVAILABLE_MESSAGE = isDesktop
-  ? tr('The preview did not respond.')
-  : tr('The preview did not respond. It runs in the desktop app.')
-
-function subscribeToVisibility(onChange: () => void): () => void {
-  document.addEventListener('visibilitychange', onChange)
-  return () => document.removeEventListener('visibilitychange', onChange)
-}
-
-function StatusChip({ besideHud }: { readonly besideHud: boolean }) {
-  const status = usePreviewStore((state) => state.status)
-  const unresponsive = usePreviewStore((state) => state.unresponsive)
-  const label = { loading: tr('Loading…'), running: tr('Live Vibe Render'), paused: tr('Paused') }
-  if (status === 'error') return null
-  const dot = unresponsive ? 'bg-warning' : status === 'running' ? 'bg-live' : 'bg-fg-muted'
-  return (
-    <p
-      role="status"
-      className={cx(
-        'min-h-control border-line-strong bg-hud backdrop-blur-hud text-label text-fg pointer-events-none absolute top-2 left-2 flex items-center gap-1.5 rounded-sm border px-2 py-1',
-        besideHud ? 'max-w-[calc(100%-12rem)]' : 'max-w-[calc(100%-4rem)]',
-      )}
-    >
-      <span aria-hidden="true" className={`${dot} size-2 shrink-0 rounded-full`} />
-      {unresponsive ? tr('Not responding. Reload the preview.') : label[status]}
-    </p>
-  )
-}
-
-function ErrorOverlay() {
-  const message = usePreviewStore((state) => state.errorMessage)
-  return (
-    <div
-      role="alert"
-      className="bg-preview absolute inset-0 flex flex-col items-center justify-center gap-2 overflow-auto p-3 pb-12 text-center"
-    >
-      <TriangleAlert aria-hidden="true" className="size-icon-lg text-error shrink-0" />
-      <p className="text-body text-fg font-medium">{tr('Live Preview is unavailable')}</p>
-      {/* Untrusted text from the preview: rendered as plain text only. */}
-      <p className="text-label text-fg-secondary max-w-full break-words select-text">
-        {message}
-      </p>{' '}
-    </div>
-  )
+function useReloadOnChange(running: boolean): void {
+  useEffect(() => {
+    if (!running) return
+    let timer: number | undefined
+    const unsubscribe = planeto.workspace.onChange(() => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => usePreviewStore.getState().reload(), RELOAD_DELAY_MS)
+    })
+    return () => {
+      window.clearTimeout(timer)
+      unsubscribe()
+    }
+  }, [running])
 }
 
 export function LivePreview() {
-  const frameRef = useRef<HTMLIFrameElement>(null)
-  const [stageRef, stage] = useElementSize()
-  const [externalError, setExternalError] = useState<string | null>(null)
-  const instanceId = usePreviewStore((state) => state.instanceId)
-  const status = usePreviewStore((state) => state.status)
-  const paused = usePreviewStore((state) => state.paused)
-  const unresponsive = usePreviewStore((state) => state.unresponsive)
-  const viewport = usePreviewStore((state) => state.viewport)
-  const reload = usePreviewStore((state) => state.reload)
-  const reducedMotion = useResolvedReducedMotion()
-  /** `null`: the user has not chosen, so the stage width decides. */
-  const [hudChoice, setHudChoice] = useState<boolean | null>(null)
-  const pageVisible = useSyncExternalStore(
-    subscribeToVisibility,
-    () => document.visibilityState === 'visible',
-  )
+  const project = useWorkspaceStore((state) => state.project)
+  const activePath = useWorkspaceStore((state) => state.activeDocumentPath)
+  const startedFor = usePreviewStore((state) => state.workspaceId)
+  const page = usePreviewStore((state) => state.page)
+  const revision = usePreviewStore((state) => state.revision)
+  const [error, setError] = useState<string | null>(null)
 
-  // Leaving retires the instance id, so every mount gets its own and old messages are ignored.
-  useLayoutEffect(() => () => usePreviewStore.getState().detach(), [])
+  const workspaceId = isDesktop && project?.source === 'live' ? project.id : null
+  const running = workspaceId !== null && startedFor === workspaceId && page !== null
+  useReloadOnChange(running)
 
-  // A hidden preview is paused: it must not burn CPU, and its frame rate would be meaningless.
-  const onScreen = pageVisible && stage.width > 0 && stage.height > 0
-  const running = !paused && onScreen
-
-  useEffect(() => {
-    if (!running) usePreviewStore.getState().reportFps(instanceId, null)
-  }, [running, instanceId])
-
-  usePreviewBridge({
-    frameRef,
-    instanceId,
-    running,
-    reducedMotion,
-    unavailableMessage: UNAVAILABLE_MESSAGE,
-  })
-
-  const openExternal = async () => {
-    setExternalError(null)
-    const result = await planeto.preview.openDemoExternal()
-    if (!result.ok) setExternalError(result.error.message)
+  const show = async (path: string) => {
+    if (workspaceId === null) return
+    setError(null)
+    const result = await planeto.preview.start(workspaceId, path)
+    if (result.ok) usePreviewStore.getState().show(workspaceId, path)
+    else if (result.error.code !== 'CANCELLED') setError(tr(result.error.message))
   }
 
-  const { size, label } = VIEWPORT_PRESETS[viewport]
-  const scale =
-    size === null
-      ? 1
-      : Math.max(
-          0,
-          Math.min(
-            1,
-            (stage.width - FRAME_MARGIN) / size.width,
-            (stage.height - FRAME_MARGIN) / size.height,
-          ),
-        )
-  const hudOpen = hudChoice ?? stage.width >= HUD_MIN_STAGE_WIDTH
-  const reported = !unresponsive && (status === 'running' || status === 'paused')
+  const openExternally = async (path: string) => {
+    setError(null)
+    const result = await openPageExternally(workspaceId, path)
+    if (!result.ok) setError(tr(result.error.message))
+  }
+
+  const candidate = previewPageFor(activePath)
+  const otherPage =
+    running && activePath !== null && activePath !== page && isPreviewablePage(activePath)
+      ? activePath
+      : null
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <PreviewToolbar />
-      {externalError !== null && (
-        <p role="alert" className="text-label text-error border-line shrink-0 border-b px-3 py-1">
-          {externalError}
-        </p>
-      )}
-      <div
-        ref={stageRef}
-        data-testid={reported ? 'preview-ready' : 'preview-stage'}
-        className="bg-gradient-preview relative min-h-0 flex-1 overflow-hidden"
-      >
-        {/* The same element is kept across viewport changes, so the demo is not restarted. */}
-        <iframe
-          key={instanceId}
-          ref={frameRef}
-          title={tr('PlanetoIDE Live Preview')}
-          src={buildPreviewUrl(isDesktop ? 'electron' : 'browser', instanceId)}
-          sandbox="allow-scripts"
-          referrerPolicy="no-referrer"
-          className={
-            size === null
-              ? 'absolute inset-0 size-full border-0'
-              : 'outline-line-strong absolute top-1/2 left-1/2 max-w-none outline'
-          }
-          style={
-            size === null
-              ? undefined
-              : {
-                  width: size.width,
-                  height: size.height,
-                  border: 0,
-                  transform: `translate(-50%, -50%) scale(${scale})`,
-                }
-          }
-        />
-        {status === 'error' ? (
-          <ErrorOverlay />
-        ) : (
+      <div className="border-line bg-sidebar h-control-lg flex shrink-0 items-center gap-1 border-b pr-1 pl-3">
+        <h2 className="text-label text-fg font-semibold whitespace-nowrap">{tr('Live Preview')}</h2>
+        <span className="text-label text-fg-muted min-w-0 flex-1 truncate pl-2" title={page ?? ''}>
+          {running ? page : ''}
+        </span>
+        {running && (
           <>
-            <StatusChip besideHud={hudOpen} />
-            <HudControls open={hudOpen} onOpenChange={setHudChoice} />
+            {otherPage !== null && (
+              <IconButton
+                label={tr('Preview Current File')}
+                icon={FileCode}
+                onClick={() => void show(otherPage)}
+              />
+            )}
+            <IconButton
+              label={tr('Reload Preview')}
+              icon={RotateCw}
+              onClick={() => usePreviewStore.getState().reload()}
+            />
+            <IconButton
+              label={tr('Open Page in Browser')}
+              icon={ExternalLink}
+              onClick={() => void openExternally(page)}
+            />
           </>
         )}
-        {size !== null && status !== 'error' && (
-          <p className="text-caption text-fg-secondary bg-hud backdrop-blur-hud pointer-events-none absolute right-2 bottom-11 rounded-xs px-1.5">
-            {label} {size.width} × {size.height} · {Math.round(scale * 100)}%
-          </p>
-        )}
-        {/* After the error overlay, so that Reload stays reachable when the preview failed. */}
-        <div className="pointer-events-none absolute right-2 bottom-2 left-2 flex flex-wrap gap-1.5">
-          <button
-            type="button"
-            aria-label={tr('Reload preview')}
-            onClick={reload}
-            className={OVERLAY_BUTTON}
-          >
-            <RotateCw aria-hidden="true" className="size-icon-sm" />
-            {tr('Reload')}
-          </button>
-          {/* The browser build cannot open it, so it is not offered there. */}
-          {isDesktop && (
-            <button type="button" onClick={() => void openExternal()} className={OVERLAY_BUTTON}>
-              <ExternalLink aria-hidden="true" className="size-icon-sm" />
-              {tr('Open in browser')}
-            </button>
+        <IconButton
+          label={tr('Maximize Preview')}
+          icon={Maximize2}
+          onClick={() => useLayoutStore.getState().toggleMaximized('preview')}
+        />
+        <IconButton
+          label={tr('Close Preview')}
+          icon={X}
+          onClick={() => useLayoutStore.getState().hidePanel('preview')}
+        />
+      </div>
+
+      {error !== null && (
+        <p role="alert" className="text-label text-warning border-line border-b px-3 py-1.5">
+          {error}
+        </p>
+      )}
+
+      {running ? (
+        // White is the default background of a web page; pages that set none expect it.
+        <iframe
+          key={revision}
+          title={tr('Preview of {0}', page)}
+          src={buildPreviewUrl(page, revision)}
+          sandbox="allow-scripts"
+          referrerPolicy="no-referrer"
+          className="min-h-0 w-full flex-1 border-0 bg-white"
+        />
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-auto p-4 text-center">
+          <MonitorPlay aria-hidden="true" className="text-fg-muted size-8" strokeWidth={1.5} />
+          {workspaceId === null ? (
+            <p className="text-body text-fg-secondary">
+              {tr('Open a folder to preview its pages.')}
+            </p>
+          ) : (
+            <>
+              <p className="text-body text-fg-secondary max-w-xs break-all">
+                {tr('Page: {0}', candidate)}
+              </p>
+              <button
+                type="button"
+                onClick={() => void show(candidate)}
+                className="bg-accent-purple text-on-accent text-body h-control-lg focus-visible:shadow-focus rounded-sm px-4 font-medium outline-none"
+              >
+                {tr('Start Preview')}
+              </button>
+            </>
           )}
         </div>
-      </div>
-      {/* Below the stage, not over it: it never covers the canvas. */}
-      <PlayerBar />
+      )}
     </div>
   )
 }

@@ -21,6 +21,7 @@ import type { TerminalEventMap, TerminalInvokeMap } from './terminal'
 import type { UpdatesEventMap, UpdatesInvokeMap } from './updates'
 import type { AppEventMap, AppInvokeMap } from './app'
 import type {
+  AppLocale,
   AppInfo,
   ClipboardCommand,
   DirectoryListing,
@@ -66,8 +67,10 @@ export const IPC_INVOKE = {
   workspaceCreateDirectory: 'workspace:create-directory',
   workspaceRenameEntry: 'workspace:rename-entry',
   workspaceTrashEntry: 'workspace:trash-entry',
-  previewOpenDemoExternal: 'preview:open-demo-external',
+  previewStart: 'preview:start',
+  previewOpenExternal: 'preview:open-external',
   appGetInfo: 'app:get-info',
+  appSetLanguage: 'app:set-language',
 } as const
 
 /** Main -> renderer, `webContents.send` / `ipcRenderer.on`. */
@@ -150,8 +153,13 @@ export interface IpcInvokeMap {
     args: [workspaceId: string, path: WorkspacePath]
     result: OperationResult
   }
-  [IPC_INVOKE.previewOpenDemoExternal]: { args: []; result: OperationResult }
+  [IPC_INVOKE.previewStart]: { args: [workspaceId: string, path: string]; result: OperationResult }
+  [IPC_INVOKE.previewOpenExternal]: {
+    args: [workspaceId: string, path: string]
+    result: OperationResult
+  }
   [IPC_INVOKE.appGetInfo]: { args: []; result: OperationResult<AppInfo> }
+  [IPC_INVOKE.appSetLanguage]: { args: [language: AppLocale]; result: OperationResult }
 }
 
 export interface IpcEventMap {
@@ -221,8 +229,10 @@ export const IPC_INVOKE_ALLOWLIST: readonly IpcInvokeChannel[] = [
   IPC_INVOKE.workspaceCreateDirectory,
   IPC_INVOKE.workspaceRenameEntry,
   IPC_INVOKE.workspaceTrashEntry,
-  IPC_INVOKE.previewOpenDemoExternal,
+  IPC_INVOKE.previewStart,
+  IPC_INVOKE.previewOpenExternal,
   IPC_INVOKE.appGetInfo,
+  IPC_INVOKE.appSetLanguage,
 ]
 
 export const IPC_EVENT_ALLOWLIST: readonly IpcEventChannel[] = [

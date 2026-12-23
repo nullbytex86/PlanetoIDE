@@ -19,7 +19,8 @@ function isSafeSegment(segment: string): boolean {
 
 /**
  * Absolute path of the file requested by `requestUrl`, or `null` if the URL does not belong to
- * `origin` or does not name a location strictly inside `rootDir`. `/` means `index.html`.
+ * `origin` or does not name a location strictly inside `rootDir`. A trailing `/` means the
+ * `index.html` of that folder.
  * Does not check that the file exists.
  */
 export function resolveRequestPath(
@@ -33,10 +34,10 @@ export function resolveRequestPath(
   try {
     const { pathname } = new URL(requestUrl)
     segments = pathname.split('/').filter(Boolean).map(decodeURIComponent)
+    if (pathname.endsWith('/')) segments.push('index.html')
   } catch {
     return null
   }
-  if (segments.length === 0) segments = ['index.html']
   if (!segments.every(isSafeSegment)) return null
 
   const root = resolve(rootDir)

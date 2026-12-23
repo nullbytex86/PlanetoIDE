@@ -93,3 +93,25 @@ test('UPDATE 4, 5, 6, 7: AI providers, Tasks Kanban, Skills and Music Mini Playe
 
   expect(errors).toEqual([])
 })
+
+test('the AI work mode and the Mini Player are reachable from the interface', async ({
+  planeto: { page, errors },
+}) => {
+  const sidebar = page.locator('#right-sidebar')
+  const modes = sidebar.getByRole('group', { name: 'AI work mode' }).first()
+  await modes.getByRole('button', { name: 'Plan', exact: true }).click()
+  await expect(modes.getByRole('button', { name: 'Plan', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+
+  await sidebar
+    .getByRole('region', { name: 'Spotify' })
+    .getByRole('button', { name: 'Mini Player' })
+    .click()
+  const close = page.getByRole('button', { name: 'Close Planeto Music' })
+  await expect(close).toBeVisible()
+  await close.click()
+  await expect(close).toBeHidden()
+  expect(errors).toEqual([])
+})

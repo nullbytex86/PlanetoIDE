@@ -1,8 +1,7 @@
 /** Main process entry: application lifecycle and wiring. */
 import { dirname, join } from 'node:path'
-import { app, BrowserWindow, dialog, Menu } from 'electron'
+import { app, BrowserWindow, dialog, Menu, shell } from 'electron'
 import { IPC_EVENT } from '@shared/ipc-channels'
-import { PREVIEW_DEMO_HOST } from '@shared/preview-protocol'
 import { APP_EVENT } from '@shared/app'
 import { createAppDomain } from './app-domain'
 import { createInputGate } from './core/clipboard'
@@ -13,11 +12,13 @@ import { APP_ENTRY_URL, APP_ORIGIN, originOf, resolveDevServerUrl } from './core
 import { createDomainHost, createToolContext, type ToolContextPorts } from './core/tool-domain'
 import { createAiDomain } from './ai'
 import { createDiscordDomain, type DiscordDomain } from './discord'
+import { isPolishUi } from './core/language'
 import { createGitDomain } from './git'
 import { registerIpc } from './ipc'
 import { createLanguageDomain } from './language'
 import { createMapDomain } from './map'
 import { createMusicDomain } from './music'
+import { createPreview } from './preview'
 import { handleProtocols, registerSchemes } from './protocol'
 import { createSearchDomain } from './search'
 import { hardenSession, restrictWebContents } from './security'
@@ -166,13 +167,7 @@ function start(): void {
       app.setAppUserModelId('com.planetoide.app')
       Menu.setApplicationMenu(null)
 
-      const previewDirectory = join(app.getAppPath(), 'examples', PREVIEW_DEMO_HOST)
       hardenSession(devServer)
-      handleProtocols({
-        rendererDirectory: join(import.meta.dirname, '../renderer'),
-        previewDirectory,
-        devServer,
-      })
       const manager = createWorkspaceManager({
         getWindow: () => mainWindow,
         userDataDirectory: app.getPath('userData'),
@@ -184,6 +179,17 @@ function start(): void {
         onClosed: domains.closed,
       })
       workspace = manager
+      const preview = createPreview({
+        getWorkspace: manager.getToolWorkspace,
+        confirm: manager.confirm,
+        openPath: (path) => shell.openPath(path),
+        isPolish: isPolishUi,
+      })
+      handleProtocols({
+        rendererDirectory: join(import.meta.dirname, '../renderer'),
+        previewFile: preview.file,
+        devServer,
+      })
       const launchFolder = requestedFolder(
         { argv: process.argv, cwd: process.cwd() },
         OWN_ARGUMENTS,
@@ -194,7 +200,7 @@ function start(): void {
       const registerToolDomain = registerIpc({
         getWindow: () => mainWindow,
         rendererOrigin,
-        previewDirectory,
+        preview,
         workspace: manager,
         closeGuard,
         userInput,

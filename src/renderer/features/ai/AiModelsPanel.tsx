@@ -30,6 +30,7 @@ import { useAiProvidersStore } from '../../state/aiProvidersStore'
 import { useAiStore } from '../../state/aiStore'
 import { AiCliWindow, disposeCliTerminal, subscribeCliExit, type ActiveCliTab } from './AiCliWindow'
 import { ProviderIcon } from './ProviderIcon'
+import { WorkModeSelector } from './WorkModeSelector'
 
 export type ProviderFilterId = 'all' | 'coding' | 'cloud' | 'local'
 
@@ -467,6 +468,10 @@ export function AiModelsPanel({ onOpenSettings, onClose }: AiModelsPanelProps) {
 
       {/* Fixed Search Bar + Horizontal Filter Tabs */}
       <div className="flex shrink-0 flex-col gap-3 px-4 pt-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[12px] font-medium text-[#999BA8]">{tr('Mode')}</span>
+          <WorkModeSelector />
+        </div>
         {(attachedChips.length > 0 || draft !== '' || reply !== '' || running || editing) && (
           <div className="flex flex-col gap-2 rounded-[10px] border border-[#BC93FF]/40 bg-[#1A1B21] p-3">
             <div className="flex items-center justify-between gap-1">

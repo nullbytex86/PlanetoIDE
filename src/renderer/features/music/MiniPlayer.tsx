@@ -12,7 +12,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { cx } from '../../components/ui/cx'
 import { IconButton } from '../../components/ui/IconButton'
 import { useT } from '../../i18n'
@@ -58,31 +58,15 @@ export function MiniPlayer() {
   const openPlatform = useMusicStore((state) => state.openPlatform)
 
   const [tab, setTab] = useState<'local' | 'platforms'>('local')
-  const [currentTime, setCurrentTime] = useState(0)
-  const [duration, setDuration] = useState(0)
+  const currentTime = useMusicStore((state) => state.currentTime)
+  const duration = useMusicStore((state) => state.duration)
+  const seekLocal = useMusicStore((state) => state.seekLocal)
   const [pos, setPos] = useState({ right: 20, bottom: 44 })
-  const audioRef = useRef<HTMLAudioElement>(null)
   const dragRef = useRef<{ startX: number; startY: number; right: number; bottom: number } | null>(
     null,
   )
 
   const currentTrack = tracks[activeIndex] ?? null
-
-  useEffect(() => {
-    const audio = audioRef.current
-    if (!audio) return
-    audio.volume = volume
-  }, [volume])
-
-  useEffect(() => {
-    const audio = audioRef.current
-    if (!audio || !currentTrack) return
-    if (playing) {
-      void audio.play().catch(() => setPlaying(false))
-    } else {
-      audio.pause()
-    }
-  }, [playing, currentTrack, setPlaying])
 
   if (!open) return null
 
@@ -92,14 +76,6 @@ export function MiniPlayer() {
       style={{ right: pos.right, bottom: pos.bottom }}
       className="z-popover border-line-strong bg-hud backdrop-blur-hud shadow-popover fixed flex w-80 flex-col rounded-lg border"
     >
-      <audio
-        ref={audioRef}
-        src={currentTrack?.dataUrl}
-        onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
-        onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
-        onEnded={nextTrack}
-      />
-
       <header
         onPointerDown={(event) => {
           if ((event.target as HTMLElement).closest('button')) return
@@ -199,11 +175,7 @@ export function MiniPlayer() {
               step={0.5}
               aria-label={tr('Track progress')}
               value={currentTime}
-              onChange={(event) => {
-                const next = event.target.valueAsNumber
-                setCurrentTime(next)
-                if (audioRef.current) audioRef.current.currentTime = next
-              }}
+              onChange={(event) => seekLocal(event.target.valueAsNumber)}
               className="min-w-0 flex-1"
             />
             <span className="text-caption text-fg-muted w-8 text-right tabular-nums">
@@ -249,8 +221,8 @@ export function MiniPlayer() {
 
           {!compact && tracks.length > 0 && (
             <ul className="border-line max-h-28 overflow-auto border-t pt-1.5">
-              {tracks.map((tr, idx) => (
-                <li key={tr.id}>
+              {tracks.map((track, idx) => (
+                <li key={track.id}>
                   <button
                     type="button"
                     onClick={() => selectTrack(idx)}
@@ -261,7 +233,7 @@ export function MiniPlayer() {
                         : 'text-fg-secondary hover:bg-hover hover:text-fg',
                     )}
                   >
-                    {tr.title}
+                    {track.title}
                   </button>
                 </li>
               ))}

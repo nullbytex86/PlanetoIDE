@@ -1,12 +1,11 @@
-import { AI_WORK_MODES, type AiWorkMode } from '@shared/ai'
 import { ArrowUp, History, Layers, Square, X } from 'lucide-react'
 import { useEffect, useId, type RefObject } from 'react'
 import { cx } from '../../components/ui/cx'
-import { useAiProvidersStore } from '../../state/aiProvidersStore'
 import { useAiStore } from '../../state/aiStore'
 import { ContextOptions } from './controls'
 import { HistoryMenu } from './HistoryMenu'
 import { Popover } from './Popover'
+import { WorkModeSelector } from './WorkModeSelector'
 import { tr } from '../../i18n/tr'
 
 export function PromptCard({ input }: { readonly input: RefObject<HTMLTextAreaElement | null> }) {
@@ -20,8 +19,6 @@ export function PromptCard({ input }: { readonly input: RefObject<HTMLTextAreaEl
   const contextCount = useAiStore((state) => state.selectedContextIds.length)
   const attachedChips = useAiStore((state) => state.attachedChips)
   const removeChip = useAiStore((state) => state.removeChip)
-  const workMode = useAiProvidersStore((state) => state.workMode)
-  const setWorkMode = useAiProvidersStore((state) => state.setWorkMode)
   const headingId = useId()
 
   // Only requests made while mounted move the focus.
@@ -44,24 +41,7 @@ export function PromptCard({ input }: { readonly input: RefObject<HTMLTextAreaEl
         <h3 id={headingId} className="text-body font-semibold">
           {tr('What are we vibing on today?')}
         </h3>
-        <div role="group" aria-label={tr('AI work mode')} className="flex shrink-0 gap-0.5">
-          {AI_WORK_MODES.map((mode: AiWorkMode) => (
-            <button
-              key={mode}
-              type="button"
-              aria-pressed={workMode === mode}
-              onClick={() => setWorkMode(mode)}
-              className={cx(
-                'text-caption rounded-xs px-1.5 py-0.5 uppercase outline-none',
-                workMode === mode
-                  ? 'bg-accent-fill text-fg font-semibold'
-                  : 'text-fg-muted hover:text-fg',
-              )}
-            >
-              {mode}
-            </button>
-          ))}
-        </div>
+        <WorkModeSelector />
       </div>
       {attachedChips.length > 0 && (
         <div className="flex flex-wrap gap-1">

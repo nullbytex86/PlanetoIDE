@@ -79,10 +79,12 @@ const api: PlanetoApi = {
     onChange: (listener) => subscribe(IPC_EVENT.workspaceChange, isWorkspaceChange, listener),
   },
   preview: {
-    openDemoExternal: () => invoke(IPC_INVOKE.previewOpenDemoExternal),
+    start: (workspaceId, path) => invoke(IPC_INVOKE.previewStart, workspaceId, path),
+    openExternal: (workspaceId, path) => invoke(IPC_INVOKE.previewOpenExternal, workspaceId, path),
   },
   app: {
     getInfo: () => invoke(IPC_INVOKE.appGetInfo),
+    setLanguage: (language) => invoke(IPC_INVOKE.appSetLanguage, language),
   },
   // A group that is not implemented is left out, not exposed as `undefined`.
   ...(terminalApi && { terminal: terminalApi }),

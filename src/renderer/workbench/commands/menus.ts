@@ -88,6 +88,8 @@ export const MENUS: readonly Menu[] = [
       'view.sourceControl',
       'view.aiAssistant',
       'view.terminal',
+      'view.preview',
+      'view.miniPlayer',
       SEPARATOR,
       { label: 'Layout', entries: LAYOUT_ENTRIES },
       'view.zen',
@@ -113,7 +115,7 @@ export const MENUS: readonly Menu[] = [
   },
   {
     label: 'Run',
-    entries: ['run.openDemo'],
+    entries: ['view.preview', 'run.openPage'],
   },
   {
     label: 'Terminal',

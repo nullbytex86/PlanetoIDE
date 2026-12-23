@@ -1,8 +1,10 @@
 /** Sender and argument validation of IPC requests. Pure module (no electron). */
 import type { IpcInvokeChannel, IpcInvokeMap } from '@shared/ipc-channels'
 import {
+  APP_LOCALES,
   CLIPBOARD_COMMANDS,
   ZOOM_ACTIONS,
+  type AppLocale,
   type ClipboardCommand,
   type OperationErrorCode,
   type OperationResult,
@@ -12,6 +14,10 @@ import {
 import { entryNameProblem, isWorkspacePath, WORKSPACE_LIMITS } from '@shared/workspace-protocol'
 import { hasExactKeys, isWorkspaceSession } from '../workspace/session'
 import { originOf } from './origins'
+
+function isAppLocale(value: unknown): value is AppLocale {
+  return APP_LOCALES.some((locale) => locale === value)
+}
 
 export interface SenderInfo {
   /** The request comes from the `webContents` of our own window. */
@@ -132,8 +138,10 @@ const ARGUMENT_VALIDATORS: ArgumentValidators = {
     typeof args[2] === 'string' &&
     entryNameProblem(args[2]) === null,
   'workspace:trash-entry': workspaceAndPath,
-  'preview:open-demo-external': noArguments,
+  'preview:start': workspaceAndPath,
+  'preview:open-external': workspaceAndPath,
   'app:get-info': noArguments,
+  'app:set-language': (args): args is [AppLocale] => args.length === 1 && isAppLocale(args[0]),
 }
 
 type Handler<C extends IpcInvokeChannel> = (

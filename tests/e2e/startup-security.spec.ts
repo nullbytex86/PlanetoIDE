@@ -107,8 +107,8 @@ test('exposes exactly the PlanetoApi shape on window.planeto', async ({ planeto:
       'trashEntry:function',
       'writeFile:function',
     ],
-    preview: ['openDemoExternal:function'],
-    app: ['getInfo:function'],
+    preview: ['openExternal:function', 'start:function'],
+    app: ['getInfo:function', 'setLanguage:function'],
     terminal: [
       'acknowledge:function',
       'close:function',

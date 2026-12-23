@@ -1,4 +1,4 @@
-/// <reference lib="dom" />
+﻿/// <reference lib="dom" />
 /**
  * Real folders for end-to-end tests: throwaway directories on disk, and replacements for the three
  * native calls of main (folder dialog, message box, Recycle Bin).
@@ -19,6 +19,7 @@ export type Answer =
   | 'Trust Repository'
   | 'Trust Folder'
   | 'Discard Changes'
+  | 'Start preview'
   | null
 
 export interface AskedDialog {

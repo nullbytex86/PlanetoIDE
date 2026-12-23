@@ -27,8 +27,4 @@ export default tseslint.config(
     files: ['src/main/**', 'src/preload/**', 'scripts/**', 'tests/**', '*.config.{ts,js}'],
     languageOptions: { globals: globals.node },
   },
-  {
-    files: ['examples/**/*.js'],
-    languageOptions: { sourceType: 'script', globals: globals.browser },
-  },
 )

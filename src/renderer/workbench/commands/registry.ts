@@ -4,6 +4,7 @@
  */
 import type { ClipboardCommand, LayoutMode } from '@shared/types'
 import { isSavedCustomLayout, layoutModeOf } from '../../layout/modes'
+import { openPageExternally, previewPageFor } from '../../features/preview/pages'
 import {
   MAXIMIZE_PANEL_SHORTCUT,
   PANEL_SHORTCUTS,
@@ -13,6 +14,7 @@ import {
 import { isDesktop, planeto } from '../../services/planeto'
 import { useEditorCommandStore, type EditorCommand } from '../../state/editorCommandStore'
 import { useExplorerCommandStore } from '../../state/explorerCommandStore'
+import { useMusicStore } from '../../state/musicStore'
 import { isPanelOnScreen, useLayoutStore } from '../../state/layoutStore'
 import { canGo, useNavigationStore } from '../../state/navigationStore'
 import { useTerminalStore } from '../../state/terminalStore'
@@ -270,6 +272,10 @@ export const COMMANDS: readonly Command[] = [
     shortcut: 'Ctrl+Shift+G',
   }),
   panel('view.aiAssistant', 'AI Assistant', 'rightSidebar'),
+  panel('view.preview', 'Live Preview', 'preview'),
+  command('view.miniPlayer', 'View', 'Mini Player', () => useMusicStore.getState().toggleOpen(), {
+    checked: () => useMusicStore.getState().open,
+  }),
   command(
     'view.terminal',
     'View',
@@ -337,10 +343,14 @@ export const COMMANDS: readonly Command[] = [
   }),
 
   command(
-    'run.openDemo',
+    'run.openPage',
     'Run',
-    'Open Demo in Browser',
-    async () => void reportFailure(await planeto.preview.openDemoExternal()),
+    'Open Page in Browser',
+    async () => {
+      const { project, activeDocumentPath } = useWorkspaceStore.getState()
+      const id = project?.source === 'live' ? project.id : null
+      reportFailure(await openPageExternally(id, previewPageFor(activeDocumentPath)))
+    },
     { unavailableReason: desktop },
   ),
 

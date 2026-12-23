@@ -370,139 +370,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
 }
 
 // ---------------------------------------------------------------------------
-// Live Preview: viewport and Quick Tweaks
-// ---------------------------------------------------------------------------
-
-export type ViewportPresetId = 'responsive' | 'desktop' | 'tablet' | 'mobile'
-
-export interface ViewportPreset {
-  readonly label: string
-  /** CSS pixels; `null` fills the panel. */
-  readonly size: { readonly width: number; readonly height: number } | null
-}
-
-export const VIEWPORT_PRESETS: Readonly<Record<ViewportPresetId, ViewportPreset>> = {
-  responsive: { label: 'Responsive', size: null },
-  desktop: { label: 'Desktop', size: { width: 1280, height: 720 } },
-  tablet: { label: 'Tablet', size: { width: 768, height: 1024 } },
-  mobile: { label: 'Mobile', size: { width: 390, height: 844 } },
-}
-
-/** In display order. */
-export const TWEAK_IDS = [
-  'speed',
-  'friction',
-  'complexity',
-  'particleCount',
-  'glowIntensity',
-] as const
-export type TweakId = (typeof TWEAK_IDS)[number]
-
-export interface TweakDefinition {
-  readonly label: string
-  readonly min: number
-  readonly max: number
-  readonly step: number
-  readonly default: number
-}
-
-export const TWEAK_DEFINITIONS: Readonly<Record<TweakId, TweakDefinition>> = {
-  /** Time scale: 1 = normal, 0 = frozen motion while still rendering. */
-  speed: { label: 'Speed', min: 0, max: 3, step: 0.05, default: 1 },
-  /** Damping: share of particle velocity lost per 1/60 s. Also the editor's `damping` widget. */
-  friction: { label: 'Friction', min: 0, max: 0.2, step: 0.005, default: 0.05 },
-  /** Number of orbits. */
-  complexity: { label: 'Complexity', min: 1, max: 8, step: 1, default: 4 },
-  /** Total number of particles. */
-  particleCount: { label: 'Particle Count', min: 0, max: 2000, step: 50, default: 400 },
-  /** 0 = no glow, 1 = maximum. */
-  glowIntensity: { label: 'Glow Intensity', min: 0, max: 1, step: 0.05, default: 0.6 },
-}
-
-export type TweakValues = Readonly<Record<TweakId, number>>
-
-export const DEFAULT_TWEAKS: TweakValues = {
-  speed: TWEAK_DEFINITIONS.speed.default,
-  friction: TWEAK_DEFINITIONS.friction.default,
-  complexity: TWEAK_DEFINITIONS.complexity.default,
-  particleCount: TWEAK_DEFINITIONS.particleCount.default,
-  glowIntensity: TWEAK_DEFINITIONS.glowIntensity.default,
-}
-
-export type PreviewStatus = 'loading' | 'running' | 'paused' | 'error'
-
-/** Host-side state of the Live Preview. */
-export interface PreviewState {
-  /** New for every iframe mount; messages carrying another id are ignored. */
-  readonly instanceId: string
-  readonly status: PreviewStatus
-  /** Last measured value; `null` unless `status` is `running` and a sample has arrived. */
-  readonly fps: number | null
-  readonly errorMessage: string | null
-  readonly tweaks: TweakValues
-  readonly viewport: ViewportPresetId
-}
-
-// ---------------------------------------------------------------------------
-// Live Preview: postMessage protocol
-// ---------------------------------------------------------------------------
-
-export const PREVIEW_PROTOCOL = 'planeto-preview'
-export const PREVIEW_PROTOCOL_VERSION = 1
-
-interface PreviewMessageBase {
-  readonly protocol: typeof PREVIEW_PROTOCOL
-  readonly version: typeof PREVIEW_PROTOCOL_VERSION
-  readonly instanceId: string
-}
-
-/**
- * Complete, idempotent configuration. The host sends it after `ready` and after every change;
- * the preview does not start before the first one.
- */
-export interface PreviewConfigureMessage extends PreviewMessageBase {
-  readonly type: 'configure'
-  readonly running: boolean
-  /** Already resolved from `AppSettings` and the system preference. */
-  readonly reducedMotion: boolean
-  readonly tweaks: TweakValues
-}
-
-/** Restarts the simulation from its initial state, keeping the last configuration. */
-export interface PreviewResetMessage extends PreviewMessageBase {
-  readonly type: 'reset'
-}
-
-export type HostToPreviewMessage = PreviewConfigureMessage | PreviewResetMessage
-
-/** Sent once, when the preview can receive messages. */
-export interface PreviewReadyMessage extends PreviewMessageBase {
-  readonly type: 'ready'
-}
-
-/** Measured frame rate, about once per second and only while running. */
-export interface PreviewFpsMessage extends PreviewMessageBase {
-  readonly type: 'fps'
-  readonly fps: number
-}
-
-/** Acknowledges every `configure` and `reset` with the state actually in effect. */
-export interface PreviewStateMessage extends PreviewMessageBase {
-  readonly type: 'state'
-  readonly status: Extract<PreviewStatus, 'running' | 'paused'>
-}
-
-/** The preview hit an error and stopped rendering. */
-export interface PreviewErrorMessage extends PreviewMessageBase {
-  readonly type: 'error'
-  /** Untrusted: render as plain text only. */
-  readonly message: string
-}
-
-export type PreviewToHostMessage =
-  PreviewReadyMessage | PreviewFpsMessage | PreviewStateMessage | PreviewErrorMessage
-
-// ---------------------------------------------------------------------------
 // Service interfaces (mock and real implementations are interchangeable)
 // ---------------------------------------------------------------------------
 
@@ -834,12 +701,16 @@ export interface PlanetoWorkspaceApi {
 }
 
 export interface PlanetoPreviewApi {
-  /** Opens the bundled demo outside the IDE. Main alone decides what is opened. */
-  openDemoExternal(): Promise<OperationResult>
+  /** Serves the open folder to the preview frame, after asking the user once per folder. */
+  start(workspaceId: string, path: WorkspacePath): Promise<OperationResult>
+  /** Opens one HTML page of the folder with the system browser. */
+  openExternal(workspaceId: string, path: WorkspacePath): Promise<OperationResult>
 }
 
 export interface PlanetoAppApi {
   getInfo(): Promise<OperationResult<AppInfo>>
+  /** The language of the native dialogs follows the one picked in the settings. */
+  setLanguage(language: AppLocale): Promise<OperationResult>
 }
 
 export interface PlanetoApi {

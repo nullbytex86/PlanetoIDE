@@ -17,7 +17,7 @@ describe('buildRendererCsp', () => {
     expect(map.get('default-src')).toEqual(["'self'"])
     expect(map.get('script-src')).toEqual(["'self'"])
     expect(map.get('connect-src')).toEqual(["'self'"])
-    expect(map.get('frame-src')).toEqual(['planeto-preview://starter'])
+    expect(map.get('frame-src')).toEqual(['planeto-preview://project'])
     expect(map.get('object-src')).toEqual(["'none'"])
     expect(csp).not.toContain('unsafe-eval')
     expect(csp).not.toContain('*')
@@ -33,17 +33,19 @@ describe('buildRendererCsp', () => {
 })
 
 describe('buildPreviewCsp', () => {
-  it('forbids network and inline code and stays sandboxed', () => {
+  it('keeps the page sandboxed, away from the IDE and from unencrypted hosts', () => {
     const csp = buildPreviewCsp()
     const map = directives(csp)
-    expect(map.get('default-src')).toEqual(["'none'"])
-    expect(map.get('script-src')).toEqual(['planeto-preview://starter'])
+    expect(map.get('default-src')).toEqual(['planeto-preview://project'])
     // Never the whole scheme.
-    expect(csp).not.toMatch(/planeto-preview:(?!\/\/starter)/)
-    expect(map.get('connect-src')).toEqual(["'none'"])
+    expect(csp).not.toMatch(/planeto-preview:(?!\/\/project)/)
+    const loads = csp.replace(/frame-ancestors[^;]*;/, '')
+    expect(loads).not.toMatch(/ (app:|http:|ws:|\*)/)
+    for (const name of ['frame-src', 'object-src', 'form-action']) {
+      expect(map.get(name)).toEqual(["'none'"])
+    }
     expect(map.get('frame-ancestors')).toEqual(['app://renderer'])
     expect(map.get('sandbox')).toEqual(['allow-scripts'])
-    expect(csp).not.toContain('unsafe-')
   })
 
   it('allows the dev server as embedder', () => {

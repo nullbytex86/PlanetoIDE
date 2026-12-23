@@ -1,5 +1,5 @@
 /** Architectural sub-header: existing app icon, PlanetoIDE title and clean layout controls. */
-import { PanelBottom, PanelLeft, PanelRight } from 'lucide-react'
+import { MonitorPlay, PanelBottom, PanelLeft, PanelRight } from 'lucide-react'
 import logo from '../../assets/brand/logo-small.svg'
 import { LayoutPicker } from './LayoutPicker'
 import { PanelToggle } from './PanelToggle'
@@ -7,6 +7,7 @@ import { tr } from '../../i18n/tr'
 
 const TOGGLES = [
   { panel: 'primarySidebar', name: 'Primary Sidebar', icon: PanelLeft },
+  { panel: 'preview', name: 'Live Preview', icon: MonitorPlay },
   { panel: 'bottomPanel', name: 'Bottom Panel', icon: PanelBottom },
   { panel: 'rightSidebar', name: 'Right Sidebar', icon: PanelRight },
 ] as const
