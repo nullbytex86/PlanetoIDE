@@ -3,11 +3,14 @@ import { join } from 'node:path'
 import {
   EMPTY_TASKS_SNAPSHOT,
   TASK_AGENTS,
+  TASK_MODELS,
   TASK_PROMPT_LIMIT,
   TASKS_EVENT,
   TASKS_INVOKE,
   TASKS_INVOKE_ALLOWLIST,
+  TASKS_MAX_BYTES,
   TASKS_SCHEMA_VERSION,
+  type TaskAgent,
   type TaskAgentRunRequest,
   type TasksEventMap,
   type TasksInvokeMap,
@@ -18,8 +21,6 @@ import { localize } from '../core/localize'
 import type { ToolContext, ToolDomain } from '../core/tool-domain'
 import { AGENT_LABELS, startAgent, type AgentProcess } from './agent'
 
-// Far above what the board produces; stops a faulty renderer from filling the disk.
-const MAX_TASKS_BYTES = 8 * 1024 * 1024
 const isEmpty = (args: readonly unknown[]): args is [] => args.length === 0
 
 function isSnapshot(args: readonly unknown[]): args is [TasksSnapshot] {
@@ -40,6 +41,9 @@ function isRunRequest(args: readonly unknown[]): args is [TaskAgentRunRequest] {
     typeof v['runId'] === 'string' &&
     v['runId'].length > 0 &&
     (TASK_AGENTS as readonly unknown[]).includes(v['agent']) &&
+    // The model ends up on a command line, so only the known names pass.
+    (v['model'] === undefined ||
+      (TASK_MODELS[v['agent'] as TaskAgent] as readonly unknown[]).includes(v['model'])) &&
     typeof v['prompt'] === 'string' &&
     v['prompt'].length > 0 &&
     v['prompt'].length <= TASK_PROMPT_LIMIT
@@ -105,8 +109,9 @@ export function createTasksDomain(
       [TASKS_INVOKE.save]: async (snapshot) => {
         try {
           const json = JSON.stringify(snapshot, null, 2)
-          if (Buffer.byteLength(json) > MAX_TASKS_BYTES) {
-            return failure('TOO_LARGE', 'Tasks exceed the 8 MB limit.')
+          // Also stops a faulty renderer from filling the disk.
+          if (Buffer.byteLength(json) > TASKS_MAX_BYTES) {
+            return failure('TOO_LARGE', 'Tasks exceed the 32 MB limit.')
           }
           await mkdir(userDataDir, { recursive: true })
           const tmp = `${filePath}.tmp`
@@ -117,7 +122,7 @@ export function createTasksDomain(
           return failure('IO_ERROR', 'Tasks could not be saved to disk.')
         }
       },
-      [TASKS_INVOKE.runAgent]: async ({ workspaceId, runId, agent, prompt }) => {
+      [TASKS_INVOKE.runAgent]: async ({ workspaceId, runId, agent, model, prompt }) => {
         const workspace = context.getWorkspace(workspaceId)
         if (!workspace) return failure('NOT_FOUND', 'The project is no longer open.')
         if (active) return failure('NOT_AVAILABLE', 'AI is already working on another task.')
@@ -142,12 +147,14 @@ export function createTasksDomain(
             return success({ started: false })
           }
 
-          const child = await start(agent, workspace.root, prompt, {
-            progress: (text) => {
+          const listeners = {
+            progress: (text: string) => {
               if (!abandoned()) context.emit(TASKS_EVENT.agentProgress, { runId, text })
             },
-            exit: (error) => finish(runId, error === undefined ? undefined : localize(error)),
-          })
+            exit: (error?: string) =>
+              finish(runId, error === undefined ? undefined : localize(error)),
+          }
+          const child = await start(agent, workspace.root, prompt, listeners, model)
           if (!child) {
             if (!abandoned()) active = null
             return failure('NOT_AVAILABLE', 'The AI agent is not installed.')

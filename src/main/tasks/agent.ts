@@ -158,6 +158,7 @@ export async function startAgent(
   cwd: string,
   prompt: string,
   listeners: AgentListeners,
+  model?: string,
 ): Promise<AgentProcess | null> {
   const program = await resolveProgram(agent)
   if (!program) return null
@@ -166,15 +167,16 @@ export async function startAgent(
   // The agent runs in the workspace: a `node.exe` planted there must not answer a CLI shim.
   env['NoDefaultCurrentDirectoryInExePath'] = '1'
 
-  const args = AGENT_ARGS[agent]
+  // `model` was checked against `TASK_MODELS`, which only Claude has entries in.
+  const args = [...AGENT_ARGS[agent], ...(model ? ['--model', model] : [])]
   const options = { cwd, env, windowsHide: true }
-  // A batch shim only runs through cmd.exe. Its path is quoted; the arguments are constants.
+  // A batch shim only runs through cmd.exe. Its path is quoted; the arguments are known values.
   const child = SHIM_EXTENSIONS.includes(extname(program).toLowerCase())
     ? spawn(system32('cmd.exe'), ['/d', '/s', '/c', `""${program}" ${args.join(' ')}"`], {
         ...options,
         windowsVerbatimArguments: true,
       })
-    : spawn(program, [...args], options)
+    : spawn(program, args, options)
 
   let reported: string | undefined
   let done = false

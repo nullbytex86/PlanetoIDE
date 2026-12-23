@@ -14,7 +14,8 @@ import { useT } from '../../i18n'
 import { useTaskAgentStore } from '../../state/taskAgentStore'
 import { useTasksStore } from '../../state/tasksStore'
 import { tr } from '../../i18n/tr'
-import { TaskAgentSelect, TaskRunStatus } from './TaskAgent'
+import { TaskAiPanel } from './TaskAgent'
+import { TaskThumbnails } from './TaskImages'
 
 const PRIORITY_BADGE: Readonly<Record<TaskPriority, string>> = {
   low: 'text-fg-secondary border-line',
@@ -36,7 +37,7 @@ export function TasksSidebar() {
   const moveTask = useTasksStore((state) => state.moveTask)
   const deleteTask = useTasksStore((state) => state.deleteTask)
   const editTask = useTasksStore((state) => state.editTask)
-  const implement = useTaskAgentStore((state) => state.implement)
+  const choose = useTaskAgentStore((state) => state.choose)
 
   const [addingProject, setAddingProject] = useState(false)
   const [projectName, setProjectName] = useState('')
@@ -165,7 +166,6 @@ export function TasksSidebar() {
             ))}
           </select>
         </div>
-        <TaskAgentSelect />
       </div>
 
       <div className="min-h-0 flex-1 overflow-auto p-2">
@@ -198,7 +198,7 @@ export function TasksSidebar() {
                         type="button"
                         aria-label={tr('Implement {0} with AI', task.title)}
                         title={tr('Implement with AI')}
-                        onClick={() => void implement(task.id)}
+                        onClick={() => void choose(task.id)}
                         className="text-accent-purple hover:bg-accent-fill flex size-6 items-center justify-center rounded-sm"
                       >
                         <Sparkles aria-hidden="true" className="size-3.5" />
@@ -222,6 +222,7 @@ export function TasksSidebar() {
                       </button>
                     </div>
                   </div>
+                  <TaskThumbnails images={task.images} />
                   <div className="flex flex-wrap items-center gap-1">
                     {proj && (
                       <span className="bg-elevated text-caption text-accent-cyan rounded-xs px-1.5 py-0.5">
@@ -249,7 +250,7 @@ export function TasksSidebar() {
                       ))}
                     </select>
                   </div>
-                  <TaskRunStatus taskId={task.id} />
+                  <TaskAiPanel taskId={task.id} />
                 </li>
               )
             })}

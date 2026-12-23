@@ -18,6 +18,8 @@ export interface TaskRun {
   readonly state: 'starting' | 'running' | 'finished' | 'failed'
   /** The latest thing the agent said or did; after a failure, why it failed. */
   readonly line: string
+  /** What the agent reported the last time it finished, kept for the next request. */
+  readonly summary?: string
   /** Where the task goes back to when the run does not succeed. */
   readonly previous: TaskStatus
 }
@@ -26,13 +28,23 @@ interface TaskAgentState {
   /** Installed agents. */
   readonly agents: readonly TaskAgent[]
   readonly agent: TaskAgent | null
+  /** The model for that agent; `null` leaves it to the agent. */
+  readonly model: string | null
+  /** The task whose model picker is open. */
+  readonly choosing: string | null
   /** By task id. Kept for this session only. */
   readonly runs: Readonly<Record<string, TaskRun>>
 
   detect(): Promise<void>
-  setAgent(agent: TaskAgent): void
-  /** `chat` when there is no agent to run, so the task was handed to the AI chat instead. */
-  implement(taskId: string): Promise<'agent' | 'chat'>
+  setAgent(agent: TaskAgent, model?: string | null): void
+  /**
+   * Opens the model picker of a task. `chat` when there is no agent to run, so the task was
+   * handed to the AI chat instead.
+   */
+  choose(taskId: string): Promise<'agent' | 'chat'>
+  cancelChoice(): void
+  /** `followUp` is what to do next with a task the agent already worked on. */
+  implement(taskId: string, followUp?: string): Promise<'agent' | 'chat'>
   stop(taskId: string): void
   dismiss(taskId: string): void
 }
@@ -40,7 +52,7 @@ interface TaskAgentState {
 const isActive = (run: TaskRun | undefined): boolean =>
   run?.state === 'starting' || run?.state === 'running'
 
-export function taskPrompt(task: TaskItem): string {
+export function taskPrompt(task: TaskItem, followUp?: string, summary?: string): string {
   const lines = [
     'Implement the following task in the project in the current folder.',
     'Read CLAUDE.md or AGENTS.md first if there is one. Edit the files directly. Do not commit or push.',
@@ -54,7 +66,20 @@ export function taskPrompt(task: TaskItem): string {
       ? ['Subtasks:', ...task.subtasks.map((s) => `- [${s.done ? 'x' : ' '}] ${s.title}`)]
       : []),
   ]
-  return lines.join('\n').slice(0, TASK_PROMPT_LIMIT)
+  const text = lines.join('\n')
+  if (!followUp) return text.slice(0, TASK_PROMPT_LIMIT)
+
+  const next = [
+    '',
+    '',
+    'This task was already worked on, and those changes are in the folder. Build on them.',
+    ...(summary ? [`Your last report: ${summary}`] : []),
+    `Now do this: ${followUp}`,
+  ]
+    .join('\n')
+    .slice(0, TASK_PROMPT_LIMIT)
+  // A long description is cut before the new request is.
+  return `${text.slice(0, TASK_PROMPT_LIMIT - next.length)}${next}`
 }
 
 const findTask = (taskId: string): TaskItem | undefined =>
@@ -120,6 +145,8 @@ export const useTaskAgentStore = create<TaskAgentState>()((set, get) => {
   return {
     agents: [],
     agent: null,
+    model: null,
+    choosing: null,
     runs: {},
 
     detect: async () => {
@@ -130,24 +157,50 @@ export const useTaskAgentStore = create<TaskAgentState>()((set, get) => {
         res.value.some((cli) => cli.installed && cli.command === name),
       )
       const current = get().agent
-      set({ agents, agent: current && agents.includes(current) ? current : (agents[0] ?? null) })
+      const kept = current !== null && agents.includes(current)
+      set({
+        agents,
+        agent: kept ? current : (agents[0] ?? null),
+        model: kept ? get().model : null,
+      })
     },
 
-    setAgent: (agent) => set({ agent }),
+    setAgent: (agent, model = null) => set({ agent, model }),
 
-    implement: async (taskId) => {
+    choose: async (taskId) => {
       if (get().agent === null) await get().detect()
+      if (!planeto.tasks?.runAgent || get().agent === null) {
+        useTasksStore.getState().sendTaskToAi(taskId, 'implement')
+        return 'chat'
+      }
+      if (!isActive(get().runs[taskId])) set({ choosing: taskId })
+      return 'agent'
+    },
+
+    cancelChoice: () => set({ choosing: null }),
+
+    implement: async (taskId, followUp) => {
+      if (get().agent === null) await get().detect()
+      set({ choosing: null })
       const task = findTask(taskId)
       if (!task || isActive(get().runs[taskId])) return 'agent'
       const api = planeto.tasks
-      const { agent } = get()
+      const { agent, model } = get()
       if (!api?.runAgent || agent === null) {
         useTasksStore.getState().sendTaskToAi(taskId, 'implement')
         return 'chat'
       }
 
       const runId = `run-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
-      const run: TaskRun = { runId, state: 'starting', line: '', previous: task.status }
+      const before = get().runs[taskId]
+      const summary = before?.state === 'finished' ? before.line : before?.summary
+      const run: TaskRun = {
+        runId,
+        state: 'starting',
+        line: '',
+        previous: task.status,
+        ...(summary ? { summary } : {}),
+      }
       const fail = (line: string) => put(taskId, { ...run, state: 'failed', line })
 
       const { project, openDocuments } = useWorkspaceStore.getState()
@@ -164,13 +217,18 @@ export const useTaskAgentStore = create<TaskAgentState>()((set, get) => {
           workspaceId: project.id,
           runId,
           agent,
-          prompt: taskPrompt(task),
+          ...(model ? { model } : {}),
+          prompt: taskPrompt(task, followUp, summary),
         })
         const current = get().runs[taskId]
         // The run may have ended, or the task been deleted, while the question was open.
         if (current?.runId !== runId || current.state !== 'starting') return 'agent'
         if (!res.ok) fail(res.error.message)
-        else if (!res.value.started) remove(taskId)
+        else if (!res.value.started) {
+          // Saying no leaves the result of the earlier run on screen.
+          if (before) put(taskId, before)
+          else remove(taskId)
+        }
         else markRunning(taskId, current)
       }
       return 'agent'

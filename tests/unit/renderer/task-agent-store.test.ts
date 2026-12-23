@@ -44,7 +44,7 @@ describe('implementing a task with an agent', () => {
   beforeEach(() => {
     api.runAgent.mockReset().mockResolvedValue({ ok: true, value: { started: true } })
     api.stopAgent.mockReset()
-    useTaskAgentStore.setState({ runs: {} })
+    useTaskAgentStore.setState({ runs: {}, choosing: null, model: null })
     useTasksStore.setState({ loaded: true, tasks: [], projects: [] })
     useWorkspaceStore.setState({
       project: { id: 'w1', source: 'live' } as never,
@@ -95,6 +95,32 @@ describe('implementing a task with an agent', () => {
     await implement(id)
     expect(status(id)).toBe('todo')
     expect(run(id)).toBeUndefined()
+  })
+
+  it('asks for the model before starting', async () => {
+    await useTaskAgentStore.getState().choose(id)
+    expect(useTaskAgentStore.getState().choosing).toBe(id)
+    expect(api.runAgent).not.toHaveBeenCalled()
+
+    useTaskAgentStore.getState().setAgent('claude', 'opus')
+    await implement(id)
+    expect(api.runAgent).toHaveBeenCalledWith(expect.objectContaining({ model: 'opus' }))
+    expect(useTaskAgentStore.getState().choosing).toBeNull()
+  })
+
+  it('sends what to do next together with the task', async () => {
+    await implement(id)
+    api.done?.({ runId: runIdOf(id), ok: true })
+
+    await useTaskAgentStore.getState().implement(id, 'Also add a toggle')
+    expect(api.runAgent).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        prompt: expect.stringContaining('Now do this: Also add a toggle') as string,
+      }),
+    )
+
+    api.done?.({ runId: runIdOf(id), ok: false, error: 'No access' })
+    expect(status(id)).toBe('review')
   })
 
   it('does not start over unsaved files', async () => {

@@ -23,6 +23,18 @@ export interface TaskSubtask {
   readonly done: boolean
 }
 
+export interface TaskImage {
+  readonly id: string
+  readonly name: string
+  /** The picture itself, as a `data:image/...` URL. */
+  readonly dataUrl: string
+}
+
+export const TASK_IMAGE_LIMIT = 6
+
+/** Largest tasks file that is saved, photos included. */
+export const TASKS_MAX_BYTES = 32 * 1024 * 1024
+
 export interface TaskProject {
   readonly id: string
   readonly name: string
@@ -42,6 +54,7 @@ export interface TaskItem {
   readonly dueDate?: string
   readonly createdAt: number
   readonly subtasks: readonly TaskSubtask[]
+  readonly images?: readonly TaskImage[]
   readonly relatedComponent?: string
 }
 
@@ -63,12 +76,20 @@ export const EMPTY_TASKS_SNAPSHOT: TasksSnapshot = {
 export const TASK_AGENTS = ['claude', 'codex'] as const
 export type TaskAgent = (typeof TASK_AGENTS)[number]
 
+/** Models that can be picked for an agent. Without one the agent uses its own default. */
+export const TASK_MODELS: Readonly<Record<TaskAgent, readonly string[]>> = {
+  claude: ['opus', 'sonnet', 'haiku'],
+  codex: [],
+}
+
 export const TASK_PROMPT_LIMIT = 20_000
 
 export interface TaskAgentRunRequest {
   readonly workspaceId: string
   readonly runId: string
   readonly agent: TaskAgent
+  /** One of `TASK_MODELS` for this agent. */
+  readonly model?: string
   readonly prompt: string
 }
 

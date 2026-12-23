@@ -2,6 +2,7 @@ import {
   EMPTY_TASKS_SNAPSHOT,
   TASKS_SCHEMA_VERSION,
   type TaskCategory,
+  type TaskImage,
   type TaskItem,
   type TaskPriority,
   type TaskProject,
@@ -37,6 +38,7 @@ export interface NewTaskInput {
   readonly category?: TaskCategory
   readonly dueDate?: string
   readonly relatedComponent?: string
+  readonly images?: readonly TaskImage[]
 }
 
 interface TasksState {
@@ -134,6 +136,7 @@ export const useTasksStore = create<TasksState>()((set, get) => {
         ...(input.relatedComponent ? { relatedComponent: input.relatedComponent } : {}),
         createdAt: Date.now(),
         subtasks: [],
+        ...(input.images?.length ? { images: input.images } : {}),
       }
       set(({ tasks }) => ({ tasks: [task, ...tasks] }))
       save()

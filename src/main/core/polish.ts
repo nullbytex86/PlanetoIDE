@@ -197,7 +197,7 @@ export const POLISH: Readonly<Record<string, string>> = {
   'The opened folder changed before the map scan ran.':
     'Otwarty folder zmienił się przed skanowaniem mapy.',
   'The project could not be analyzed.': 'Nie udało się przeanalizować projektu.',
-  'Tasks exceed the 8 MB limit.': 'Zadania przekraczają limit 8 MB.',
+  'Tasks exceed the 32 MB limit.': 'Zadania przekraczają limit 32 MB.',
   'Tasks could not be saved to disk.': 'Nie udało się zapisać zadań na dysku.',
   'Skills exceed the 16 MB limit.': 'Umiejętności przekraczają limit 16 MB.',
   'Skills could not be saved.': 'Nie udało się zapisać umiejętności.',

@@ -35,6 +35,8 @@ export function Modal({ label, onClose, className, children }: ModalProps) {
       aria-label={label}
       onCancel={(event) => {
         event.preventDefault()
+        // A dialog opened from another one closes alone.
+        event.stopPropagation()
         onClose()
       }}
       onClick={(event) => {

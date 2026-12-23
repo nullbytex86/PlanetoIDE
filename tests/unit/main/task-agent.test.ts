@@ -40,7 +40,13 @@ describe('running an agent on a task', () => {
     const { run, start, listeners, emitted } = setup()
 
     expect(await run()).toEqual({ ok: true, value: { started: true } })
-    expect(start).toHaveBeenCalledWith('claude', 'C:\\project', 'do it', expect.anything())
+    expect(start).toHaveBeenCalledWith(
+      'claude',
+      'C:\\project',
+      'do it',
+      expect.anything(),
+      undefined,
+    )
 
     listeners().progress('Edit a.ts')
     listeners().exit()
@@ -87,6 +93,9 @@ describe('running an agent on a task', () => {
     expect(isValid([request])).toBe(true)
     expect(isValid([{ ...request, agent: 'rm' }])).toBe(false)
     expect(isValid([{ ...request, prompt: '' }])).toBe(false)
+    expect(isValid([{ ...request, model: 'opus' }])).toBe(true)
+    expect(isValid([{ ...request, model: 'opus & calc' }])).toBe(false)
+    expect(isValid([{ ...request, agent: 'codex', model: 'opus' }])).toBe(false)
   })
 })
 
