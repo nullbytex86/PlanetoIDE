@@ -7,6 +7,7 @@ import { useEffect, useRef } from 'react'
 import { cx } from '../../components/ui/cx'
 import { IconButton } from '../../components/ui/IconButton'
 import { useT } from '../../i18n'
+import { tr } from '../../i18n/tr'
 import { planeto } from '../../services/planeto'
 import { ProviderIcon } from './ProviderIcon'
 
@@ -34,7 +35,7 @@ function ensureGlobalListeners(): void {
   planeto.ai.onCliExit(({ sessionId, exitCode }) => {
     const entry = TERMINALS.get(sessionId)
     if (entry) {
-      entry.terminal.writeln(`\r\n\x1b[90m[Sesja zakończona · kod ${exitCode}]\x1b[0m`)
+      entry.terminal.writeln(`\r\n\x1b[90m[${tr('Session ended · code {0}', exitCode)}]\x1b[0m`)
     }
     for (const cb of EXIT_CALLBACKS) cb(sessionId, exitCode)
   })

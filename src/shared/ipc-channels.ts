@@ -19,6 +19,7 @@ import type { SkillsInvokeMap } from './skills'
 import type { TasksInvokeMap } from './tasks'
 import type { TerminalEventMap, TerminalInvokeMap } from './terminal'
 import type { UpdatesEventMap, UpdatesInvokeMap } from './updates'
+import type { AppEventMap, AppInvokeMap } from './app'
 import type {
   AppInfo,
   ClipboardCommand,
@@ -175,6 +176,7 @@ export interface ToolInvokeMap
     SkillsInvokeMap,
     MusicInvokeMap,
     UpdatesInvokeMap,
+    AppInvokeMap,
     DiscordInvokeMap {}
 
 export interface ToolEventMap
@@ -185,6 +187,7 @@ export interface ToolEventMap
     LanguageEventMap,
     AiEventMap,
     UpdatesEventMap,
+    AppEventMap,
     DiscordEventMap {}
 
 /**

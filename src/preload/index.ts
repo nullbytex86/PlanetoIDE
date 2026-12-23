@@ -17,6 +17,7 @@ import { skillsApi } from './skills'
 import { tasksApi } from './tasks'
 import { terminalApi } from './terminal'
 import { updatesApi } from './updates'
+import { systemApi } from './app'
 
 const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean'
 
@@ -94,6 +95,7 @@ const api: PlanetoApi = {
   ...(skillsApi && { skills: skillsApi }),
   ...(musicApi && { music: musicApi }),
   ...(updatesApi && { updates: updatesApi }),
+  system: systemApi,
   discord: discordApi,
 }
 

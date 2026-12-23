@@ -1,6 +1,7 @@
 import { Atom, Box, Braces, Code2, Component, Hash, Heading, X } from 'lucide-react'
 import { useMemo } from 'react'
 import { cx } from '../../components/ui/cx'
+import { tr } from '../../i18n/tr'
 import { useWorkspaceStore } from '../../state/workspaceStore'
 
 interface OutlineSymbol {
@@ -124,16 +125,16 @@ export function OutlineCard({ onClose, onRevealLine }: OutlineCardProps) {
 
   return (
     <section
-      aria-label="Struktura projektu / Outline"
+      aria-label={tr('Project outline')}
       className="mx-2.5 mb-2.5 shrink-0 overflow-hidden rounded-[10px] border border-[rgba(255,255,255,0.08)] bg-[#14151C]"
     >
       <header className="flex items-center justify-between gap-2 border-b border-[rgba(255,255,255,0.06)] px-3 py-2">
         <h3 className="truncate text-[12px] font-semibold tracking-tight text-[#E4E6EB]">
-          Struktura projektu / Outline
+          {tr('Project outline')}
         </h3>
         <button
           type="button"
-          aria-label="Zamknij Outline"
+          aria-label={tr('Close Outline')}
           onClick={onClose}
           className="flex size-5 items-center justify-center rounded-[5px] text-[#999BA8] transition-colors hover:bg-[rgba(255,255,255,0.08)] hover:text-[#F4F4F6]"
         >
@@ -165,7 +166,7 @@ export function OutlineCard({ onClose, onRevealLine }: OutlineCardProps) {
               ))}
             </ul>
           ) : (
-            <p className="pl-3 text-[11px] text-[#727885]">Brak symboli w pliku</p>
+            <p className="pl-3 text-[11px] text-[#727885]">{tr('No symbols in this file')}</p>
           )}
         </div>
 

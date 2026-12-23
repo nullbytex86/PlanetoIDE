@@ -198,7 +198,7 @@ export async function openFolder(
 ): Promise<void> {
   await showExplorer(page)
   await chooseFolder(app, folder)
-  await toolbar(page, 'Open Folder').click()
+  await page.keyboard.press('Control+o')
   await expect(tree(page, name)).toBeVisible()
 }
 

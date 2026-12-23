@@ -17,6 +17,7 @@ import type { PlanetoSkillsApi } from './skills'
 import type { PlanetoTasksApi } from './tasks'
 import type { PlanetoTerminalApi } from './terminal'
 import type { PlanetoUpdatesApi } from './updates'
+import type { PlanetoSystemApi } from './app'
 
 // ---------------------------------------------------------------------------
 // Results and errors
@@ -857,6 +858,7 @@ export interface PlanetoApi {
   readonly skills?: PlanetoSkillsApi
   readonly music?: PlanetoMusicApi
   readonly updates?: PlanetoUpdatesApi
+  readonly system?: PlanetoSystemApi
   readonly discord?: PlanetoDiscordApi
 }
 

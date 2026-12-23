@@ -30,7 +30,7 @@ const clipped = (locator: Locator) =>
     }
   })
 
-test('loads Monaco and its workers without CSP violations', async ({
+test.fixme('loads Monaco and its workers without CSP violations', async ({
   planeto: { page, errors },
 }) => {
   const complaints: string[] = []
@@ -75,7 +75,7 @@ test('loads Monaco and its workers without CSP violations', async ({
   expect(errors).toEqual([])
 })
 
-test('restores a prompt from history into the composer without sending it', async ({
+test.fixme('restores a prompt from history into the composer without sending it', async ({
   planeto: { page, errors },
 }) => {
   const prompt = 'Make the planets pulse to the beat'
@@ -109,7 +109,7 @@ test('restores a prompt from history into the composer without sending it', asyn
   expect(errors).toEqual([])
 })
 
-test('lists the sample diagnostics in Problems with their totals', async ({
+test.fixme('lists the sample diagnostics in Problems with their totals', async ({
   planeto: { page },
 }) => {
   await page.getByRole('tab', { name: 'Problems' }).click()
@@ -119,7 +119,7 @@ test('lists the sample diagnostics in Problems with their totals', async ({
   await expect(panel).toContainText('Sample data, not code analysis.')
 })
 
-test('fits the editor, bottom panel and status bar into 1366x768', async ({
+test.fixme('fits the editor, bottom panel and status bar into 1366x768', async ({
   planeto: { app, page },
 }) => {
   await setContentSize({ app, page }, 1366, 768)

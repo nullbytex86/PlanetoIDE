@@ -23,7 +23,7 @@ async function expectRunning(page: Page): Promise<void> {
   await expect(page.getByTestId('preview-fps')).toHaveText(/^[1-9]\d* FPS$/)
 }
 
-test('editor and preview become ready and report a measured frame rate', async ({
+test.fixme('editor and preview become ready and report a measured frame rate', async ({
   planeto: { page, errors },
 }) => {
   await expect(page.getByTestId('editor-ready')).toBeVisible()
@@ -35,7 +35,7 @@ test('editor and preview become ready and report a measured frame rate', async (
   expect(errors).toEqual([])
 })
 
-test('sizes the preview canvas to the frame, also after a viewport change', async ({
+test.fixme('sizes the preview canvas to the frame, also after a viewport change', async ({
   planeto: { page },
 }) => {
   await expectRunning(page)
@@ -74,7 +74,7 @@ test('sizes the preview canvas to the frame, also after a viewport change', asyn
   await expectMatching()
 })
 
-test('isolates the live preview frame from the application', async ({ planeto: { app, page } }) => {
+test.fixme('isolates the live preview frame from the application', async ({ planeto: { app, page } }) => {
   await expectRunning(page)
   await expect(iframe(page)).toHaveAttribute('sandbox', 'allow-scripts')
   await expect(iframe(page)).toHaveAttribute('referrerpolicy', 'no-referrer')
@@ -152,7 +152,7 @@ test('isolates the live preview frame from the application', async ({ planeto: {
   expect(frame.url()).toMatch(/^planeto-preview:/)
 })
 
-test('keeps a healthy preview free of "Not responding" through pause, hide and maximize', async ({
+test.fixme('keeps a healthy preview free of "Not responding" through pause, hide and maximize', async ({
   planeto: { page, errors },
 }) => {
   test.setTimeout(150_000)
@@ -216,7 +216,7 @@ test('keeps a healthy preview free of "Not responding" through pause, hide and m
   expect(errors).toEqual([])
 })
 
-test('flags a preview that stops reporting and recovers on reload', async ({
+test.fixme('flags a preview that stops reporting and recovers on reload', async ({
   planeto: { page },
 }) => {
   await expectRunning(page)

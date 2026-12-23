@@ -1,11 +1,12 @@
 /** Help > Keyboard Shortcuts, About, and Settings & Preferences. */
 import { X } from 'lucide-react'
 import type { ReactNode } from 'react'
-import logo from '../assets/brand/logo-small.svg'
 import { IconButton } from '../components/ui/IconButton'
 import { Modal } from '../components/ui/Modal'
 import { AiProvidersSettings } from '../features/ai'
 import { SettingsPanel } from '../features/settings'
+import { AboutDetails } from '../features/settings/AboutDetails'
+import { WhatsNewDialog } from '../features/updates/WhatsNewDialog'
 import { useT } from '../i18n'
 import { COMMANDS, isHidden } from './commands/registry'
 import { useShellStore } from './commands/shellStore'
@@ -71,27 +72,10 @@ function Shortcuts() {
 
 function About() {
   useT()
-  const info = useShellStore((state) => state.appInfo)
 
   return (
     <Frame title={tr('About PlanetoIDE')}>
-      <div className="flex items-center gap-3">
-        <img src={logo} alt="" className="size-10" />
-        <div className="text-body">
-          <p className="font-semibold">PlanetoIDE</p>
-          <p className="text-fg-secondary">{tr('Vibe Coding & Flow State Studio')}</p>
-        </div>
-      </div>
-      <p className="text-label text-fg-secondary select-text">
-        {info
-          ? tr(
-              'Version {0} · Electron {1} · {2}',
-              info.version,
-              info.versions.electron,
-              info.platform,
-            )
-          : tr('Browser preview')}
-      </p>
+      <AboutDetails />
     </Frame>
   )
 }
@@ -100,17 +84,6 @@ function SettingsDialog() {
   const t = useT()
   const close = useShellStore((state) => state.closeDialog)
   const category = useShellStore((state) => state.settingsCategory)
-  const info = useShellStore((state) => state.appInfo)
-  const aboutText = info
-    ? tr(
-        'Version {0} · Electron {1} · Chrome {2} · Node {3} · {4}',
-        info.version,
-        info.versions.electron,
-        info.versions.chrome,
-        info.versions.node,
-        info.platform,
-      )
-    : tr('Browser preview')
 
   return (
     <Modal
@@ -127,7 +100,6 @@ function SettingsDialog() {
           <SettingsPanel
             initialCategory={category}
             aiProvidersSlot={<AiProvidersSettings />}
-            aboutText={aboutText}
             shortcutsList={allShortcutRows()}
           />
         </div>
@@ -136,9 +108,18 @@ function SettingsDialog() {
   )
 }
 
-export function ShellDialogs() {
+function CurrentDialog() {
   const dialog = useShellStore((state) => state.dialog)
   if (dialog === null) return null
   if (dialog === 'settings') return <SettingsDialog />
   return dialog === 'shortcuts' ? <Shortcuts /> : <About />
+}
+
+export function ShellDialogs() {
+  return (
+    <>
+      <CurrentDialog />
+      <WhatsNewDialog />
+    </>
+  )
 }

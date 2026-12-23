@@ -1,5 +1,7 @@
 name: Release
 
+# A tag `v<version of package.json>` publishes that version. A version with a suffix, such as
+# 0.3.0-beta.1, becomes a prerelease for the Beta channel.
 on:
   push:
     tags: ['v*']
@@ -7,30 +9,87 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   windows:
     runs-on: windows-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The fallback changelog needs the previous tag.
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
+
       - name: Check that the tag matches package.json
         shell: pwsh
         run: |
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           if ($env:GITHUB_REF_NAME -ne "v$version") { throw "Tag $env:GITHUB_REF_NAME does not match version $version" }
+          "VERSION=$version" >> $env:GITHUB_ENV
+
       - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
       - run: npm test
-      - run: npm run package:win
-      - name: Upload to the GitHub release
+      - run: npm run test:e2e
+
+      # Signing is used only when both secrets exist; without them the files are unsigned.
+      - name: Build the installer
+        shell: pwsh
+        env:
+          SIGNING_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          SIGNING_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          if ($env:SIGNING_CERTIFICATE) {
+            $env:CSC_LINK = $env:SIGNING_CERTIFICATE
+            $env:CSC_KEY_PASSWORD = $env:SIGNING_PASSWORD
+          } else {
+            Write-Output '::warning::No signing certificate configured. The installer is not signed.'
+          }
+          npm run package:win
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($env:SIGNING_CERTIFICATE) {
+            $signature = Get-AuthenticodeSignature "dist/PlanetoIDE-Setup-$env:VERSION.exe"
+            if ($signature.Status -ne 'Valid') { throw "Signature is $($signature.Status)" }
+          }
+
+      - name: Collect the release files and checksums
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory release | Out-Null
+          $channel = if ($env:VERSION -match '-([a-z]+)') { $Matches[1] } else { 'latest' }
+          foreach ($name in "PlanetoIDE-Setup-$env:VERSION.exe", "PlanetoIDE-Setup-$env:VERSION.exe.blockmap", "$channel.yml") {
+            Copy-Item "dist/$name" release/ -ErrorAction Stop
+          }
+          Get-ChildItem release -File | Sort-Object Name | ForEach-Object {
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
+          } | Set-Content release/SHA256SUMS.txt -Encoding ascii
+
+      - name: Prepare the release notes
+        shell: bash
+        run: node scripts/release-notes.mjs > release-notes.md
+
+      # A draft is invisible to the updater: it is published only with every file in place.
+      - name: Publish the GitHub release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # The release may already exist (created by hand), so creating it is allowed to fail.
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
-            || gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
-            || gh release view "$GITHUB_REF_NAME" >/dev/null
-          gh release upload "$GITHUB_REF_NAME" dist/PlanetoIDE-*-portable.exe --clobber
+          if [ "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>/dev/null)" = "false" ]; then
+            echo "Release $GITHUB_REF_NAME is already published; its files are not replaced." >&2
+            exit 1
+          fi
+          prerelease=()
+          if [[ "$VERSION" == *-* ]]; then prerelease=(--prerelease --latest=false); fi
+          gh release delete "$GITHUB_REF_NAME" --yes 2>/dev/null || true
+          gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "PlanetoIDE $VERSION" \
+            --notes-file release-notes.md "${prerelease[@]}"
+          gh release upload "$GITHUB_REF_NAME" release/*
+          gh release edit "$GITHUB_REF_NAME" --draft=false

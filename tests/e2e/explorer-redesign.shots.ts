@@ -41,11 +41,11 @@ test('captures redesigned left Explorer inspector with TopBar.tsx highlighted an
 
   const leftSidebar = page.locator('#primary-sidebar')
   await expect(leftSidebar).toContainText('Eksplorator')
-  await expect(leftSidebar).toContainText('Drzewo')
-  await expect(leftSidebar).toContainText('Zależności')
-  await expect(leftSidebar).toContainText('Ostatnie')
+  await expect(leftSidebar).toContainText('Tree')
+  await expect(leftSidebar).toContainText('Dependencies')
+  await expect(leftSidebar).toContainText('Recent')
   await expect(leftSidebar).toContainText('Git')
-  await expect(leftSidebar).toContainText('Struktura projektu / Outline')
+  await expect(leftSidebar).toContainText('Project outline')
 
   // Click TopBar.tsx so it highlights with purple glow & populates Outline with TopBarProps / renderTopBar
   await leftSidebar.locator('[data-path="src/components/TopBar.tsx"]').click()

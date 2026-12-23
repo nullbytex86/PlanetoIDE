@@ -24,6 +24,7 @@ import { cx } from '../../components/ui/cx'
 import { IconButton } from '../../components/ui/IconButton'
 import { Tooltip } from '../../components/ui/Tooltip'
 import { useT, type TranslationKey } from '../../i18n'
+import { tr } from '../../i18n/tr'
 import { planeto } from '../../services/planeto'
 import { useAiProvidersStore } from '../../state/aiProvidersStore'
 import { useAiStore } from '../../state/aiStore'
@@ -81,7 +82,7 @@ export const AI_MODEL_CATALOG: readonly AiModelEntry[] = [
     id: 'qwen2.5-coder:32b',
     providerId: 'ollama',
     name: 'Ollama',
-    subtitle: 'Modele lokalne',
+    subtitle: 'Local models',
     defaultModel: 'qwen2.5-coder:32b',
     filters: ['all', 'coding', 'local'],
   },
@@ -97,7 +98,7 @@ export const AI_MODEL_CATALOG: readonly AiModelEntry[] = [
     id: 'openrouter/auto',
     providerId: 'openrouter',
     name: 'OpenRouter',
-    subtitle: 'Wiele modeli',
+    subtitle: 'Many models',
     defaultModel: 'anthropic/claude-sonnet-4.5',
     filters: ['all', 'cloud'],
   },
@@ -276,7 +277,7 @@ export function AiModelsPanel({ onOpenSettings, onClose }: AiModelsPanelProps) {
       if (!q) return true
       return (
         entry.name.toLowerCase().includes(q) ||
-        entry.subtitle.toLowerCase().includes(q) ||
+        tr(entry.subtitle).toLowerCase().includes(q) ||
         entry.defaultModel.toLowerCase().includes(q)
       )
     })
@@ -792,7 +793,7 @@ export function AiModelsPanel({ onOpenSettings, onClose }: AiModelsPanelProps) {
                           {entry.name}
                         </p>
                         <p className="truncate text-[12px] leading-4 text-[#999BA8]">
-                          {liveSession ? liveSession.label : entry.subtitle}
+                          {liveSession ? liveSession.label : tr(entry.subtitle)}
                         </p>
                       </div>
                     </button>
@@ -948,7 +949,9 @@ export function AiModelsPanel({ onOpenSettings, onClose }: AiModelsPanelProps) {
                         {entry.name}
                       </p>
                       <p className="truncate text-[12px] leading-4 text-[#999BA8]">
-                        {cliInstalled ? `${entry.subtitle} · ${cli.command}` : entry.subtitle}
+                        {cliInstalled
+                          ? `${tr(entry.subtitle)} · ${cli.command}`
+                          : tr(entry.subtitle)}
                       </p>
                     </div>
 

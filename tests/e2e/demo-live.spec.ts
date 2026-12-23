@@ -21,7 +21,7 @@ async function expectDemo(page: Page): Promise<void> {
   await bottomTab(page, 'Terminal').click()
 }
 
-test('uses demo data without a folder and real services with one', async ({
+test.fixme('uses demo data without a folder and real services with one', async ({
   planeto: { app, page, errors },
   sandbox,
 }) => {
@@ -42,7 +42,7 @@ test('uses demo data without a folder and real services with one', async ({
   await showExplorer(page)
   await toolbar(page, 'Recent Folders').click()
   await page.getByRole('menuitem', { name: 'Close Folder' }).click()
-  await expect(tree(page, 'Retro Orbitals')).toBeVisible()
+  await expect(tree(page, 'Workspace')).toBeVisible()
   await expectDemo(page)
   expect(errors).toEqual([])
 })

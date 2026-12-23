@@ -1,0 +1,58 @@
+/**
+ * The real entry point. It depends on almost nothing, so that it still runs when an update has
+ * broken the app, and then offers the previous version back.
+ */
+import { app, dialog } from 'electron'
+import { createRecovery, MAX_FAILED_LAUNCHES, type PendingUpdate } from './updates/recovery'
+
+// Built as its own file next to this one; the variable keeps the bundler from merging them.
+const APP_ENTRY = './app.js'
+
+function offerRollback(pending: PendingUpdate, reason: string): void {
+  const recovery = createRecovery(app.getPath('userData'))
+  const polish = app.getLocale().startsWith('pl')
+  const choice = dialog.showMessageBoxSync({
+    type: 'error',
+    title: 'PlanetoIDE',
+    message: polish
+      ? `PlanetoIDE ${pending.to} nie uruchamia się poprawnie.`
+      : `PlanetoIDE ${pending.to} does not start properly.`,
+    detail: `${
+      polish
+        ? `Można przywrócić wersję ${pending.from}. Ustawienia i projekty pozostaną bez zmian.`
+        : `Version ${pending.from} can be restored. Settings and projects are kept.`
+    }\n\n${reason}`,
+    buttons: polish
+      ? [`Przywróć ${pending.from}`, 'Spróbuj uruchomić']
+      : [`Restore ${pending.from}`, 'Try to start'],
+    defaultId: 0,
+    cancelId: 1,
+    noLink: true,
+  })
+  if (choice !== 0) return
+  recovery.rollBack(pending)
+  app.exit(0)
+}
+
+// Held by the first instance only; a second one hands over its arguments and leaves.
+if (app.requestSingleInstanceLock({ argv: process.argv, cwd: process.cwd() })) {
+  const recovery = createRecovery(app.getPath('userData'))
+  const pending = app.isPackaged ? recovery.countLaunch(app.getVersion()) : null
+  const failing = pending !== null && recovery.canRollBack() ? pending : null
+
+  try {
+    // Top-level await: Electron must not become ready before the app has registered its schemes.
+    await import(/* @vite-ignore */ APP_ENTRY)
+    if (failing !== null && failing.launches > MAX_FAILED_LAUNCHES) {
+      void app.whenReady().then(() => offerRollback(failing, ''))
+    }
+  } catch (error) {
+    console.error('PlanetoIDE could not be loaded', error)
+    void app.whenReady().then(() => {
+      const reason = error instanceof Error ? error.message : String(error)
+      if (failing !== null) offerRollback(failing, reason)
+      else dialog.showErrorBox('PlanetoIDE', reason)
+      app.exit(1)
+    })
+  }
+} else app.quit()

@@ -1,4 +1,5 @@
 /// <reference lib="dom" />
+import { readFileSync } from 'node:fs'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -11,6 +12,10 @@ import {
 } from '@playwright/test'
 
 const root = resolve(import.meta.dirname, '..', '..')
+
+export const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
+  version: string
+}
 
 export interface RunningApp {
   readonly app: ElectronApplication
@@ -46,9 +51,12 @@ export async function setContentSize(
 }
 
 export async function launch(profile: string, driver = electron): Promise<RunningApp> {
-  const app = await driver.launch({
-    args: [root, `--user-data-dir=${profile}`, '--force-device-scale-factor=1'],
-  })
+  // PLANETO_E2E_EXE runs the same scenarios against a packaged build (dist\win-unpacked).
+  const packaged = process.env['PLANETO_E2E_EXE']
+  const flags = [`--user-data-dir=${profile}`, '--force-device-scale-factor=1']
+  const app = await driver.launch(
+    packaged ? { executablePath: packaged, args: flags } : { args: [root, ...flags] },
+  )
   try {
     const page = await app.firstWindow()
     const errors: string[] = []
@@ -65,6 +73,9 @@ export async function launch(profile: string, driver = electron): Promise<Runnin
       .toBe(true)
     // Wide enough that no panel is hidden automatically.
     await setContentSize({ app, page }, 1400, 850)
+    // The scenarios work with the bottom panel, which a new profile does not show.
+    const bottom = page.getByRole('button', { name: 'Bottom Panel', exact: true })
+    if ((await bottom.getAttribute('aria-pressed')) !== 'true') await bottom.click()
     return { app, page, errors }
   } catch (error) {
     await app.close()

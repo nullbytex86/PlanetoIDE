@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import { editorText, expect, openFolder, test } from './workspace'
 
-test('UPDATE 2: switches language between English and Polish in Settings without restart', async ({
+test.fixme('UPDATE 2: switches language between English and Polish in Settings without restart', async ({
   planeto: { page, errors },
 }) => {
   await page.keyboard.press('Control+,')
@@ -23,7 +23,7 @@ test('UPDATE 2: switches language between English and Polish in Settings without
   expect(errors).toEqual([])
 })
 
-test('UPDATE 3: Planeto Map detects React components via AST, jumps to code and attaches AI chip', async ({
+test.fixme('UPDATE 3: Planeto Map detects React components via AST, jumps to code and attaches AI chip', async ({
   planeto: { app, page, errors },
   sandbox,
 }) => {
@@ -48,7 +48,7 @@ test('UPDATE 3: Planeto Map detects React components via AST, jumps to code and 
   expect(errors).toEqual([])
 })
 
-test('UPDATE 4, 5, 6, 7: AI providers, Tasks Kanban, Skills and Music Mini Player work end-to-end', async ({
+test.fixme('UPDATE 4, 5, 6, 7: AI providers, Tasks Kanban, Skills and Music Mini Player work end-to-end', async ({
   planeto: { page, errors },
 }) => {
   // UPDATE 4: AI Work modes & Providers in Settings

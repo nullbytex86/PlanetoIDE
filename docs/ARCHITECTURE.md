@@ -28,7 +28,10 @@ tests/{unit,e2e}/  scripts/
 - **Narzędzia:** store narzędzia → `planeto.<narzędzie>` → IPC → domena w `src/main/<narzędzie>` → proces potomny lub worker; wyniki strumieniowe wracają zdarzeniami. Domeny dostają otwarty folder od `src/main/workspace` i zwalniają zasoby przy jego zmianie.
 - **Polecenia:** menu, paleta i skróty korzystają z jednego rejestru w `workbench/commands/`.
 - **Discord:** store'y → `features/discord/presence.ts` (usuwa ukryte dane) → `planeto.discord.update` → walidacja w `src/main/discord` → lokalny pipe Discorda.
-- **Aktualizacje:** `src/main/updates` sprawdza GitHub Releases i przygotowuje lokalną kompilację, która jest podmieniana przy zamknięciu.
+- **Aktualizacje:** store → `planeto.updates` → `src/main/updates/service.ts` (stany, preferencje, historia) → port `electron-updater.ts` → GitHub Releases. Repozytorium pochodzi z `app-update.yml` wbudowanego przy pakowaniu. Aktualizuje się tylko zainstalowana aplikacja; przebudowa ze źródeł (`local-build.ts`) istnieje wyłącznie w trybie deweloperskim.
+
+## Start i odzyskiwanie
+`src/main/bootstrap.ts` to mały punkt wejścia: pilnuje jednej instancji i liczy nieudane uruchomienia po aktualizacji, zanim załaduje resztę aplikacji. Gdy nowa wersja nie dochodzi do startu, proponuje uruchomienie zachowanego instalatora poprzedniej. Niezapisane zmiany są okresowo kopiowane do `userData` (`src/main/workspace/backups.ts`) i przywracane po awarii. Instalator i jego dodatki opisuje `build/installer.nsh`.
 
 ## Kontrakty IPC
 Kanały są stałymi w `src/shared/`; każdy handler sprawdza `senderFrame` (główna ramka, dozwolony origin) i argumenty. Brak generycznego `invoke(channel)`. Przewidywalne niepowodzenia to `OperationResult` z `ok: false`, nie wyjątki.
