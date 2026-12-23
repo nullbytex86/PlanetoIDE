@@ -5,6 +5,13 @@ Nagłówki kategorii zostają po angielsku: aplikacja tłumaczy je sama.
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-23
+
+### Added
+
+- Zdjęcia w zadaniach: wybierz pliki albo wklej je lub upuść w formularzu nowego zadania i edycji.
+- Implementacja zadania z AI: model wybierasz od razu przy zadaniu, możesz zatwierdzić zmiany albo napisać, co AI ma zrobić dalej.
+
 ## [0.2.1] - 2026-12-23
 
 PlanetoIDE jest teraz instalowaną aplikacją Windows, która sama się aktualizuje. To wydanie zastępuje przenośny plik z 0.1.0 instalatorem i dodaje aktualizacje w aplikacji, odzyskiwanie po awarii oraz wzmocnienia bezpieczeństwa.

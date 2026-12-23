@@ -7,6 +7,13 @@ its GitHub release and is what the app shows in "What's New".
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-23
+
+### Added
+
+- Tasks can have photos: pick files, or paste or drop them into the new task and edit forms.
+- Implementing a task with AI: pick the model right on the task, approve the changes, or write what the AI should do next.
+
 ## [0.2.1] - 2026-12-23
 
 PlanetoIDE is now an installed Windows application that updates itself. This release replaces the portable executable of 0.1.0 with an installer and adds in-app updates, crash recovery and a round of security hardening.
