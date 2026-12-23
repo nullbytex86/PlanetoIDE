@@ -198,10 +198,10 @@ export const useTasksStore = create<TasksState>()((set, get) => {
       )
       const verb =
         action === 'plan'
-          ? 'Create an implementation plan for'
+          ? tr('Create an implementation plan for')
           : action === 'implement'
-            ? 'Implement'
-            : 'Help me with'
+            ? tr('Implement')
+            : tr('Help me with')
       ai.reusePrompt(`${verb}: ${task.title}${task.description ? `\n\n${task.description}` : ''}`)
     },
   }

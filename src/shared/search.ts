@@ -1,5 +1,5 @@
 /**
- * Project search contract v1.3 (UPDATE 1). FROZEN: change only through a CONTRACT CHANGE REQUEST.
+ * Project search contract v1.3 (UPDATE 1).
  *
  * Main searches the files on disk in a worker. Unsaved edits are not searched. Replacing has no
  * channel of its own: it goes through `workspace.writeFile` with the `version` reported here.

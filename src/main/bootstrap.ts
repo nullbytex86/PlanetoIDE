@@ -8,7 +8,7 @@ import { createRecovery, MAX_FAILED_LAUNCHES, type PendingUpdate } from './updat
 // Built as its own file next to this one; the variable keeps the bundler from merging them.
 const APP_ENTRY = './app.js'
 
-function offerRollback(pending: PendingUpdate, reason: string): void {
+async function offerRollback(pending: PendingUpdate, reason: string): Promise<void> {
   const recovery = createRecovery(app.getPath('userData'))
   const polish = app.getLocale().startsWith('pl')
   const choice = dialog.showMessageBoxSync({
@@ -30,8 +30,20 @@ function offerRollback(pending: PendingUpdate, reason: string): void {
     noLink: true,
   })
   if (choice !== 0) return
-  recovery.rollBack(pending)
-  app.exit(0)
+  try {
+    await recovery.rollBack(pending)
+    app.exit(0)
+  } catch (error) {
+    console.error('The previous version could not be restored', error)
+    dialog.showErrorBox(
+      'PlanetoIDE',
+      `${
+        polish
+          ? 'Nie udało się przywrócić poprzedniej wersji. Pobierz instalator ze strony wydań.'
+          : 'The previous version could not be restored. Download the installer from the releases page.'
+      }\nhttps://github.com/nullbytex86/PlanetoIDE/releases\n\n${String(error)}`,
+    )
+  }
 }
 
 // Held by the first instance only; a second one hands over its arguments and leaves.
@@ -48,9 +60,9 @@ if (app.requestSingleInstanceLock({ argv: process.argv, cwd: process.cwd() })) {
     }
   } catch (error) {
     console.error('PlanetoIDE could not be loaded', error)
-    void app.whenReady().then(() => {
+    void app.whenReady().then(async () => {
       const reason = error instanceof Error ? error.message : String(error)
-      if (failing !== null) offerRollback(failing, reason)
+      if (failing !== null) await offerRollback(failing, reason)
       else dialog.showErrorBox('PlanetoIDE', reason)
       app.exit(1)
     })

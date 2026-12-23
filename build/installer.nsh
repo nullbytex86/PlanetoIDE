@@ -94,13 +94,17 @@
   Function optionsPageShow
     ; Uninstalling removes the whole installation folder. It must therefore never be a folder that
     ; already holds somebody's files, such as a source checkout that happens to be called PlanetoIDE.
-    ${IfNot} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
-    ${AndIf} ${FileExists} "$INSTDIR\*.*"
-      ${DirState} "$INSTDIR" $0
-      ${If} $0 == 1
-        StrCpy $INSTDIR "$INSTDIR\${APP_FILENAME}"
+    ; The subfolder may be taken as well, so go on until the folder is free or is an installation.
+    ${Do}
+      ${If} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+        ${ExitDo}
       ${EndIf}
-    ${EndIf}
+      ${DirState} "$INSTDIR" $0
+      ${If} $0 != 1
+        ${ExitDo}
+      ${EndIf}
+      StrCpy $INSTDIR "$INSTDIR\${APP_FILENAME}"
+    ${Loop}
 
     ${If} ${isUpdated}
       Abort

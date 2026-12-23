@@ -1,7 +1,8 @@
 /// <reference lib="dom" />
+import { attachSkill } from './app'
 import { editorText, expect, openFolder, test } from './workspace'
 
-test.fixme('UPDATE 2: switches language between English and Polish in Settings without restart', async ({
+test('UPDATE 2: switches language between English and Polish in Settings without restart', async ({
   planeto: { page, errors },
 }) => {
   await page.keyboard.press('Control+,')
@@ -10,7 +11,7 @@ test.fixme('UPDATE 2: switches language between English and Polish in Settings w
 
   await dialog.getByRole('combobox', { name: 'Interface Language' }).selectOption('pl')
   await expect(
-    page.getByRole('menubar', { name: 'Application Menu' }).getByRole('menuitem', { name: 'Plik' }),
+    page.getByRole('menubar', { name: 'Menu aplikacji' }).getByRole('menuitem', { name: 'Plik' }),
   ).toBeVisible()
 
   // Switch back to English (dialog label itself translated to Polish!)
@@ -23,7 +24,7 @@ test.fixme('UPDATE 2: switches language between English and Polish in Settings w
   expect(errors).toEqual([])
 })
 
-test.fixme('UPDATE 3: Planeto Map detects React components via AST, jumps to code and attaches AI chip', async ({
+test('UPDATE 3: Planeto Map detects React components via AST, jumps to code and attaches AI chip', async ({
   planeto: { app, page, errors },
   sandbox,
 }) => {
@@ -36,7 +37,7 @@ test.fixme('UPDATE 3: Planeto Map detects React components via AST, jumps to cod
 
   await page
     .getByRole('tablist', { name: 'Explorer views' })
-    .getByRole('tab', { name: 'Project Map' })
+    .getByRole('tab', { name: 'Dependencies' })
     .click()
   const sidebar = page.locator('#primary-sidebar')
   await expect(sidebar.getByRole('button', { name: 'TopBar', exact: true })).toBeVisible()
@@ -48,13 +49,10 @@ test.fixme('UPDATE 3: Planeto Map detects React components via AST, jumps to cod
   expect(errors).toEqual([])
 })
 
-test.fixme('UPDATE 4, 5, 6, 7: AI providers, Tasks Kanban, Skills and Music Mini Player work end-to-end', async ({
+test('UPDATE 4, 5, 6, 7: AI providers, Tasks Kanban, Skills and Music Mini Player work end-to-end', async ({
   planeto: { page, errors },
 }) => {
-  // UPDATE 4: AI Work modes & Providers in Settings
-  await expect(
-    page.getByRole('group', { name: 'AI work mode' }).getByRole('button', { name: 'plan' }),
-  ).toBeVisible()
+  // UPDATE 4: AI providers in Settings
   await page.keyboard.press('Control+,')
   const settings = page.getByRole('dialog', { name: 'Settings & Preferences' })
   await settings.getByRole('button', { name: 'AI & Models' }).click()
@@ -80,26 +78,18 @@ test.fixme('UPDATE 4, 5, 6, 7: AI providers, Tasks Kanban, Skills and Music Mini
   await page.keyboard.press('Escape')
 
   // UPDATE 6: Planeto Skills
-  await page
-    .getByRole('navigation', { name: 'Activity Bar' })
-    .getByRole('button', { name: 'Skills', exact: true })
-    .click()
+  await attachSkill(page)
   await expect(sidebar).toContainText('React Performance')
-  await sidebar.getByRole('button', { name: 'Install' }).first().click()
-  await sidebar.getByRole('tab', { name: /Installed/ }).click()
-  await sidebar.getByRole('button', { name: 'Use in AI' }).first().click()
   await expect(page.locator('#right-sidebar')).toContainText('Skill: React Performance')
 
-  // UPDATE 7: Planeto Music Mini Player
-  await page.getByRole('banner').getByRole('button', { name: 'Planeto Music' }).click()
-  const music = page.getByRole('complementary', { name: 'Planeto Music' })
+  // UPDATE 7: the player lives in the right sidebar.
+  const music = page.locator('#right-sidebar').getByRole('region', { name: 'Spotify' })
   await expect(music).toBeVisible()
-  await music.getByRole('button', { name: 'Platforms' }).click()
-  await expect(music).toContainText('Spotify')
-  await expect(music).toContainText('Larpify')
-  await expect(music).toContainText('YouTube Music')
-  await music.getByRole('button', { name: 'Close Planeto Music' }).click()
-  await expect(music).toHaveCount(0)
+  for (const name of ['Previous track', 'Next track', 'Add local audio files']) {
+    await expect(music.getByRole('button', { name })).toBeVisible()
+  }
+  await music.getByRole('button', { name: 'Collapse player' }).click()
+  await expect(music.getByRole('button', { name: 'Expand player' })).toBeVisible()
 
   expect(errors).toEqual([])
 })

@@ -113,6 +113,25 @@ describe('checking', () => {
     expect(service.getState().release?.version).toBe('1.1.0')
   })
 
+  it('does not install a beta downloaded while the channel was being left', async () => {
+    const updater = fakeUpdater(release('1.2.0-beta.1'))
+    let finish: () => void = () => undefined
+    updater.download.mockImplementationOnce(
+      () => new Promise<void>((resolve) => (finish = resolve)),
+    )
+    const { service } = await setup(updater)
+    service.setPreferences({ channel: 'beta' })
+    await service.check()
+    const downloaded = service.download()
+    service.setPreferences({ channel: 'stable' })
+    updater.check.mockResolvedValue(null)
+    finish()
+    await downloaded
+    await vi.waitFor(() => expect(service.getState().phase).toBe('up-to-date'))
+    service.applyOnQuit()
+    expect(updater.install).not.toHaveBeenCalled()
+  })
+
   it('allows prereleases on the beta channel only', async () => {
     const { service, updater } = await setup()
     await service.check()
@@ -211,6 +230,18 @@ describe('what happened since the last launch', () => {
       error: { code: 'install-failed' },
       history: [{ outcome: 'failed' }],
     })
+    service.stop()
+  })
+
+  it('keeps the report of a failed installation past the start-up check', async () => {
+    const userData = await temporaryDirectory()
+    createRecovery(userData).prepare('1.0.0', '1.1.0', join(userData, 'cache'))
+    const { service, updater } = await setup(fakeUpdater(null), { directory: userData })
+    vi.useFakeTimers()
+    service.start()
+    await vi.advanceTimersByTimeAsync(STARTUP_CHECK_DELAY_MS)
+    expect(updater.check).not.toHaveBeenCalled()
+    expect(service.getState().error?.code).toBe('install-failed')
     service.stop()
   })
 

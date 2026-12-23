@@ -111,18 +111,13 @@ export function createAiDomain(
     },
     handlers: {
       [AI_INVOKE.listProviders]: async () => success(await store.listStatuses()),
-      [AI_INVOKE.saveProvider]: async (input) => {
-        if (input.apiKey !== undefined) await store.setKey(input.id, input.apiKey)
-        await store.setSettings(input.id, input.baseUrl, input.defaultModel)
-        return success(await store.statusOf(input.id))
-      },
+      [AI_INVOKE.saveProvider]: async (input) => success(await store.save(input)),
       [AI_INVOKE.clearKey]: async (providerId) => {
         await store.clearKey(providerId)
         return success(await store.statusOf(providerId))
       },
       [AI_INVOKE.testConnection]: async (providerId) => {
-        const status = await store.statusOf(providerId)
-        const key = await store.getKey(providerId)
+        const { status, key } = await store.credentials(providerId)
         try {
           const models = await fetchProviderModels(status, key)
           return success({
@@ -135,8 +130,7 @@ export function createAiDomain(
         }
       },
       [AI_INVOKE.fetchModels]: async (providerId) => {
-        const status = await store.statusOf(providerId)
-        const key = await store.getKey(providerId)
+        const { status, key } = await store.credentials(providerId)
         try {
           const models = await fetchProviderModels(status, key)
           return success(models)
@@ -145,8 +139,7 @@ export function createAiDomain(
         }
       },
       [AI_INVOKE.send]: async (request) => {
-        const status = await store.statusOf(request.providerId)
-        const key = await store.getKey(request.providerId)
+        const { status, key } = await store.credentials(request.providerId)
         const controller = new AbortController()
         inflight.set(request.requestId, controller)
 

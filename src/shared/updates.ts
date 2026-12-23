@@ -28,6 +28,13 @@ export interface ReleaseNoteLine {
   readonly text: string
 }
 
+/** One version of the changelog that ships with the app, so it can be read offline. */
+export interface ReleaseHistoryEntry {
+  readonly version: string
+  readonly date: string | null
+  readonly notes: readonly ReleaseNoteLine[]
+}
+
 export interface UpdateRelease {
   readonly version: string
   readonly publishedAt: string | null
@@ -84,7 +91,12 @@ export interface UpdateState {
   readonly phase: UpdatePhase
   readonly release: UpdateRelease | null
   readonly progress: UpdateProgress | null
-  readonly error: { readonly code: UpdateErrorCode; readonly detail: string } | null
+  readonly error: {
+    readonly code: UpdateErrorCode
+    readonly detail: string
+    /** What failed, so that "Try again" repeats that and nothing else. */
+    readonly during: 'check' | 'download' | 'install'
+  } | null
   readonly lastCheckedAt: string | null
   /** The downloaded (or downloading) update will be installed when the app closes. */
   readonly installOnQuit: boolean
@@ -111,6 +123,7 @@ export const UPDATES_INVOKE = {
   openLogs: 'updates:open-logs',
   rebuildLocal: 'updates:rebuild-local',
   relaunch: 'updates:relaunch',
+  getReleaseHistory: 'updates:get-release-history',
 } as const
 
 export const UPDATES_EVENT = {
@@ -137,6 +150,10 @@ export interface UpdatesInvokeMap {
   [UPDATES_INVOKE.openLogs]: { args: []; result: OperationResult }
   [UPDATES_INVOKE.rebuildLocal]: StateResult
   [UPDATES_INVOKE.relaunch]: { args: []; result: OperationResult }
+  [UPDATES_INVOKE.getReleaseHistory]: {
+    args: []
+    result: OperationResult<readonly ReleaseHistoryEntry[]>
+  }
 }
 
 export interface UpdatesEventMap {
@@ -156,5 +173,6 @@ export interface PlanetoUpdatesApi {
   openLogs(): Promise<OperationResult>
   rebuildLocal(): Promise<OperationResult<UpdateState>>
   relaunch(): Promise<OperationResult>
+  getReleaseHistory(): Promise<OperationResult<readonly ReleaseHistoryEntry[]>>
   onStateChange(listener: (state: UpdateState) => void): Unsubscribe
 }

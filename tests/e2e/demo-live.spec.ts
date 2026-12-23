@@ -17,11 +17,11 @@ async function expectDemo(page: Page): Promise<void> {
   await showView(page, 'Search')
   await expect(sidebar(page).getByTitle('Searches the bundled demo project')).toBeVisible()
   await showView(page, 'Source Control')
-  await expect(sidebar(page).getByText('Source Control · Demo')).toBeVisible()
+  await expect(sidebar(page).getByText('Demo', { exact: true })).toBeVisible()
   await bottomTab(page, 'Terminal').click()
 }
 
-test.fixme('uses demo data without a folder and real services with one', async ({
+test('uses demo data without a folder and real services with one', async ({
   planeto: { app, page, errors },
   sandbox,
 }) => {
@@ -37,10 +37,10 @@ test.fixme('uses demo data without a folder and real services with one', async (
   await expect(sidebar(page).getByRole('search', { name: 'Search in project' })).toBeVisible()
   await showView(page, 'Source Control')
   await expect(sidebar(page).getByRole('group', { name: 'Source Control' })).toBeVisible()
-  await expect(sidebar(page).getByText('Source Control · Demo')).toHaveCount(0)
+  await expect(sidebar(page).getByText('Demo', { exact: true })).toHaveCount(0)
 
   await showExplorer(page)
-  await toolbar(page, 'Recent Folders').click()
+  await toolbar(page, 'File actions').click()
   await page.getByRole('menuitem', { name: 'Close Folder' }).click()
   await expect(tree(page, 'Workspace')).toBeVisible()
   await expectDemo(page)

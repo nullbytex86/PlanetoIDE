@@ -1,5 +1,5 @@
 /**
- * PlanetoIDE shared contracts v1.3 (UPDATE 1). FROZEN: change only through a CONTRACT CHANGE REQUEST.
+ * PlanetoIDE shared contracts v1.3 (UPDATE 1).
  *
  * Must stay free of dependencies and of Node/DOM-only APIs: main, preload and renderer import it.
  * IPC channels live in `ipc-channels.ts`, preview URLs and validators in `preview-protocol.ts`,

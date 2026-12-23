@@ -1,4 +1,4 @@
-/** Integrated terminal (PHASE 4). Owner: terminal-engineer. */
+/** Integrated terminal (PHASE 4). */
 import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { statSync } from 'node:fs'

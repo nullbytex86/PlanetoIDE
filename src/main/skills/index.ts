@@ -11,6 +11,7 @@ import { failure, success } from '../core/ipc-guard'
 import type { ToolDomain } from '../core/tool-domain'
 
 const MAX_SKILL_BYTES = 128 * 1024
+const MAX_LIBRARY_BYTES = 16 * 1024 * 1024
 const isEmpty = (args: readonly unknown[]): args is [] => args.length === 0
 const isSkillArray = (args: readonly unknown[]): args is [readonly InstalledSkill[]] =>
   args.length === 1 && Array.isArray(args[0])
@@ -69,9 +70,13 @@ export function createSkillsDomain(
       },
       [SKILLS_INVOKE.saveAll]: async (skills) => {
         try {
+          const json = JSON.stringify(skills, null, 2)
+          if (Buffer.byteLength(json) > MAX_LIBRARY_BYTES) {
+            return failure('TOO_LARGE', 'Skills exceed the 16 MB limit.')
+          }
           await mkdir(userDataDir, { recursive: true })
           const tmp = `${filePath}.tmp`
-          await writeFile(tmp, JSON.stringify(skills, null, 2), 'utf8')
+          await writeFile(tmp, json, 'utf8')
           await rename(tmp, filePath)
           return success()
         } catch {

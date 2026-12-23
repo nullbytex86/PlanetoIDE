@@ -1,4 +1,4 @@
-/** Project search (PHASE 4): one worker thread per search. Owner: desktop-engineer. */
+/** Project search (PHASE 4): one worker thread per search. */
 import type { SearchEventMap, SearchInvokeMap } from '@shared/search'
 import type { ToolContext, ToolDomain } from '../core/tool-domain'
 import { createSearchController, type StartFileListing, type StartSearchWorker } from './domain'

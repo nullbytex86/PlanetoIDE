@@ -1,7 +1,9 @@
 /** Version comparison, release notes and error classification. Pure module (no electron). */
-import type { ReleaseNoteLine, UpdateErrorCode } from '@shared/updates'
+import type { ReleaseHistoryEntry, ReleaseNoteLine, UpdateErrorCode } from '@shared/updates'
 
 const MAX_NOTE_LINES = 60
+const HTML_TAG =
+  /<!--[\s\S]*?-->|<\/?(?:a|b|i|p|br|hr|ul|ol|li|em|kbd|del|ins|sub|sup|div|img|pre|tt|code|span|strong|table|thead|tbody|tr|td|th|h[1-6]|input|script|style|iframe|details|summary|blockquote)\b[^>]*>/gi
 
 function parts(version: string): { core: number[]; pre: string[] } {
   const clean = version.trim().replace(/^v/i, '').split('+')[0] ?? ''
@@ -50,11 +52,19 @@ const ENTITIES: Record<string, string> = {
  */
 export function releaseNoteLines(input: string): ReleaseNoteLine[] {
   const text = input
+    // A bullet wrapped over several Markdown lines is one item.
+    .replace(/^([ \t]*[-*•] .*(?:\r?\n[ \t]+(?![-*•] )[^\s<].*)+)/gm, (item) =>
+      item.replace(/\r?\n[ \t]+/g, ' '),
+    )
     .replace(/<li[^>]*>\s*/gi, '\n- ')
     .replace(/<h[1-6][^>]*>\s*/gi, '\n## ')
     .replace(/<\/(p|li|h[1-6]|ul|ol|div)>|<br\s*\/?>/gi, '\n')
-    .replace(/<[a-z/!][^>]*>/gi, '')
-    .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+    // Known tags only: text such as `Setup-<version>.exe` is not markup.
+    .replace(HTML_TAG, '')
+    .replace(/&#(\d+);/g, (all, code: string) =>
+      // Out of range numbers would throw; the feed is remote text.
+      Number(code) <= 0x10ffff ? String.fromCodePoint(Number(code)) : all,
+    )
     .replace(/&([a-z]+);/gi, (all, name: string) => ENTITIES[name.toLowerCase()] ?? all)
 
   const lines: ReleaseNoteLine[] = []
@@ -86,6 +96,22 @@ export function changelogSection(changelog: string, version: string): ReleaseNot
   return releaseNoteLines(rest.slice(0, end < 0 ? undefined : end).join('\n'))
 }
 
+/** Every released version of a Keep-a-Changelog file, in the file's order (newest first). */
+export function releaseHistory(changelog: string): ReleaseHistoryEntry[] {
+  const history: ReleaseHistoryEntry[] = []
+  for (const line of changelog.split(/\r?\n/)) {
+    const heading = /^## \[?(\d+\.\d+\.\d+[\w.+-]*)\]?(?:\s+-\s+(\d{4}-\d{2}-\d{2}))?/.exec(line)
+    const version = heading?.[1]
+    if (version === undefined) continue
+    history.push({
+      version,
+      date: heading?.[2] ?? null,
+      notes: changelogSection(changelog, version),
+    })
+  }
+  return history
+}
+
 export function classifyUpdateError(error: unknown, during: 'check' | 'download'): UpdateErrorCode {
   const { code = '', message = String(error) } = (error ?? {}) as {
     code?: string
@@ -96,7 +122,11 @@ export function classifyUpdateError(error: unknown, during: 'check' | 'download'
     return 'signature'
   }
   if (/ERR_CHECKSUM_MISMATCH|checksum mismatch/i.test(text)) return 'corrupted'
-  if (/INTERNET_DISCONNECTED|NAME_NOT_RESOLVED|ENOTFOUND|EAI_AGAIN|NETWORK_CHANGED/i.test(text)) {
+  if (
+    /INTERNET_DISCONNECTED|NAME_NOT_RESOLVED|ENOTFOUND|EAI_AGAIN|NETWORK_CHANGED|ADDRESS_UNREACHABLE|PROXY_CONNECTION_FAILED|TUNNEL_CONNECTION_FAILED/i.test(
+      text,
+    )
+  ) {
     return during === 'download' ? 'download-interrupted' : 'offline'
   }
   if (/LATEST_VERSION_NOT_FOUND|CHANNEL_FILE_NOT_FOUND|NO_PUBLISHED_VERSIONS/i.test(text)) {

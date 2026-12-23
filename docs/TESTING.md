@@ -1,19 +1,22 @@
 # Testowanie
 
-| Komenda | Co robi |
-|---|---|
-| `npm run typecheck` | TypeScript (main i renderer) |
-| `npm run lint` | ESLint bez ostrzeżeń |
-| `npm test` | testy jednostkowe (Vitest) |
-| `npm run build` | kompilacja do `out/` |
-| `npm run test:e2e` | kompilacja i Playwright + Electron |
-| `npm run screenshots` | zrzuty ekranu do `artifacts/` |
+| Komenda               | Co robi                            |
+| --------------------- | ---------------------------------- |
+| `npm run typecheck`   | TypeScript (main i renderer)       |
+| `npm run lint`        | ESLint bez ostrzeżeń               |
+| `npm test`            | testy jednostkowe (Vitest)         |
+| `npm run build`       | kompilacja do `out/`               |
+| `npm run test:e2e`    | kompilacja i Playwright + Electron |
+| `npm run screenshots` | zrzuty ekranu do `artifacts/`      |
 
 - `tests/unit/`: `main/`, `renderer/`, `shared/`.
-- `tests/e2e/`: scenariusze w prawdziwym oknie Electrona, uruchamiane też w CI. Testy oznaczone `test.fixme` opisują poprzedni układ interfejsu i czekają na przepisanie.
-- Te same scenariusze na spakowanej aplikacji (po `npm run package:win`), w PowerShellu:
+- `tests/e2e/`: scenariusze w prawdziwym oknie Electrona, uruchamiane też w CI.
+- Te same scenariusze na spakowanej aplikacji, w PowerShellu. Wydawany `.exe` nie przyjmuje `--inspect`, którego potrzebuje Playwright, więc do testów buduje się wariant z tym jednym bezpiecznikiem włączonym (nie wydawaj go):
 
   ```powershell
+  npm run build
+  npx electron-builder --win --config electron-builder.yml --publish never `
+    --config.electronFuses.enableNodeCliInspectArguments=true
   $env:PLANETO_E2E_EXE = "$PWD\dist\win-unpacked\PlanetoIDE.exe"
   npx playwright test
   Remove-Item Env:PLANETO_E2E_EXE

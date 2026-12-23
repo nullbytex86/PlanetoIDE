@@ -15,7 +15,6 @@ import { useEditorCommandStore, type EditorCommand } from '../../state/editorCom
 import { useExplorerCommandStore } from '../../state/explorerCommandStore'
 import { isPanelOnScreen, useLayoutStore } from '../../state/layoutStore'
 import { canGo, useNavigationStore } from '../../state/navigationStore'
-import { usePreviewStore } from '../../state/previewStore'
 import { useTerminalStore } from '../../state/terminalStore'
 import { useWorkspaceStore } from '../../state/workspaceStore'
 import { openActivity, revealEditor } from '../integration/navigation'
@@ -271,7 +270,6 @@ export const COMMANDS: readonly Command[] = [
     shortcut: 'Ctrl+Shift+G',
   }),
   panel('view.aiAssistant', 'AI Assistant', 'rightSidebar'),
-  panel('view.livePreview', 'Live Preview', 'preview'),
   command(
     'view.terminal',
     'View',
@@ -283,7 +281,6 @@ export const COMMANDS: readonly Command[] = [
   panel('view.bottomPanel', 'Bottom Panel', 'bottomPanel'),
   layoutMode('split', 'Split View'),
   layoutMode('code', 'Code Only'),
-  layoutMode('preview', 'Preview Only'),
   layoutMode('ai', 'AI Focus'),
   command(
     'view.layout.custom',
@@ -339,17 +336,6 @@ export const COMMANDS: readonly Command[] = [
     shortcut: 'Shift+F8',
   }),
 
-  {
-    ...command('run.togglePreview', 'Run', '', () => {
-      const { paused, setPaused } = usePreviewStore.getState()
-      setPaused(!paused)
-    }),
-    get title() {
-      return usePreviewStore.getState().paused ? tr('Resume Preview') : tr('Pause Preview')
-    },
-  },
-  command('run.reloadPreview', 'Run', 'Reload Preview', () => usePreviewStore.getState().reload()),
-  command('run.resetTweaks', 'Run', 'Reset Tweaks', () => usePreviewStore.getState().resetTweaks()),
   command(
     'run.openDemo',
     'Run',

@@ -1,5 +1,5 @@
 /// <reference lib="dom" />
-import { expect, test } from './app'
+import { attachSkill, expect, test } from './app'
 
 const ACTIVITIES = [
   'Search',
@@ -47,16 +47,16 @@ test('every activity and hub entry changes what is shown', async ({
   expect(errors).toEqual([])
 })
 
-test.fixme('buttons are named and every disabled one has a reason', async ({ planeto: { page } }) => {
+test('buttons are named and every disabled one has a reason', async ({ planeto: { page } }) => {
   await expect(page.getByTestId('editor-ready')).toBeVisible()
-  await expect(page.getByTestId('preview-ready')).toBeVisible()
+  await expect(page.locator('#right-sidebar')).toBeVisible()
   for (const button of await page.getByRole('button').all()) {
     await expect(button).toHaveAccessibleName(/\S/)
   }
 
-  // No dead disabled buttons in the Top Bar or Live Preview.
+  // No dead disabled buttons in the Top Bar or the right sidebar.
   await expect(page.getByRole('banner').locator('button:disabled')).toHaveCount(0)
-  await expect(page.locator('[data-region="preview"] button:disabled')).toHaveCount(0)
+  await expect(page.locator('#right-sidebar button:disabled')).toHaveCount(0)
 
   // Temporarily unavailable buttons expose aria-disabled and explain why.
   for (const label of ['Back', 'Forward']) {
@@ -65,20 +65,9 @@ test.fixme('buttons are named and every disabled one has a reason', async ({ pla
     await expect(btn).toHaveAttribute('aria-description', /No (earlier|later) location/)
   }
 
-  // Expand Vibe Check & Tuning to verify Quick Tweaks reset flow.
-  const tuningToggle = page.getByRole('button', { name: 'Vibe Check & Tuning' })
-  if ((await tuningToggle.getAttribute('aria-expanded')) === 'false') {
-    await tuningToggle.click()
-  }
-  const reset = page.getByRole('button', { name: 'Reset Quick Tweaks to defaults' })
-  await expect(reset).toHaveAttribute('aria-disabled', 'true')
-  await page.locator('#right-sidebar input[type="range"]').first().press('ArrowRight')
-  await expect(reset).toHaveAttribute('aria-disabled', 'false')
-  await reset.click()
-  await expect(reset).toHaveAttribute('aria-disabled', 'true')
-
-  await page.getByRole('textbox', { name: 'Prompt', exact: true }).fill('hello')
-  await expect(page.getByRole('button', { name: 'Send prompt' })).toBeEnabled()
+  await attachSkill(page)
+  await page.getByRole('textbox', { name: 'Edit Component with AI' }).fill('hello')
+  await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled()
   await expect(page.getByText('Demo', { exact: true }).first()).toBeVisible()
 })
 

@@ -274,28 +274,28 @@ test("discards the edits of a tab closed with Don't Save", async ({ planeto, san
   expect(errors).toEqual([])
 })
 
-test.fixme('does not pretend to save the demo project', async ({ planeto: { page, errors } }) => {
-  await expect(editorText(page)).toContainText('friction')
+test('does not pretend to save the demo project', async ({ planeto: { page, errors } }) => {
+  await expect(editorText(page)).toContainText('startApp')
   await typeFirstLine(page, '// demo edit')
-  await expect(dirtyTab(page, 'main.js')).toBeVisible()
+  await expect(dirtyTab(page, 'app.ts')).toBeVisible()
 
   await page.keyboard.press('Control+s')
   const alert = page.getByRole('alert').filter({ hasText: /\S/ })
   await expect(alert).toContainText(
-    'Could not save main.js. Not available in the demo project: nothing is written to disk.',
+    'Could not save app.ts. Not available in the demo project: nothing is written to disk.',
   )
-  await expect(dirtyTab(page, 'main.js')).toBeVisible()
-  await expect(saved(page, 'main.js')).toHaveCount(0)
+  await expect(dirtyTab(page, 'app.ts')).toBeVisible()
+  await expect(saved(page, 'app.ts')).toHaveCount(0)
   await alert.getByRole('button', { name: 'Dismiss message' }).click()
   await expect(alert).toHaveCount(0)
 
   await page.keyboard.press('Control+Shift+S')
   await expect(alert).toContainText('The demo project is not saved.')
 
-  await page.getByRole('button', { name: 'Close main.js' }).click()
+  await page.getByRole('button', { name: 'Close app.ts' }).click()
   const dialog = page.getByRole('dialog', { name: 'Discard unsaved changes?' })
   await expect(dialog.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0)
   await dialog.getByRole('button', { name: 'Discard changes' }).click()
-  await expect(page.getByRole('tab', { name: /^main\.js/ })).toHaveCount(0)
+  await expect(page.getByRole('tab', { name: /^app\.ts/ })).toHaveCount(0)
   expect(errors).toEqual([])
 })

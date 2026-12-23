@@ -645,16 +645,6 @@ export function SettingsPanel({
                   />
                 }
               />
-              <Row
-                title={tr('Dock Mini Player under Live Preview')}
-                control={
-                  <Toggle
-                    checked={settings.music.docked}
-                    label={tr('Dock Mini Player')}
-                    onChange={(docked) => updateMusic({ docked })}
-                  />
-                }
-              />
             </div>
           )}
 
@@ -681,11 +671,6 @@ export function SettingsPanel({
                 <li>
                   {tr(
                     'API keys are encrypted in Electron main process (safeStorage), never in localStorage.',
-                  )}
-                </li>
-                <li>
-                  {tr(
-                    'Live Preview runs in an opaque-origin sandboxed iframe without network access.',
                   )}
                 </li>
                 <li>

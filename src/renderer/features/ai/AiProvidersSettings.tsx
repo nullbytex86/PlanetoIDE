@@ -1,4 +1,5 @@
 import type { AiDiscoveredModel, AiProviderId, AiProviderStatus } from '@shared/ai'
+import { changesServer } from '@shared/ai-url'
 import { CheckCircle2, KeyRound, RefreshCw, Trash2, XCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { cx } from '../../components/ui/cx'
@@ -117,13 +118,19 @@ function ProviderRow({ provider }: { readonly provider: AiProviderStatus }) {
               type="text"
               value={defaultModel}
               onChange={(event) => setDefaultModel(event.target.value)}
-              placeholder="e.g. claude-sonnet-4-5 / gpt-4o / llama3"
+              placeholder={tr('e.g. {0}', 'claude-sonnet-4-5 / gpt-4o / llama3')}
               aria-label={tr('{0} Default Model', provider.name)}
               className="h-control border-line-control bg-input text-label text-fg placeholder:text-fg-muted rounded-sm border px-2 outline-none"
             />
           )}
         </label>
       </div>
+
+      {provider.hasKey && changesServer(provider.baseUrl, baseUrl) && (
+        <p role="status" className="text-caption text-warning">
+          {tr('Saving another server address removes the saved key. Enter the key again.')}
+        </p>
+      )}
 
       <div className="flex flex-wrap items-center gap-2 pt-1">
         <button

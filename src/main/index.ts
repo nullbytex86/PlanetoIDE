@@ -1,5 +1,5 @@
 /** Main process entry: application lifecycle and wiring. */
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { app, BrowserWindow, dialog, Menu } from 'electron'
 import { IPC_EVENT } from '@shared/ipc-channels'
 import { PREVIEW_DEMO_HOST } from '@shared/preview-protocol'
@@ -83,20 +83,35 @@ function sendToRenderer(channel: string, payload: unknown): void {
 }
 
 let crashReloadUsed = false
+/** The interface has rendered; a loaded page alone says nothing about whether it works. */
+let interfaceUp = false
+let healthyTimer: ReturnType<typeof setTimeout> | null = null
+
+function interfaceReady(): void {
+  interfaceUp = true
+  healthyTimer ??= setTimeout(() => updates?.markHealthy(), HEALTHY_AFTER_MS)
+}
+
+function interfaceLost(): void {
+  interfaceUp = false
+  if (healthyTimer !== null) clearTimeout(healthyTimer)
+  healthyTimer = null
+}
 
 function openMainWindow(): void {
   const window = createMainWindow(entryUrl, closeGuard, () => workspace?.suspend(), userInput)
-  window.webContents.once('did-finish-load', () => {
-    setTimeout(() => updates?.markHealthy(), HEALTHY_AFTER_MS)
-  })
   // A crashed interface is loaded again, once; the folder and its tabs are restored by it.
   window.webContents.on('render-process-gone', (_event, details) => {
     console.error('The window process ended', details.reason)
+    if (details.reason !== 'clean-exit') interfaceLost()
     if (details.reason === 'clean-exit' || crashReloadUsed || window.isDestroyed()) return
     crashReloadUsed = true
     window.webContents.reload()
   })
   window.on('closed', () => {
+    // A working window that the user closes early is not a failed start.
+    if (interfaceUp) updates?.markHealthy()
+    interfaceLost()
     mainWindow = null
     workspace?.dispose()
   })
@@ -174,6 +189,8 @@ function start(): void {
         OWN_ARGUMENTS,
       )
       if (launchFolder !== null) manager.requestOpen(launchFolder)
+      // Started from a project (`planeto .`, Explorer), the app must not look for programs in it.
+      process.chdir(dirname(process.execPath))
       const registerToolDomain = registerIpc({
         getWindow: () => mainWindow,
         rendererOrigin,
@@ -208,6 +225,7 @@ function start(): void {
         updates = createUpdatesDomain(createToolContext(ports), app.getPath('userData'), {
           log: createLogger(logDirectory, 'updater'),
           logDirectory,
+          interfaceReady,
           requestQuit: () => app.quit(),
           requestRestart: () => {
             restartRequested = true

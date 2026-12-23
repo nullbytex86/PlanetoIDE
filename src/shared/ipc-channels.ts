@@ -1,5 +1,5 @@
 /**
- * IPC contract v1.3. FROZEN: change only through a CONTRACT CHANGE REQUEST.
+ * IPC contract v1.3.
  *
  * Preload exposes one function per channel (`PlanetoApi`), never a generic `invoke(channel)`.
  * Main validates the sender and arguments of every request, and answers failures with

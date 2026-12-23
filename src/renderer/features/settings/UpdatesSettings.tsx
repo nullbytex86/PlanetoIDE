@@ -5,6 +5,7 @@ import { tr } from '../../i18n/tr'
 import { useSettingsStore } from '../../state/settingsStore'
 import { useUpdatesStore } from '../../state/updatesStore'
 import { formatDate } from '../updates/format'
+import { ReleaseHistory } from '../updates/ReleaseHistory'
 import { ActionButton, UpdateCard } from '../updates/UpdateCard'
 
 interface UpdatesSettingsProps {
@@ -78,8 +79,8 @@ export function UpdatesSettings({ Row, Toggle, selectClass }: UpdatesSettingsPro
             }
             className={selectClass}
           >
-            <option value="stable">Stable</option>
-            <option value="beta">Beta</option>
+            <option value="stable">{tr('Stable')}</option>
+            <option value="beta">{tr('Beta')}</option>
           </select>
         }
       />
@@ -99,6 +100,10 @@ export function UpdatesSettings({ Row, Toggle, selectClass }: UpdatesSettingsPro
             ))}
           </ul>
         )}
+      </div>
+      <div className="border-line border-b py-3">
+        <p className="text-body text-fg mb-1 font-medium">{tr('Release history')}</p>
+        <ReleaseHistory />
       </div>
       <div className="flex py-3">
         <ActionButton

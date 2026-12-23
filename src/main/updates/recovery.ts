@@ -71,11 +71,19 @@ export function createRecovery(userData: string) {
       rmSync(marker, { force: true })
     },
     canRollBack: (): boolean => existsSync(installer),
-    /** Starts the previous installer and records why; the caller must quit at once. */
-    rollBack(pending: PendingUpdate): void {
+    /**
+     * Starts the previous installer and records why; the caller must quit at once. Rejects when
+     * it cannot be started, and then keeps the marker so that the offer is made again.
+     */
+    async rollBack(pending: PendingUpdate): Promise<void> {
+      const child = spawn(installer, ROLLBACK_ARGS, { detached: true, stdio: 'ignore' })
+      await new Promise<void>((resolve, reject) => {
+        child.once('spawn', resolve)
+        child.once('error', reject)
+      })
+      child.unref()
       writeJsonFile(rolledBack, pending)
       rmSync(marker, { force: true })
-      spawn(installer, ROLLBACK_ARGS, { detached: true, stdio: 'ignore' }).unref()
     },
     /** Reports a rollback once. */
     takeRolledBack(): PendingUpdate | null {

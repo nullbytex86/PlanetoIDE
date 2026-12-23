@@ -2,6 +2,7 @@
 node_modules/
 out/
 dist/
+release/
 coverage/
 # Self-update staging and backup
 out.next/

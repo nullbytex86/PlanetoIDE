@@ -29,6 +29,8 @@ type Api = NonNullable<typeof planeto.updates>
 interface UpdatesStore {
   readonly state: UpdateState
   readonly loaded: boolean
+  /** Why the last action was not carried out. */
+  readonly actionError: string | null
   load(): Promise<void>
   check(): Promise<void>
   download(): Promise<void>
@@ -46,15 +48,20 @@ interface UpdatesStore {
 let subscribed = false
 
 export const useUpdatesStore = create<UpdatesStore>()((set) => {
+  const report = (result: OperationResult<unknown> | undefined): void => {
+    set({ actionError: result && !result.ok ? result.error.message : null })
+  }
   const run = async (call: (api: Api) => Promise<OperationResult<UpdateState>>): Promise<void> => {
     if (!planeto.updates) return
     const result = await call(planeto.updates)
+    report(result)
     if (result.ok) set({ state: result.value, loaded: true })
   }
 
   return {
     state: INITIAL,
     loaded: false,
+    actionError: null,
 
     load: async () => {
       if (planeto.updates && !subscribed) {
@@ -71,14 +78,14 @@ export const useUpdatesStore = create<UpdatesStore>()((set) => {
     setPreferences: (patch) => run((api) => api.setPreferences(patch)),
     dismissWhatsNew: () => run((api) => api.dismissWhatsNew()),
     openReleasePage: async () => {
-      await planeto.updates?.openReleasePage()
+      report(await planeto.updates?.openReleasePage())
     },
     openLogs: async () => {
-      await planeto.updates?.openLogs()
+      report(await planeto.updates?.openLogs())
     },
     rebuildLocal: () => run((api) => api.rebuildLocal()),
     relaunch: async () => {
-      await planeto.updates?.relaunch()
+      report(await planeto.updates?.relaunch())
     },
   }
 })

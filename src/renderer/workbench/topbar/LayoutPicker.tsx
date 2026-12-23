@@ -8,7 +8,7 @@ import { MenuPopup, type InitialFocus } from './MenuPopup'
 import { useOutsideDismiss, useReturnFocus } from './useMenuFocus'
 import { tr } from '../../i18n/tr'
 
-const ENTRIES = [...LAYOUT_ENTRIES.slice(0, 4), 'view.zen', ...LAYOUT_ENTRIES.slice(4)]
+const ENTRIES = [...LAYOUT_ENTRIES.slice(0, 3), 'view.zen', ...LAYOUT_ENTRIES.slice(3)]
 
 export function LayoutPicker() {
   const t = useT()
@@ -49,8 +49,8 @@ export function LayoutPicker() {
         type="button"
         aria-haspopup="menu"
         aria-expanded={open !== null}
-        aria-label={`Layout mode: ${label}`}
-        title={`Layout mode: ${label}`}
+        aria-label={tr('Layout mode: {0}', label)}
+        title={tr('Layout mode: {0}', label)}
         onClick={() => (open ? leave() : show('first'))}
         onKeyDown={(event) => {
           if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return

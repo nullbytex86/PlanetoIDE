@@ -1,4 +1,4 @@
-/** `window.planeto.git`. Owner: git-engineer. */
+/** `window.planeto.git`. */
 import { GIT_EVENT, GIT_INVOKE, type GitChangedEvent, type PlanetoGitApi } from '@shared/git'
 import { invoke, subscribe } from './bridge'
 

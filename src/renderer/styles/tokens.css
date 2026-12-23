@@ -1,5 +1,5 @@
 /*
- * PlanetoIDE design tokens. Specification: docs/DESIGN_SYSTEM.md.
+ * PlanetoIDE design tokens.
  *
  * 1. :root           raw tokens, the single source of truth (usable from any CSS or inline style).
  * 2. reduced motion  overrides of the motion tokens.

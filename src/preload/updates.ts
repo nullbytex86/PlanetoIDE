@@ -25,5 +25,6 @@ export const updatesApi: PlanetoUpdatesApi = {
   openLogs: () => invoke(UPDATES_INVOKE.openLogs),
   rebuildLocal: () => invoke(UPDATES_INVOKE.rebuildLocal),
   relaunch: () => invoke(UPDATES_INVOKE.relaunch),
+  getReleaseHistory: () => invoke(UPDATES_INVOKE.getReleaseHistory),
   onStateChange: (listener) => subscribe(UPDATES_EVENT.state, isUpdateState, listener),
 }

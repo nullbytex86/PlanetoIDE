@@ -196,6 +196,7 @@ test('exposes exactly the PlanetoApi shape on window.planeto', async ({ planeto:
       'check:function',
       'dismissWhatsNew:function',
       'download:function',
+      'getReleaseHistory:function',
       'getState:function',
       'installNow:function',
       'installOnQuit:function',

@@ -1,5 +1,5 @@
 /**
- * Git source control contract v1.2 (PHASE 4). FROZEN: change only through a CONTRACT CHANGE REQUEST.
+ * Git source control contract v1.2 (PHASE 4).
  *
  * The opened repository is untrusted. Main runs Git only for a repository whose local
  * configuration cannot start programs, or after the user trusted it in a native dialog. There are

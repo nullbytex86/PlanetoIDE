@@ -21,7 +21,6 @@ export interface Menu {
 export const LAYOUT_ENTRIES: readonly MenuEntry[] = [
   'view.layout.split',
   'view.layout.code',
-  'view.layout.preview',
   'view.layout.ai',
   'view.layout.custom',
   SEPARATOR,
@@ -88,7 +87,6 @@ export const MENUS: readonly Menu[] = [
       'view.search',
       'view.sourceControl',
       'view.aiAssistant',
-      'view.livePreview',
       'view.terminal',
       SEPARATOR,
       { label: 'Layout', entries: LAYOUT_ENTRIES },
@@ -115,7 +113,7 @@ export const MENUS: readonly Menu[] = [
   },
   {
     label: 'Run',
-    entries: ['run.togglePreview', 'run.reloadPreview', 'run.resetTweaks', 'run.openDemo'],
+    entries: ['run.openDemo'],
   },
   {
     label: 'Terminal',

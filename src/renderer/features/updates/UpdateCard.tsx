@@ -17,6 +17,7 @@ import { useT } from '../../i18n'
 import { tr } from '../../i18n/tr'
 import { useSettingsStore } from '../../state/settingsStore'
 import { useUpdatesStore } from '../../state/updatesStore'
+import { useSnoozed } from './useSnoozed'
 import {
   formatBytes,
   formatDate,
@@ -75,7 +76,9 @@ function Heading(props: {
         )}
       />
       <div className="min-w-0 flex-1">
-        <p className="text-body text-fg font-semibold">{props.title}</p>
+        <p aria-live="polite" className="text-body text-fg font-semibold">
+          {props.title}
+        </p>
         {props.children}
       </div>
     </div>
@@ -105,13 +108,18 @@ function ProgressBar({ percent, busy }: { readonly percent: number; readonly bus
 }
 
 function Card({ children }: { readonly children: ReactNode }) {
+  const actionError = useUpdatesStore((store) => store.actionError)
   return (
     <section
       aria-label={tr('Update status')}
-      aria-live="polite"
       className="border-line bg-elevated flex flex-col gap-2.5 rounded-[10px] border p-3"
     >
       {children}
+      {actionError !== null && (
+        <p role="alert" className="text-caption text-danger">
+          {actionError}
+        </p>
+      )}
     </section>
   )
 }
@@ -123,6 +131,7 @@ export function UpdateCard() {
   const { check, download, installNow, installOnQuit, remindLater, openReleasePage, openLogs } =
     useUpdatesStore.getState()
   const { phase, release, progress, error, currentVersion } = state
+  const snoozed = useSnoozed(state.remindAt)
 
   if (!state.supported) {
     return (
@@ -152,7 +161,7 @@ export function UpdateCard() {
 
   if (phase === 'error' && error !== null) {
     // A failed download keeps the release, so that only the download is repeated.
-    const retry = release !== null && error.code !== 'install-failed' ? download : check
+    const retry = error.during === 'download' && release !== null ? download : check
     return (
       <Card>
         <Heading icon={CircleAlert} tone="error" title={tr('Update error')}>
@@ -200,6 +209,11 @@ export function UpdateCard() {
   }[phase as 'downloading' | 'verifying' | 'ready' | 'installing']
   const left =
     progress && remainingSeconds(progress.total, progress.transferred, progress.bytesPerSecond)
+
+  const remindAt =
+    state.remindAt !== null && snoozed
+      ? new Date(state.remindAt).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
+      : null
 
   return (
     <Card>
@@ -273,6 +287,7 @@ export function UpdateCard() {
             <ActionButton
               icon={Clock}
               label={tr('Remind me later')}
+              disabled={remindAt !== null}
               onClick={() => void remindLater()}
             />
           </>
@@ -283,6 +298,11 @@ export function UpdateCard() {
           onClick={() => void openReleasePage()}
         />
       </div>
+      {(phase === 'available' || phase === 'ready') && remindAt !== null && (
+        <p role="status" className="text-caption text-fg-secondary">
+          {tr('You will be reminded at {0}.', remindAt)}
+        </p>
+      )}
       {phase === 'ready' && state.installOnQuit && (
         <p className="text-caption text-fg-secondary">
           {tr('It will also be installed when you close PlanetoIDE.')}

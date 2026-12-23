@@ -18,7 +18,7 @@ import { isPlanetoSourceFolder, runBuild } from './local-build'
 import { createUpdateStore, isPreferencesPatch } from './persistence'
 import { createRecovery, updaterCacheDirectory } from './recovery'
 import { createUpdateService } from './service'
-import { changelogSection } from './support'
+import { changelogSection, releaseHistory } from './support'
 
 export const REPOSITORY_URL = 'https://github.com/nullbytex86/PlanetoIDE'
 
@@ -26,6 +26,8 @@ export interface UpdatesPorts {
   /** Quits through the normal window closing, so that unsaved files are asked about. */
   requestQuit(): void
   requestRestart(): void
+  /** The window has rendered far enough to ask for the update state. */
+  interfaceReady(): void
   readonly log: Logger
   readonly logDirectory: string
 }
@@ -47,6 +49,16 @@ export function createUpdatesDomain(
   // Only an installed build has `app-update.yml`; unpacked test builds do not update themselves.
   const installed = app.isPackaged && existsSync(join(process.resourcesPath, 'app-update.yml'))
 
+  /** The changelog that ships inside the app. */
+  const changelog = (): string => {
+    try {
+      return readFileSync(join(app.getAppPath(), 'CHANGELOG.md'), 'utf8')
+    } catch (error) {
+      ports.log.warn('Could not read the bundled changelog', error)
+      return ''
+    }
+  }
+
   const service = createUpdateService({
     currentVersion,
     updater: installed ? createElectronUpdaterPort(ports.log) : null,
@@ -56,14 +68,7 @@ export function createUpdatesDomain(
       process.resourcesPath ?? '',
       process.env['LOCALAPPDATA'] ?? userDataDir,
     ),
-    localNotes: (version) => {
-      try {
-        const changelog = readFileSync(join(app.getAppPath(), 'CHANGELOG.md'), 'utf8')
-        return changelogSection(changelog, version)
-      } catch {
-        return []
-      }
-    },
+    localNotes: (version) => changelogSection(changelog(), version),
     // Written by 0.1.0, which did not record the version it ran as.
     hadEarlierVersion: existsSync(join(userDataDir, 'updates-config.json')),
     emit: (state) => context.emit(UPDATES_EVENT.state, state),
@@ -153,9 +158,13 @@ export function createUpdatesDomain(
       [UPDATES_INVOKE.openLogs]: isEmpty,
       [UPDATES_INVOKE.rebuildLocal]: isEmpty,
       [UPDATES_INVOKE.relaunch]: isEmpty,
+      [UPDATES_INVOKE.getReleaseHistory]: isEmpty,
     },
     handlers: {
-      [UPDATES_INVOKE.getState]: current,
+      [UPDATES_INVOKE.getState]: () => {
+        ports.interfaceReady()
+        return current()
+      },
       [UPDATES_INVOKE.check]: async () => {
         await service.check()
         return current()
@@ -195,6 +204,7 @@ export function createUpdatesDomain(
         return problem === '' ? success() : failure('IO_ERROR', problem)
       },
       [UPDATES_INVOKE.rebuildLocal]: rebuildLocal,
+      [UPDATES_INVOKE.getReleaseHistory]: () => success(releaseHistory(changelog())),
       [UPDATES_INVOKE.relaunch]: () => {
         if (app.isPackaged || developer.rebuilding) {
           return failure('NOT_AVAILABLE', 'Nothing to restart for.')

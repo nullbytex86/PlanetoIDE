@@ -1,6 +1,5 @@
 /**
  * Live Preview URL contract and runtime validation. Pure functions, no dependencies.
- * FROZEN: change only through a CONTRACT CHANGE REQUEST.
  *
  * The iframe has an opaque origin, so neither side can rely on an origin alone:
  * - host accepts a message only if `event.source === iframe.contentWindow`, `event.origin === 'null'`

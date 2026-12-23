@@ -1,28 +1,25 @@
 /** The notification centre: application updates and, in development, rebuilding from source. */
-import { Bell, CircleCheck, Hammer, RotateCcw, Sparkles, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import {
+  Bell,
+  ChevronRight,
+  CircleCheck,
+  Hammer,
+  History,
+  RotateCcw,
+  Sparkles,
+  X,
+} from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { cx } from '../../components/ui/cx'
 import { Tooltip } from '../../components/ui/Tooltip'
+import { ReleaseHistory } from '../../features/updates/ReleaseHistory'
 import { ActionButton, UpdateCard } from '../../features/updates/UpdateCard'
 import { useT } from '../../i18n'
 import { tr } from '../../i18n/tr'
+import { useSnoozed } from '../../features/updates/useSnoozed'
 import { useUpdatesStore } from '../../state/updatesStore'
 import { useShellStore } from '../commands/shellStore'
-
-/** `true` until the time chosen with "Remind me later" has passed. */
-function useSnoozed(remindAt: string | null): boolean {
-  const [now, setNow] = useState(() => Date.now())
-  const until = remindAt === null ? 0 : Date.parse(remindAt)
-
-  useEffect(() => {
-    if (until === 0) return
-    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, until - Date.now()) + 50)
-    return () => clearTimeout(timer)
-  }, [until])
-
-  return now < until
-}
 
 export function NotificationBell() {
   useT()
@@ -32,7 +29,10 @@ export function NotificationBell() {
 
   const [anchor, setAnchor] = useState<{ top: number; right: number } | null>(null)
   const [toastClosedFor, setToastClosedFor] = useState<string | null>(null)
+  const [historyOpen, setHistoryOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
+  // The dialog is rendered at the end of the document: without this, Tab would not reach it.
+  const focusDialog = useCallback((node: HTMLDivElement | null) => node?.focus(), [])
   const snoozed = useSnoozed(state.remindAt)
 
   useEffect(() => {
@@ -111,10 +111,12 @@ export function NotificationBell() {
         createPortal(
           <div
             data-notifications-popover
+            ref={focusDialog}
+            tabIndex={-1}
             role="dialog"
             aria-label={label}
             style={anchor}
-            className="shadow-popover z-popover border-line-strong bg-popover text-fg app-no-drag fixed flex max-h-[min(34rem,80vh)] w-[370px] flex-col gap-2 overflow-y-auto rounded-[12px] border p-3"
+            className="shadow-popover z-popover border-line-strong bg-popover text-fg app-no-drag fixed flex max-h-[min(34rem,80vh)] w-[370px] flex-col gap-2 overflow-y-auto rounded-[12px] border p-3 outline-none *:shrink-0"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-body font-semibold">{label}</h2>
@@ -187,6 +189,27 @@ export function NotificationBell() {
                 </div>
               </div>
             )}
+
+            <div className="border-line bg-elevated rounded-[10px] border p-3">
+              <button
+                type="button"
+                aria-expanded={historyOpen}
+                onClick={() => setHistoryOpen(!historyOpen)}
+                className="text-body focus-visible:shadow-focus-inset flex w-full items-center gap-2 rounded-xs font-semibold outline-none"
+              >
+                <History aria-hidden="true" className="text-accent-purple size-4 shrink-0" />
+                <span className="flex-1 text-left">{tr('Release history')}</span>
+                <ChevronRight
+                  aria-hidden="true"
+                  className={cx('size-3.5 shrink-0', historyOpen && 'rotate-90')}
+                />
+              </button>
+              {historyOpen && (
+                <div className="mt-2">
+                  <ReleaseHistory />
+                </div>
+              )}
+            </div>
           </div>,
           document.body,
         )}

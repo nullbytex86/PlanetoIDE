@@ -430,7 +430,7 @@ export function ExplorerPanel({ onFileOpened, onOpenGitView }: ExplorerPanelProp
     if (change.kind === 'added' || change.kind === 'untracked') {
       return (
         <span className="rounded-[5px] border border-[#22C55E]/30 bg-[#22C55E]/15 px-1.5 py-[1px] text-[10px] font-medium text-[#4ADE80]">
-          Added
+          {tr('Added')}
         </span>
       )
     }

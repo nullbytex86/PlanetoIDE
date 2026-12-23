@@ -101,7 +101,10 @@ export function createUpdateService(options: UpdateServiceOptions) {
       recovery.clear()
       if (pending.from === currentVersion) {
         record({ from: pending.from, to: pending.to, outcome: 'failed' })
-        update({ phase: 'error', error: { code: 'install-failed', detail: pending.to } })
+        update({
+          phase: 'error',
+          error: { code: 'install-failed', detail: pending.to, during: 'install' },
+        })
       }
     }
 
@@ -134,12 +137,19 @@ export function createUpdateService(options: UpdateServiceOptions) {
     const release = state.release
     if (updater === null || release === null || state.phase === 'ready') return Promise.resolve()
     update({ phase: 'downloading', progress: null, error: null })
+    let unwanted = false
     downloading = updater
       .download((progress) => {
         // Past 100 % the updater still has to verify what it received.
         update({ phase: progress.percent >= 100 ? 'verifying' : 'downloading', progress })
       })
       .then(() => {
+        // The Beta channel was left while its prerelease was on the way.
+        unwanted = saved.preferences.channel === 'stable' && release.version.includes('-')
+        if (unwanted) {
+          update({ phase: 'idle', progress: null, release: null })
+          return
+        }
         save({ notes: { version: release.version, notes: release.notes } })
         update({ phase: 'ready', progress: null, remindAt: null })
       })
@@ -149,11 +159,12 @@ export function createUpdateService(options: UpdateServiceOptions) {
         update({
           phase: 'error',
           progress: null,
-          error: { code: classifyUpdateError(error, 'download'), detail },
+          error: { code: classifyUpdateError(error, 'download'), detail, during: 'download' },
         })
       })
       .finally(() => {
         downloading = null
+        if (unwanted) void check()
       })
     return downloading
   }
@@ -194,7 +205,7 @@ export function createUpdateService(options: UpdateServiceOptions) {
       update({
         phase: 'error',
         lastCheckedAt: saved.lastCheckedAt,
-        error: { code: classifyUpdateError(error, 'check'), detail },
+        error: { code: classifyUpdateError(error, 'check'), detail, during: 'check' },
       })
     }
   }
@@ -213,7 +224,10 @@ export function createUpdateService(options: UpdateServiceOptions) {
     clearTimeout(startup)
     clearInterval(interval)
     if (updater === null || !saved.preferences.autoCheck) return
-    startup = setTimeout(() => void check(), STARTUP_CHECK_DELAY_MS)
+    startup = setTimeout(() => {
+      // The report of a failed installation is not replaced before it can be read.
+      if (state.error?.code !== 'install-failed') void check()
+    }, STARTUP_CHECK_DELAY_MS)
     interval = setInterval(() => void check(), CHECK_INTERVAL_MS)
   }
 

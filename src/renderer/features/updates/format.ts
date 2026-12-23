@@ -25,6 +25,8 @@ export function formatDate(iso: string, locale: AppLocale, withTime = false): st
   if (Number.isNaN(date.getTime())) return iso
   return new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
+    // A date without a time is midnight UTC, which local time would show as the day before.
+    ...(/^\d{4}-\d{2}-\d{2}$/.test(iso) && { timeZone: 'UTC' }),
     ...(withTime && { timeStyle: 'short' }),
   }).format(date)
 }

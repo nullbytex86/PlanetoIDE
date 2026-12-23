@@ -41,7 +41,7 @@ import {
   renameNodes,
   updateDirectory,
 } from '../services/workspaceTree'
-import { tr } from '../i18n/tr'
+import { polishCount, tr } from '../i18n/tr'
 import { useSettingsStore } from './settingsStore'
 
 /** A request to the editor to show and select a range, e.g. a search result. */
@@ -135,10 +135,13 @@ function failure<T>(code: OperationErrorCode, message: string): OperationResult<
 const failed = <T>(error: OperationError): OperationResult<T> => ({ ok: false, error })
 const stale = <T>() => failure<T>('STALE_WORKSPACE', tr('The folder is no longer open.'))
 const notInDemo = <T>() =>
-  failure<T>('NOT_AVAILABLE', 'Not available in the demo project: nothing is written to disk.')
+  failure<T>('NOT_AVAILABLE', tr('Not available in the demo project: nothing is written to disk.'))
 const notOpen = <T>() => failure<T>('NOT_FOUND', tr('The file is not open.'))
 const notText = <T>(name: string) =>
-  failure<T>('UNSUPPORTED_CONTENT', `${name} cannot be opened: it is a link or not a text file.`)
+  failure<T>(
+    'UNSUPPORTED_CONTENT',
+    tr('{0} cannot be opened: it is a link or not a text file.', name),
+  )
 
 /** A rejected IPC call becomes a result, like every other expected failure. */
 async function call<T>(operation: () => Promise<OperationResult<T>>): Promise<OperationResult<T>> {
@@ -291,6 +294,8 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get, store) => {
   /** Forgets the current project; everything in flight for it becomes stale. */
   const reset = (patch: Partial<WorkspaceStore>): void => {
     generation += 1
+    // A restore that was in flight for the old project no longer counts.
+    restoring = false
     savedContent.clear()
     listings.clear()
     pendingSaves.clear()
@@ -456,9 +461,11 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get, store) => {
       .filter((document) => document !== null)
     set((state) => {
       const openDocuments = [
-        ...restored.map(
-          (document) => state.openDocuments.find((open) => open.path === document.path) ?? document,
-        ),
+        // Recovered edits win over a tab opened meanwhile, unless that one was typed into.
+        ...restored.map((document) => {
+          const open = state.openDocuments.find((tab) => tab.path === document.path)
+          return open && (open.isDirty || !document.isDirty) ? open : document
+        }),
         ...state.openDocuments.filter((open) => !restored.some((d) => d.path === open.path)),
       ]
       const active =
@@ -475,9 +482,8 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get, store) => {
         notice:
           missing > 0
             ? tr(
-                '{0} {1} from the last session could not be reopened.',
-                missing,
-                missing === 1 ? 'file' : 'files',
+                '{0} from the last session could not be reopened.',
+                polishCount(missing, 'file') ?? `${missing} ${missing === 1 ? 'file' : 'files'}`,
               )
             : state.notice,
       }
@@ -593,8 +599,7 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get, store) => {
         project,
         session: restoreTabs ? session : { ...session, openPaths: [], activePath: null },
       })
-    }
-    else {
+    } else {
       await loadDemo()
       if (!result.ok && started === generation) set({ notice: result.error.message })
     }
@@ -643,7 +648,9 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get, store) => {
       if (!result.ok) {
         if (result.error.code === 'NOT_FOUND') patchDisk(path, { diskVersion: null })
         else if (result.error.code !== 'STALE_WORKSPACE') {
-          set({ notice: `${document.name} could not be checked: ${result.error.message}` })
+          set({
+            notice: tr('{0} could not be checked: {1}', document.name, result.error.message),
+          })
         }
         return
       }
@@ -697,7 +704,7 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get, store) => {
       const document = documentAt(path)
       if (!document?.disk) return notOpen()
       if (document.isReadOnly) {
-        return failure('PERMISSION_DENIED', `${document.name} is read-only.`)
+        return failure('PERMISSION_DENIED', tr('{0} is read-only.', document.name))
       }
       const { baseVersion, diskVersion, eol, hasBom } = document.disk
       if (!overwrite && !document.isDirty && diskVersion === baseVersion) {
@@ -749,7 +756,7 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get, store) => {
       const reason = read.ok ? tr('it is not a text file.') : read.error.message
       return failure(
         'UNSUPPORTED_CONTENT',
-        `Saved ${nameOf(target)}, but it cannot be opened: ${reason}`,
+        tr('Saved {0}, but it cannot be opened: {1}', nameOf(target), reason),
       )
     }
     const open = documentAt(target)
@@ -786,7 +793,7 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get, store) => {
       const document = documentAt(path)
       if (!document?.disk) return notOpen()
       if (isSame && document.isReadOnly) {
-        return failure('PERMISSION_DENIED', `${document.name} is read-only.`)
+        return failure('PERMISSION_DENIED', tr('{0} is read-only.', document.name))
       }
       const name = nameOf(target)
       if (!isSame && documentAt(target)?.isDirty) {
@@ -863,13 +870,15 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get, store) => {
     if (get().isSwitching) return failure('CANCELLED', tr('Another folder is being opened.'))
     // Raised before the unsaved check, so that nothing can be typed after it.
     set({ isSwitching: true })
+    // Recovered edits that are not on screen yet were not asked about, so their backup stays.
+    const halfRestored = restoring
     try {
       const confirmed = await confirmDiscard()
       if (!confirmed.ok) return confirmed
       // Saved or given up on by choice.
       clearTimeout(backupTimer)
       backupTimer = undefined
-      await sendBackups([])
+      if (!halfRestored) await sendBackups([])
       backupSent = null
       await flushSession()
       return await action()

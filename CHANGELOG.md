@@ -15,13 +15,28 @@ its GitHub release and is what the app shows in "What's New".
 - Automatic updates from GitHub Releases: checks after start and every four hours, background and
   differential download with progress, speed and time left, integrity verification.
 - Update card in the notification centre with release notes, "Restart and update",
-  "Install on close" and "Remind me later".
+  "Install on quit" and "Remind me later".
+- Release history in the notification centre and in the settings, available offline.
 - "What's New" window after an update.
 - Settings tabs "Updates" (channel Stable or Beta, history, logs) and "About PlanetoIDE".
 - Return to the previous version when an update does not start.
 - Recovery of unsaved changes after a crash or power loss.
 - Opening a folder from the command line, also in an already running window.
 - Rotating log files.
+
+### Performance
+
+- The installed app starts directly; the former portable `.exe` unpacked itself at every start.
+- Translations of compiler messages that the interface cannot show, and build leftovers of the
+  terminal library, are no longer shipped.
+
+### Security
+
+- An API key is only sent over HTTPS or to a server on this computer, never follows a redirect,
+  is no longer part of a web address, and is removed when the provider's server changes.
+- Programs of Windows are started by their full path, so that a file placed in an opened folder
+  cannot take their place.
+- The executable ignores `NODE_OPTIONS` and `--inspect` and runs only the packaged, verified code.
 
 ### Changed
 
@@ -31,17 +46,30 @@ its GitHub release and is what the app shows in "What's New".
 
 ### Fixed
 
+- A prompt restored from the history is shown in the AI composer again, as is the reason why
+  a request failed.
 - Some labels of the Explorer and the AI panel were shown in Polish in the English interface.
 - The process could stay in the background after the window was closed when Discord was not
   running.
+- Several labels stayed in English in the Polish interface.
+- A failed installation of an update stays reported, and a failed return to the previous
+  version no longer closes the app without a word.
 
 ### Removed
 
 - The portable `.exe`. Settings made with it are picked up by the installed app.
 - The configurable release repository: updates come only from the official one.
+- Menu entries and shortcuts of the Live Preview panel, which has not been shown since 0.1.0.
 
 ## [0.1.0]
 
-First public release: Monaco editor with tabs and command palette, TypeScript language support,
-search in files, integrated terminal and Git, embedded AI tools, Spotify Desktop player, Discord
-Rich Presence, English and Polish interface.
+First public release.
+
+### Added
+
+- Monaco editor with tabs and a command palette.
+- TypeScript language support and search in files.
+- Integrated terminal and Git.
+- Embedded AI tools.
+- Spotify Desktop player and Discord Rich Presence.
+- English and Polish interface.

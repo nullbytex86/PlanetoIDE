@@ -96,7 +96,7 @@ test('stays open when Save All runs into an outside change', async ({ planeto, s
   expect(await textOf(file)).toBe('outside\n')
 })
 
-test.fixme('switching folders shows the right main.js, also from Recent Folders', async ({
+test('switching folders shows the right main.js, also from Recent Folders', async ({
   planeto: { app, page, errors },
   sandbox,
 }) => {
@@ -107,9 +107,9 @@ test.fixme('switching folders shows the right main.js, also from Recent Folders'
     await expect(editorText(page)).toContainText(marker)
   }
   const recent = async (name: string) => {
-    await toolbar(page, 'Recent Folders').click()
+    await toolbar(page, 'File actions').click()
     await page
-      .getByRole('menu', { name: 'Recent folders' })
+      .getByRole('menu', { name: 'File actions' })
       .getByRole('menuitem', { name: new RegExp(`^${name}`) })
       .click()
     await expect(tree(page, name)).toBeVisible()
@@ -129,12 +129,12 @@ test.fixme('switching folders shows the right main.js, also from Recent Folders'
   await recent('beta')
   await expect(editorText(page)).toContainText('BETA_MARKER')
 
-  await toolbar(page, 'Recent Folders').click()
+  await toolbar(page, 'File actions').click()
   await page.getByRole('menuitem', { name: 'Close Folder' }).click()
   await expect(tree(page, 'Workspace')).toBeVisible()
-  // The demo main.js, whether shown from its header or scrolled to the damping widget.
-  await expect(tab(page, 'main.js')).toBeVisible()
-  await expect(editorText(page)).toContainText(/Retro\s+Orbitals|friction/)
+  // The demo's own main document is back.
+  await expect(tab(page, 'app.ts')).toBeVisible()
+  await expect(editorText(page)).toContainText('startApp')
   await expect(editorText(page)).not.toContainText('BETA_MARKER')
   expect(await otherDialogs(app)).toEqual([])
   expect(errors).toEqual([])
@@ -161,14 +161,14 @@ test('asks about unsaved files before another folder replaces them', async ({
   expect(await textOf(file)).toBe(MINE)
 })
 
-test.fixme('offers no Save for unsaved demo edits when a folder is opened', async ({
+test('offers no Save for unsaved demo edits when a folder is opened', async ({
   planeto: { app, page },
   sandbox,
 }) => {
   const folder = await sandbox.folder('alpha', { 'a.txt': 'a' })
-  await expect(editorText(page)).toContainText('friction')
+  await expect(editorText(page)).toContainText('startApp')
   await typeFirstLine(page, '// demo edit')
-  await expect(dirtyTab(page, 'main.js')).toBeVisible()
+  await expect(dirtyTab(page, 'app.ts')).toBeVisible()
   await answerWith(app, "Don't Save")
   await openFolder(app, page, folder, 'alpha')
   expect(await askedDialogs(app)).toEqual([
@@ -176,7 +176,7 @@ test.fixme('offers no Save for unsaved demo edits when a folder is opened', asyn
   ])
 })
 
-test.fixme('restores the folder, tabs and active file after a restart', async ({
+test('restores the folder, tabs and active file after a restart', async ({
   playwright: { _electron },
 }) => {
   const profile = await createProfile()
@@ -218,7 +218,9 @@ test.fixme('restores the folder, tabs and active file after a restart', async ({
     const second = await start()
     await showExplorer(second.page)
     await expect(tree(second.page, 'alpha')).toBeVisible()
-    await expect(second.page.getByRole('banner')).toContainText('alpha')
+    await expect(second.page.getByRole('contentinfo', { name: 'Status Bar' })).toContainText(
+      'alpha',
+    )
     await expect(tab(second.page, 'main.js')).toBeVisible()
     await expect(tab(second.page, 'app.ts')).toHaveAttribute('aria-selected', 'true')
     await expect(row(second.page, 'src')).toHaveAttribute('aria-expanded', 'true')
@@ -227,7 +229,7 @@ test.fixme('restores the folder, tabs and active file after a restart', async ({
     expect(second.errors).toEqual([])
 
     // A closed folder is not reopened.
-    await toolbar(second.page, 'Recent Folders').click()
+    await toolbar(second.page, 'File actions').click()
     await second.page.getByRole('menuitem', { name: 'Close Folder' }).click()
     await expect(tree(second.page, 'Workspace')).toBeVisible()
     await quit()
@@ -235,7 +237,7 @@ test.fixme('restores the folder, tabs and active file after a restart', async ({
     const third = await start()
     await showExplorer(third.page)
     await expect(tree(third.page, 'Workspace')).toBeVisible()
-    await toolbar(third.page, 'Recent Folders').click()
+    await toolbar(third.page, 'File actions').click()
     await expect(third.page.getByRole('menuitem', { name: /^alpha/ })).toBeVisible()
   } finally {
     if (running) await releaseApp(running.app)

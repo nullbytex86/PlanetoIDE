@@ -7,6 +7,7 @@ import {
   changelogSection,
   classifyUpdateError,
   compareVersions,
+  releaseHistory,
   releaseNoteLines,
 } from '../../../src/main/updates/support'
 import { DEFAULT_UPDATE_PREFERENCES } from '../../../src/shared/updates'
@@ -111,10 +112,65 @@ describe('recovery', () => {
     expect(recovery.canRollBack()).toBe(false)
   })
 
+  it('keeps offering the rollback when the previous installer cannot be started', async () => {
+    const userData = await temporaryDirectory()
+    const cache = join(userData, 'cache')
+    await mkdir(cache)
+    await writeFile(join(cache, 'installer.exe'), 'not a program')
+    const recovery = createRecovery(userData)
+    recovery.prepare('1.0.0', '1.1.0', cache)
+    const pending = { from: '1.0.0', to: '1.1.0', launches: 3 }
+    await expect(recovery.rollBack(pending)).rejects.toThrow()
+    expect(recovery.pending()).not.toBeNull()
+    expect(recovery.takeRolledBack()).toBeNull()
+  })
+
   it('reads the cache folder name of the installed app', async () => {
     const resources = await temporaryDirectory()
     expect(updaterCacheDirectory(resources, 'L')).toBe(join('L', 'planetoide-updater'))
     await writeFile(join(resources, 'app-update.yml'), "updaterCacheDirName: 'other'\r\n")
     expect(updaterCacheDirectory(resources, 'L')).toBe(join('L', 'other'))
+  })
+})
+
+describe('release history', () => {
+  it('lists every version of the changelog with its date and notes', () => {
+    const changelog =
+      '# Changelog\n\n## [Unreleased]\n\n## [0.2.0] - 2026-12-23\n\n### Fixed\n\n- One\n\n## [0.1.0]\n\nFirst.\n'
+    expect(releaseHistory(changelog)).toEqual([
+      {
+        version: '0.2.0',
+        date: '2026-12-23',
+        notes: [
+          { kind: 'heading', text: 'Fixed' },
+          { kind: 'item', text: 'One' },
+        ],
+      },
+      { version: '0.1.0', date: null, notes: [{ kind: 'text', text: 'First.' }] },
+    ])
+  })
+
+  it('keeps a character reference that is out of range instead of failing', () => {
+    expect(releaseNoteLines('- a &#9999999999; b')).toEqual([
+      { kind: 'item', text: 'a &#9999999999; b' },
+    ])
+  })
+})
+
+describe('release note parsing', () => {
+  it('joins wrapped bullets and keeps placeholders in angle brackets', () => {
+    const lines = releaseNoteLines(
+      '### Added\n\n- Installer `Setup-<version>.exe`: per user,\n  with a shortcut.\n- Second.\n',
+    )
+    expect(lines).toEqual([
+      { kind: 'heading', text: 'Added' },
+      { kind: 'item', text: 'Installer Setup-<version>.exe: per user, with a shortcut.' },
+      { kind: 'item', text: 'Second.' },
+    ])
+  })
+
+  it('reports a proxy that cannot be reached as being offline', () => {
+    const error = new Error('net::ERR_PROXY_CONNECTION_FAILED')
+    expect(classifyUpdateError(error, 'check')).toBe('offline')
   })
 })

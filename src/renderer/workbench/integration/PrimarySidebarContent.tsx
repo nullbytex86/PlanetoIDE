@@ -162,7 +162,7 @@ function ExplorerWithMap() {
           </h2>
           <p className="mt-1 flex items-center gap-1.5 text-[11.5px] text-[#999BA8]">
             <span className="truncate">
-              {project.source === 'demo' ? 'Workspace:' : project.name}
+              {project.source === 'demo' ? tr('Workspace:') : project.name}
             </span>
             {project.source === 'demo' && (
               <span className="rounded-[5px] border border-[rgba(255,255,255,0.1)] bg-[#1A1B21] px-1.5 py-[1px] text-[10px] font-medium text-[#E4E6EB]">

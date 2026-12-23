@@ -28,7 +28,7 @@ const exists = (path: string): Promise<boolean> =>
     () => false,
   )
 
-test.fixme('opens a real folder, lists it lazily and opens its files', async ({
+test('opens a real folder, lists it lazily and opens its files', async ({
   planeto: { app, page, errors },
   sandbox,
 }) => {
@@ -36,7 +36,7 @@ test.fixme('opens a real folder, lists it lazily and opens its files', async ({
     'main.js': 'const ALPHA_MARKER = 1\n',
     'src/app.ts': 'export const NESTED_MARKER = 2\n',
   })
-  const banner = page.getByRole('banner')
+  const statusBar = page.getByRole('contentinfo', { name: 'Status Bar' })
   await showExplorer(page)
 
   // A cancelled folder dialog changes nothing.
@@ -45,8 +45,8 @@ test.fixme('opens a real folder, lists it lazily and opens its files', async ({
   await expect(tree(page, 'Workspace')).toBeVisible()
 
   await openFolder(app, page, folder, 'alpha')
-  await expect(banner).toContainText('alpha')
-  await expect(banner.getByText('Demo', { exact: true })).toHaveCount(0)
+  await expect(statusBar).toContainText('alpha')
+  await expect(statusBar.getByText('Demo', { exact: true })).toHaveCount(0)
   await expect(sidebar(page).getByRole('treeitem')).toHaveCount(2)
   await expect(row(page, 'src')).toHaveAttribute('aria-expanded', 'false')
   await expect(row(page, 'src/app.ts')).toHaveCount(0)
@@ -85,7 +85,7 @@ test('opens a folder from the File menu and with Ctrl+O', async ({
   await expect(row(page, 'a.txt')).toHaveCount(0)
 })
 
-test.fixme('creates files and folders on disk and refuses bad names', async ({
+test('creates files and folders on disk and refuses bad names', async ({
   planeto: { app, page, errors },
   sandbox,
 }) => {

@@ -28,6 +28,7 @@
 - Obsługa TypeScript i JavaScript przez serwer językowy (LSP).
 - Wyszukiwanie w plikach całego projektu.
 - Przywracanie otwartych plików po restarcie i niezapisanych zmian po awarii.
+- Historia wydań (nowe funkcje, poprawki, optymalizacje) pod dzwonkiem i w ustawieniach, także bez internetu.
 
 **Projekt**
 
@@ -50,11 +51,11 @@
 
 ## Wymagania systemowe
 
-| | |
-|---|---|
-| System | Windows 10 lub Windows 11, 64-bit (x64) |
-| Instalator | ok. 118 MB do pobrania |
-| Uprawnienia | zwykłe konto użytkownika; administrator nie jest potrzebny |
+|             |                                                                 |
+| ----------- | --------------------------------------------------------------- |
+| System      | Windows 10 lub Windows 11, 64-bit (x64)                         |
+| Instalator  | ok. 120 MB do pobrania                                          |
+| Uprawnienia | zwykłe konto użytkownika; administrator nie jest potrzebny      |
 | Opcjonalnie | Git (panel Git), wybrane narzędzia AI, Spotify Desktop, Discord |
 
 ## Instalacja
@@ -128,21 +129,23 @@ W trybie `npm run dev`, po otwarciu źródeł PlanetoIDE, dzwonek pozwala przebu
 
 1. Ustaw numer w `package.json` i `package-lock.json`: `npm version <wersja> --no-git-tag-version`.
 2. Dodaj sekcję `## [<wersja>]` w [CHANGELOG.md](CHANGELOG.md). Trafi do opisu wydania i okna „Co nowego”.
-3. Zatwierdź zmiany, wypchnij gałąź i poczekaj na zielone CI.
+3. Zatwierdź zmiany, otwórz pull request do `main` i poczekaj na zielone CI.
 4. Utwórz i wypchnij tag: `git tag v<wersja> && git push origin v<wersja>`.
 
 Workflow [`release.yml`](.github/workflows/release.yml) sprawdza zgodność tagu z `package.json`, uruchamia typecheck, lint i testy, buduje instalator, liczy sumy SHA-256 i publikuje wydanie dopiero po wgraniu wszystkich plików: instalatora, `.blockmap`, `latest.yml` i `SHA256SUMS.txt`. Opublikowanego wydania nie nadpisuje.
 
-**Kanał Beta:** wersja z przyrostkiem, np. `0.3.0-beta.1`, staje się wydaniem prerelease z metadanymi `beta.yml`.
+**Próba bez publikacji:** w zakładce Actions uruchom workflow Release przyciskiem **Run workflow**. Zbuduje i sprawdzi pliki wydania i zachowa je jako artefakt, ale nie utworzy wydania. Lokalnie te same sprawdzenia wykonuje `node scripts/release-files.mjs` po `npm run package:win`.
+
+**Kanał Beta:** wersja z przyrostkiem, np. `0.3.0-beta.1`, staje się wydaniem prerelease.
 
 ### Podpis cyfrowy
 
 Projekt **nie ma obecnie certyfikatu** do podpisywania kodu. Aby go włączyć, dodaj w repozytorium sekrety GitHub Actions:
 
-| Sekret | Zawartość |
-|---|---|
-| `WINDOWS_CERTIFICATE` | certyfikat `.pfx` zakodowany w Base64 |
-| `WINDOWS_CERTIFICATE_PASSWORD` | hasło do certyfikatu |
+| Sekret                         | Zawartość                             |
+| ------------------------------ | ------------------------------------- |
+| `WINDOWS_CERTIFICATE`          | certyfikat `.pfx` zakodowany w Base64 |
+| `WINDOWS_CERTIFICATE_PASSWORD` | hasło do certyfikatu                  |
 
 Gdy sekrety istnieją, workflow podpisuje pliki i przerywa publikację, jeśli podpis jest nieprawidłowy. Certyfikatu ani hasła nie dodawaj do repozytorium.
 
@@ -151,7 +154,6 @@ Gdy sekrety istnieją, workflow podpisuje pliki i przerywa publikację, jeśli p
 Kierunki rozwoju, bez obiecanych terminów:
 
 - [ ] Podpis cyfrowy instalatora i aplikacji.
-- [ ] Przywrócenie wyłączonych testów end-to-end.
 - [ ] Sprawdzenie instalatora i aktualizacji na Windows 11.
 - [ ] Obsługa serwerów językowych innych niż TypeScript.
 - [ ] Wersje dla Linuksa i macOS.
@@ -160,11 +162,10 @@ Kierunki rozwoju, bez obiecanych terminów:
 
 - Tylko Windows x64.
 - Pliki wydania nie są podpisane cyfrowo.
-- Część testów end-to-end jest wyłączona (`test.fixme`), bo opisuje poprzedni układ interfejsu.
 
 ## Dokumentacja i udział
 
-- [Architektura](docs/ARCHITECTURE.md), [system projektowy](docs/DESIGN_SYSTEM.md), [testowanie](docs/TESTING.md)
+- [Architektura](docs/ARCHITECTURE.md), [testowanie](docs/TESTING.md)
 - [Jak zgłaszać błędy i testować](CONTRIBUTING.md)
 - [Zgłaszanie podatności](SECURITY.md)
 

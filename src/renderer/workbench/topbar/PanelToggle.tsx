@@ -18,8 +18,8 @@ export function PanelToggle({ panel, name, icon }: PanelToggleProps) {
 
   return (
     <IconButton
-      label={name}
-      tooltip={`${onScreen ? tr('Hide') : tr('Show')} ${name} (${PANEL_SHORTCUTS[panel]})`}
+      label={tr(name)}
+      tooltip={`${onScreen ? tr('Hide') : tr('Show')} ${tr(name)} (${PANEL_SHORTCUTS[panel]})`}
       icon={icon}
       aria-pressed={onScreen}
       className="aria-pressed:after:left-2 aria-pressed:after:right-2 relative aria-pressed:after:absolute aria-pressed:after:bottom-0.5 aria-pressed:after:h-0.5 aria-pressed:after:rounded-full aria-pressed:after:bg-current"

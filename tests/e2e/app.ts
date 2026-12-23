@@ -24,6 +24,18 @@ export interface RunningApp {
   readonly errors: string[]
 }
 
+/** Attaches the first bundled skill to the AI composer, which is shown once it has context. */
+export async function attachSkill(page: Page): Promise<void> {
+  await page
+    .getByRole('navigation', { name: 'Activity Bar' })
+    .getByRole('button', { name: 'Skills', exact: true })
+    .click()
+  const sidebar = page.locator('#primary-sidebar')
+  await sidebar.getByRole('button', { name: 'Install' }).first().click()
+  await sidebar.getByRole('tab', { name: /Installed/ }).click()
+  await sidebar.getByRole('button', { name: 'Use in AI' }).first().click()
+}
+
 export const createProfile = (): Promise<string> => mkdtemp(join(tmpdir(), 'planeto-e2e-'))
 
 export const removeProfile = (profile: string): Promise<void> =>

@@ -11,6 +11,8 @@ import {
 import { failure, success } from '../core/ipc-guard'
 import type { ToolDomain } from '../core/tool-domain'
 
+// Far above what the board produces; stops a faulty renderer from filling the disk.
+const MAX_TASKS_BYTES = 8 * 1024 * 1024
 const isEmpty = (args: readonly unknown[]): args is [] => args.length === 0
 
 function isSnapshot(args: readonly unknown[]): args is [TasksSnapshot] {
@@ -52,9 +54,13 @@ export function createTasksDomain(userDataDir: string): ToolDomain<TasksInvokeMa
       },
       [TASKS_INVOKE.save]: async (snapshot) => {
         try {
+          const json = JSON.stringify(snapshot, null, 2)
+          if (Buffer.byteLength(json) > MAX_TASKS_BYTES) {
+            return failure('TOO_LARGE', 'Tasks exceed the 8 MB limit.')
+          }
           await mkdir(userDataDir, { recursive: true })
           const tmp = `${filePath}.tmp`
-          await writeFile(tmp, JSON.stringify(snapshot, null, 2), 'utf8')
+          await writeFile(tmp, json, 'utf8')
           await rename(tmp, filePath)
           return success()
         } catch {

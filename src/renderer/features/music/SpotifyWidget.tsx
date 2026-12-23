@@ -22,6 +22,7 @@ import { Tooltip } from '../../components/ui/Tooltip'
 import { useT } from '../../i18n'
 import { planeto } from '../../services/planeto'
 import { useMusicStore } from '../../state/musicStore'
+import { tr } from '../../i18n/tr'
 
 const HEIGHT_STORAGE_KEY = 'planeto.spotify.height'
 const DEFAULT_HEIGHT = 164
@@ -462,7 +463,7 @@ export function SpotifyWidget() {
           role="separator"
           tabIndex={0}
           aria-orientation="horizontal"
-          aria-label="Resize Spotify player"
+          aria-label={tr('Resize Spotify player')}
           aria-valuemin={MIN_HEIGHT}
           aria-valuemax={MAX_HEIGHT}
           aria-valuenow={height}
@@ -775,7 +776,7 @@ export function SpotifyWidget() {
                 max={activeDur || 1}
                 step={0.5}
                 disabled={!hasTimeline}
-                aria-label="Track progress"
+                aria-label={tr('Track progress')}
                 value={activePos}
                 onPointerDown={() => {
                   isScrubbingRef.current = true

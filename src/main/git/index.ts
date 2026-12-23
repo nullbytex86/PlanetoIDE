@@ -1,4 +1,4 @@
-/** Git source control (PHASE 4): the IPC domain. Owner: git-engineer. */
+/** Git source control (PHASE 4): the IPC domain. */
 import {
   GIT_INVOKE,
   GIT_INVOKE_ALLOWLIST,

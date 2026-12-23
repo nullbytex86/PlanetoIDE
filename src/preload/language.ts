@@ -1,4 +1,4 @@
-/** `window.planeto.language`. Owner: language-engineer. */
+/** `window.planeto.language`. */
 import {
   LANGUAGE_EVENT,
   LANGUAGE_INVOKE,
