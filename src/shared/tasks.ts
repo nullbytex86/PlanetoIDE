@@ -1,4 +1,4 @@
-import type { OperationResult } from './types'
+import type { OperationResult, Unsubscribe } from './types'
 
 export const TASK_STATUSES = ['ideas', 'todo', 'in-progress', 'review', 'completed'] as const
 export type TaskStatus = (typeof TASK_STATUSES)[number]
@@ -59,19 +59,70 @@ export const EMPTY_TASKS_SNAPSHOT: TasksSnapshot = {
   tasks: [],
 }
 
+/** Terminal agents that can edit the project on their own. */
+export const TASK_AGENTS = ['claude', 'codex'] as const
+export type TaskAgent = (typeof TASK_AGENTS)[number]
+
+export const TASK_PROMPT_LIMIT = 20_000
+
+export interface TaskAgentRunRequest {
+  readonly workspaceId: string
+  readonly runId: string
+  readonly agent: TaskAgent
+  readonly prompt: string
+}
+
+export interface TaskAgentProgressEvent {
+  readonly runId: string
+  readonly text: string
+}
+
+export interface TaskAgentDoneEvent {
+  readonly runId: string
+  readonly ok: boolean
+  readonly error?: string
+}
+
 export const TASKS_INVOKE = {
   load: 'tasks:load',
   save: 'tasks:save',
+  runAgent: 'tasks:run-agent',
+  stopAgent: 'tasks:stop-agent',
 } as const
 
-export const TASKS_INVOKE_ALLOWLIST = [TASKS_INVOKE.load, TASKS_INVOKE.save] as const
+export const TASKS_EVENT = {
+  agentProgress: 'tasks:agent-progress',
+  agentDone: 'tasks:agent-done',
+} as const
+
+export const TASKS_INVOKE_ALLOWLIST = [
+  TASKS_INVOKE.load,
+  TASKS_INVOKE.save,
+  TASKS_INVOKE.runAgent,
+  TASKS_INVOKE.stopAgent,
+] as const
 
 export interface TasksInvokeMap {
   [TASKS_INVOKE.load]: { args: []; result: OperationResult<TasksSnapshot> }
   [TASKS_INVOKE.save]: { args: [snapshot: TasksSnapshot]; result: OperationResult }
+  /** `started: false` when the user said no in the confirmation dialog. */
+  [TASKS_INVOKE.runAgent]: {
+    args: [request: TaskAgentRunRequest]
+    result: OperationResult<{ readonly started: boolean }>
+  }
+  [TASKS_INVOKE.stopAgent]: { args: [runId: string]; result: OperationResult }
+}
+
+export interface TasksEventMap {
+  [TASKS_EVENT.agentProgress]: { args: [event: TaskAgentProgressEvent] }
+  [TASKS_EVENT.agentDone]: { args: [event: TaskAgentDoneEvent] }
 }
 
 export interface PlanetoTasksApi {
   load(): Promise<OperationResult<TasksSnapshot>>
   save(snapshot: TasksSnapshot): Promise<OperationResult>
+  runAgent(request: TaskAgentRunRequest): Promise<OperationResult<{ readonly started: boolean }>>
+  stopAgent(runId: string): Promise<OperationResult>
+  onAgentProgress(listener: (event: TaskAgentProgressEvent) => void): Unsubscribe
+  onAgentDone(listener: (event: TaskAgentDoneEvent) => void): Unsubscribe
 }

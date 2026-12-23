@@ -220,7 +220,10 @@ function start(): void {
         () => createAiDomain(createToolContext(ports), app.getPath('userData')),
         registerToolDomain,
       )
-      domains.install(() => createTasksDomain(app.getPath('userData')), registerToolDomain)
+      domains.install(
+        () => createTasksDomain(createToolContext(ports), app.getPath('userData')),
+        registerToolDomain,
+      )
       domains.install(
         () => createSkillsDomain(app.getPath('userData'), () => mainWindow),
         registerToolDomain,

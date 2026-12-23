@@ -11,8 +11,10 @@ import { useEffect, useState } from 'react'
 import { cx } from '../../components/ui/cx'
 import { IconButton } from '../../components/ui/IconButton'
 import { useT } from '../../i18n'
+import { useTaskAgentStore } from '../../state/taskAgentStore'
 import { useTasksStore } from '../../state/tasksStore'
 import { tr } from '../../i18n/tr'
+import { TaskAgentSelect, TaskRunStatus } from './TaskAgent'
 
 const PRIORITY_BADGE: Readonly<Record<TaskPriority, string>> = {
   low: 'text-fg-secondary border-line',
@@ -33,7 +35,7 @@ export function TasksSidebar() {
   const addTask = useTasksStore((state) => state.addTask)
   const moveTask = useTasksStore((state) => state.moveTask)
   const deleteTask = useTasksStore((state) => state.deleteTask)
-  const sendTaskToAi = useTasksStore((state) => state.sendTaskToAi)
+  const implement = useTaskAgentStore((state) => state.implement)
 
   const [addingProject, setAddingProject] = useState(false)
   const [projectName, setProjectName] = useState('')
@@ -162,6 +164,7 @@ export function TasksSidebar() {
             ))}
           </select>
         </div>
+        <TaskAgentSelect />
       </div>
 
       <div className="min-h-0 flex-1 overflow-auto p-2">
@@ -194,7 +197,7 @@ export function TasksSidebar() {
                         type="button"
                         aria-label={tr('Implement {0} with AI', task.title)}
                         title={tr('Implement with AI')}
-                        onClick={() => sendTaskToAi(task.id, 'implement')}
+                        onClick={() => void implement(task.id)}
                         className="text-accent-purple hover:bg-accent-fill flex size-6 items-center justify-center rounded-sm"
                       >
                         <Sparkles aria-hidden="true" className="size-3.5" />
@@ -236,6 +239,7 @@ export function TasksSidebar() {
                       ))}
                     </select>
                   </div>
+                  <TaskRunStatus taskId={task.id} />
                 </li>
               )
             })}

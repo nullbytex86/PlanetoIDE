@@ -961,4 +961,16 @@ export const PL_TEXT: Record<string, string> = {
   'A name cannot end with a dot or a space.': 'Nazwa nie może kończyć się kropką ani spacją.',
   'This name is reserved by Windows.': 'Ta nazwa jest zarezerwowana przez system Windows.',
   'The .git folder is managed by Git.': 'Folderem .git zarządza Git.',
+
+  // AI tasks
+  'Open a project folder first.': 'Najpierw otwórz folder projektu.',
+  'Save your changes first, so the AI works on the current files.':
+    'Najpierw zapisz zmiany, żeby AI pracowało na aktualnych plikach.',
+  'AI is already working on another task.': 'AI pracuje już nad innym zadaniem.',
+  'AI agent for tasks': 'Agent AI do zadań',
+  'AI is working…': 'AI pracuje…',
+  'Done by AI, check the changes': 'Zrobione przez AI, sprawdź zmiany',
+  'AI did not finish': 'AI nie dokończyło',
+  'Stop AI': 'Zatrzymaj AI',
+  'Hide AI result': 'Ukryj wynik AI',
 }

@@ -24,8 +24,10 @@ import { cx } from '../../components/ui/cx'
 import { IconButton } from '../../components/ui/IconButton'
 import { Modal } from '../../components/ui/Modal'
 import { useT } from '../../i18n'
+import { useTaskAgentStore } from '../../state/taskAgentStore'
 import { useTasksStore } from '../../state/tasksStore'
 import { tr } from '../../i18n/tr'
+import { TaskAgentSelect, TaskRunStatus } from './TaskAgent'
 
 const STATUS_LABELS: Readonly<Record<TaskStatus, string>> = {
   ideas: tr('Ideas'),
@@ -55,7 +57,7 @@ function TaskCard({
 }) {
   const moveTask = useTasksStore((state) => state.moveTask)
   const deleteTask = useTasksStore((state) => state.deleteTask)
-  const sendTaskToAi = useTasksStore((state) => state.sendTaskToAi)
+  const implement = useTaskAgentStore((state) => state.implement)
 
   const doneCount = task.subtasks.filter((s) => s.done).length
 
@@ -106,8 +108,10 @@ function TaskCard({
         <button
           type="button"
           onClick={() => {
-            sendTaskToAi(task.id, 'implement')
-            onCloseBoard()
+            // The chat is behind the board; an agent run is followed on the card itself.
+            void implement(task.id).then((where) => {
+              if (where === 'chat') onCloseBoard()
+            })
           }}
           className="bg-accent-fill text-accent-purple-soft hover:bg-hover flex h-6 items-center gap-1 rounded-xs px-2 text-xs font-medium"
         >
@@ -125,6 +129,7 @@ function TaskCard({
           </button>
         )}
       </div>
+      <TaskRunStatus taskId={task.id} />
     </article>
   )
 }
@@ -141,6 +146,7 @@ export function TasksBoardModal() {
   const addProject = useTasksStore((state) => state.addProject)
   const addTask = useTasksStore((state) => state.addTask)
   const moveTask = useTasksStore((state) => state.moveTask)
+  const implement = useTaskAgentStore((state) => state.implement)
 
   const [view, setView] = useState<'board' | 'grid' | 'list'>('board')
   const [query, setQuery] = useState('')
@@ -241,6 +247,7 @@ export function TasksBoardModal() {
           </div>
 
           <div className="flex items-center gap-2">
+            <TaskAgentSelect />
             <div className="relative">
               <Search
                 aria-hidden="true"
@@ -420,7 +427,7 @@ export function TasksBoardModal() {
               {visibleTasks.map((task) => (
                 <div
                   key={task.id}
-                  className="border-line bg-card flex items-center gap-3 rounded-sm border px-3 py-2"
+                  className="border-line bg-card flex flex-wrap items-center gap-3 rounded-sm border px-3 py-2"
                 >
                   <span className="text-body text-fg min-w-0 flex-1 truncate font-medium">
                     {task.title}
@@ -434,6 +441,22 @@ export function TasksBoardModal() {
                   <span className="text-caption text-fg-secondary">
                     {STATUS_LABELS[task.status]}
                   </span>
+                  <button
+                    type="button"
+                    aria-label={tr('Implement {0} with AI', task.title)}
+                    title={tr('Implement with AI')}
+                    onClick={() => {
+                      void implement(task.id).then((where) => {
+                        if (where === 'chat') setBoardOpen(false)
+                      })
+                    }}
+                    className="text-accent-purple hover:bg-accent-fill flex size-6 items-center justify-center rounded-sm"
+                  >
+                    <Sparkles aria-hidden="true" className="size-3.5" />
+                  </button>
+                  <div className="basis-full empty:hidden">
+                    <TaskRunStatus taskId={task.id} />
+                  </div>
                 </div>
               ))}
             </div>

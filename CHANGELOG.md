@@ -5,6 +5,12 @@ All notable changes to PlanetoIDE are listed here. The format follows
 [Semantic Versioning](https://semver.org/). The section of a version becomes the description of
 its GitHub release and is what the app shows in "What's New".
 
+## [Unreleased]
+
+### Added
+
+- To Do: the AI button on a task now lets Claude Code or OpenAI Codex carry it out in the open folder, after you confirm. The task moves to "in-progress" while the agent works and to "review" when it finishes; after a failure or Stop it goes back. Without an installed agent the task is handed to the AI chat as before.
+
 ## [0.2.0] - 2026-12-23
 
 PlanetoIDE is now an installed Windows application that updates itself. This release replaces the portable executable of 0.1.0 with an installer and adds in-app updates, crash recovery and a round of security hardening.

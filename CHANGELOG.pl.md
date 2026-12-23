@@ -3,6 +3,12 @@
 Polska wersja [CHANGELOG.md](CHANGELOG.md), pokazywana w aplikacji z polskim interfejsem.
 Nagłówki kategorii zostają po angielsku: aplikacja tłumaczy je sama.
 
+## [Unreleased]
+
+### Added
+
+- To Do: przycisk AI przy zadaniu pozwala teraz Claude Code albo OpenAI Codex zrealizować je w otwartym folderze, po Twoim potwierdzeniu. Zadanie przechodzi do "in-progress", gdy agent pracuje, i do "review", gdy skończy; po błędzie albo zatrzymaniu wraca na poprzedni status. Bez zainstalowanego agenta zadanie trafia do czatu AI, jak wcześniej.
+
 ## [0.2.0] - 2026-12-23
 
 PlanetoIDE jest teraz instalowaną aplikacją Windows, która sama się aktualizuje. To wydanie zastępuje przenośny plik z 0.1.0 instalatorem i dodaje aktualizacje w aplikacji, odzyskiwanie po awarii oraz wzmocnienia bezpieczeństwa.
