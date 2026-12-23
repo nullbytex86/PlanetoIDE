@@ -3,7 +3,7 @@
 Polska wersja [CHANGELOG.md](CHANGELOG.md), pokazywana w aplikacji z polskim interfejsem.
 Nagłówki kategorii zostają po angielsku: aplikacja tłumaczy je sama.
 
-## [0.2.0]
+## [0.2.0] - 2026-12-23
 
 PlanetoIDE jest teraz instalowaną aplikacją Windows, która sama się aktualizuje. To wydanie zastępuje przenośny plik z 0.1.0 instalatorem i dodaje aktualizacje w aplikacji, odzyskiwanie po awarii oraz wzmocnienia bezpieczeństwa.
 

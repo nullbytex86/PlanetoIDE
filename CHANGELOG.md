@@ -5,7 +5,7 @@ All notable changes to PlanetoIDE are listed here. The format follows
 [Semantic Versioning](https://semver.org/). The section of a version becomes the description of
 its GitHub release and is what the app shows in "What's New".
 
-## [0.2.0]
+## [0.2.0] - 2026-12-23
 
 PlanetoIDE is now an installed Windows application that updates itself. This release replaces the portable executable of 0.1.0 with an installer and adds in-app updates, crash recovery and a round of security hardening.
 
