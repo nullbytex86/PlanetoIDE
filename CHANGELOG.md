@@ -7,10 +7,25 @@ its GitHub release and is what the app shows in "What's New".
 
 ## [0.2.0]
 
+PlanetoIDE is now an installed Windows application that updates itself. This release replaces the portable executable of 0.1.0 with an installer and adds in-app updates, crash recovery and a round of security hardening.
+
+**Upgrading from 0.1.0 (portable)**
+
+The portable version cannot update itself, so this step is manual and needed only once:
+
+1. Save your work and close the portable PlanetoIDE.
+2. Download `PlanetoIDE-Setup-0.2.0.exe` from the assets of this release and run it.
+3. Start the installed app. Your settings in `%APPDATA%\PlanetoIDE` are picked up automatically; check the Discord sharing options, which are now off.
+4. Delete the old portable `.exe` and any shortcuts that point to it. Your projects are not touched.
+
+**The installer is not digitally signed**
+
+Windows SmartScreen may warn about an unknown publisher ("More info", then "Run anyway"). Download only from the Releases page of this repository and, if in doubt, compare the file with `SHA256SUMS.txt` using `Get-FileHash`. Built for 64-bit Windows 10 and 11; tested on Windows 10, not yet on Windows 11.
+
 ### Added
 
 - Windows installer `PlanetoIDE-Setup-<version>.exe`: per-user by default, choice of folder,
-  Desktop and Start menu shortcuts, optional "Open with PlanetoIDE" context menu and `planeto`
+  Desktop and Start menu shortcuts, optional "Open in PlanetoIDE" context menu and `planeto`
   terminal command, clean uninstall that asks before removing settings.
 - Automatic updates from GitHub Releases: checks after start and every four hours, background and
   differential download with progress, speed and time left, integrity verification.

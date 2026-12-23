@@ -5,6 +5,21 @@ Nagłówki kategorii zostają po angielsku: aplikacja tłumaczy je sama.
 
 ## [0.2.0]
 
+PlanetoIDE jest teraz instalowaną aplikacją Windows, która sama się aktualizuje. To wydanie zastępuje przenośny plik z 0.1.0 instalatorem i dodaje aktualizacje w aplikacji, odzyskiwanie po awarii oraz wzmocnienia bezpieczeństwa.
+
+**Przejście z 0.1.0 (wersja portable)**
+
+Wersja portable nie potrafi się sama zaktualizować, więc ten krok trzeba wykonać ręcznie, tylko raz:
+
+1. Zapisz pracę i zamknij przenośne PlanetoIDE.
+2. Pobierz `PlanetoIDE-Setup-0.2.0.exe` z plików tego wydania i uruchom go.
+3. Uruchom zainstalowaną aplikację. Ustawienia z `%APPDATA%\PlanetoIDE` zostaną odczytane automatycznie; sprawdź opcje udostępniania w Discordzie, które są teraz wyłączone.
+4. Usuń stary przenośny `.exe` i prowadzące do niego skróty. Twoje projekty nie są ruszane.
+
+**Instalator nie jest podpisany cyfrowo**
+
+Windows SmartScreen może ostrzec o nieznanym wydawcy („Więcej informacji”, potem „Uruchom mimo to”). Pobieraj tylko z zakładki Releases tego repozytorium i w razie wątpliwości porównaj plik z `SHA256SUMS.txt` poleceniem `Get-FileHash`. Przeznaczony dla 64-bitowego Windows 10 i 11; sprawdzony na Windows 10, jeszcze nie na Windows 11.
+
 ### Added
 
 - Instalator Windows `PlanetoIDE-Setup-<version>.exe`: domyślnie dla jednego użytkownika, z wyborem
