@@ -2,6 +2,8 @@
 import { expect, test } from './app'
 
 const current = `Version ${packageJson.version}`
+// A dated changelog section adds the date to the heading.
+const currentHeading = new RegExp(`^${current.replaceAll('.', '\\.')}( · .+)?$`)
 
 test('shows the release history in the notification centre and in the settings', async ({
   planeto: { page, errors },
@@ -10,7 +12,8 @@ test('shows the release history in the notification centre and in the settings',
   const centre = page.getByRole('dialog', { name: 'Notifications and updates' })
   await expect(centre).toBeFocused()
   await centre.getByRole('button', { name: 'Release history' }).click()
-  for (const heading of [current, 'New features', 'Fixes']) {
+  await expect(centre.getByText(currentHeading)).toBeVisible()
+  for (const heading of ['New features', 'Fixes']) {
     await expect(centre.getByText(heading, { exact: true }).first()).toBeVisible()
   }
   // Older versions are listed, closed until asked for.
@@ -21,6 +24,6 @@ test('shows the release history in the notification centre and in the settings',
 
   await centre.getByRole('button', { name: 'Update settings' }).click()
   await expect(page.getByText('Release history', { exact: true })).toBeVisible()
-  await expect(page.getByText(current, { exact: true })).toBeVisible()
+  await expect(page.getByText(currentHeading)).toBeVisible()
   expect(errors).toEqual([])
 })
