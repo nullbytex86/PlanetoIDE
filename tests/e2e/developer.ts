@@ -108,6 +108,8 @@ export async function appProcesses(
   const started = processTree(await app.evaluate(() => process.pid))
   return {
     shells: started
+      // The app's own one-off PowerShell helpers (the Spotify query) are not terminal shells.
+      .filter((entry) => !entry.CommandLine?.includes('-NonInteractive'))
       .map((entry) => entry.Name.toLowerCase())
       .filter((name) => ['powershell.exe', 'pwsh.exe', 'cmd.exe'].includes(name)),
     languageServers: started.filter((entry) =>

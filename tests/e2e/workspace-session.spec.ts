@@ -67,8 +67,9 @@ test("closes without writing on Don't Save", async ({ planeto, sandbox }) => {
   const file = await makeDirty(planeto, sandbox)
   await answerWith(planeto.app, "Don't Save")
   const closed = planeto.app.waitForEvent('close')
-  await closeButton(planeto).click()
-  await closed
+  // The window can be gone before the click reports back, which Playwright treats as an error.
+  const click = closeButton(planeto).click()
+  await Promise.all([closed, click.catch(() => undefined)])
   expect(await textOf(file)).toBe(ORIGINAL)
 })
 
@@ -76,8 +77,9 @@ test('writes every file before closing on Save All', async ({ planeto, sandbox }
   const file = await makeDirty(planeto, sandbox)
   await answerWith(planeto.app, 'Save All')
   const closed = planeto.app.waitForEvent('close')
-  await closeButton(planeto).click()
-  await closed
+  // The window can be gone before the click reports back, which Playwright treats as an error.
+  const click = closeButton(planeto).click()
+  await Promise.all([closed, click.catch(() => undefined)])
   expect(await textOf(file)).toBe(MINE)
 })
 

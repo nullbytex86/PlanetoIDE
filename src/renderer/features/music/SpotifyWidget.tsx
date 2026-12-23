@@ -508,11 +508,12 @@ export function SpotifyWidget() {
             tooltip={hasLyrics ? t('spotify.lyrics') : t('spotify.noLyrics')}
             tooltipSide="top"
             icon={MicVocal}
-            disabled={!hasLyrics}
+            aria-disabled={!hasLyrics || undefined}
+            aria-description={hasLyrics ? undefined : t('spotify.noLyrics')}
             aria-pressed={lyricsVisible}
             onClick={toggleLyrics}
             className={cx(
-              'size-7 rounded-[7px] text-[#999BA8] hover:bg-[rgba(255,255,255,0.08)] hover:text-[#F4F4F6]',
+              'aria-disabled:opacity-disabled size-7 rounded-[7px] text-[#999BA8] hover:bg-[rgba(255,255,255,0.08)] hover:text-[#F4F4F6]',
               lyricsVisible && 'bg-[#BC93FF]/18 text-[#BC93FF] hover:text-[#BC93FF]',
             )}
           />
