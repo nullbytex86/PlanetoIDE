@@ -71,4 +71,10 @@ describe('isAllowedNavigation', () => {
     expect(isAllowedNavigation('planeto-preview://other/index.html', false, APP_ORIGIN)).toBe(false)
     expect(isAllowedNavigation('https://example.com/', false, APP_ORIGIN)).toBe(false)
   })
+
+  it('lets subframes show the phone preview, but no other local server', () => {
+    expect(isAllowedNavigation('http://localhost:19006/', false, APP_ORIGIN)).toBe(true)
+    expect(isAllowedNavigation('http://localhost:19006/', true, APP_ORIGIN)).toBe(false)
+    expect(isAllowedNavigation('http://localhost:8081/', false, APP_ORIGIN)).toBe(false)
+  })
 })

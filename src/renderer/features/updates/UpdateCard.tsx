@@ -265,7 +265,7 @@ export function UpdateCard() {
             icon={Download}
             primary
             label={tr('Download update')}
-            onClick={() => void download()}
+            onClick={() => void (state.manual ? openReleasePage() : download())}
           />
         )}
         {phase === 'ready' && (
@@ -278,12 +278,14 @@ export function UpdateCard() {
         )}
         {(phase === 'available' || phase === 'ready') && (
           <>
-            <ActionButton
-              icon={Power}
-              label={tr('Install on quit')}
-              disabled={phase === 'ready' && state.installOnQuit}
-              onClick={() => void installOnQuit()}
-            />
+            {!state.manual && (
+              <ActionButton
+                icon={Power}
+                label={tr('Install on quit')}
+                disabled={phase === 'ready' && state.installOnQuit}
+                onClick={() => void installOnQuit()}
+              />
+            )}
             <ActionButton
               icon={Clock}
               label={tr('Remind me later')}
@@ -292,12 +294,21 @@ export function UpdateCard() {
             />
           </>
         )}
-        <ActionButton
-          icon={ExternalLink}
-          label={tr('Release page')}
-          onClick={() => void openReleasePage()}
-        />
+        {!state.manual && (
+          <ActionButton
+            icon={ExternalLink}
+            label={tr('Release page')}
+            onClick={() => void openReleasePage()}
+          />
+        )}
       </div>
+      {state.manual && (
+        <p className="text-caption text-fg-secondary">
+          {tr(
+            'Download the .dmg from the release page, quit PlanetoIDE and drag the new version to Applications.',
+          )}
+        </p>
+      )}
       {(phase === 'available' || phase === 'ready') && remindAt !== null && (
         <p role="status" className="text-caption text-fg-secondary">
           {tr('You will be reminded at {0}.', remindAt)}

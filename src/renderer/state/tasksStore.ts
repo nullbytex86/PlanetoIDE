@@ -2,6 +2,7 @@ import {
   EMPTY_TASKS_SNAPSHOT,
   TASKS_SCHEMA_VERSION,
   type TaskCategory,
+  type TaskImage,
   type TaskItem,
   type TaskPriority,
   type TaskProject,
@@ -11,7 +12,6 @@ import {
 import { create } from 'zustand'
 import { planeto } from '../services/planeto'
 import { parseJson, readStorage, writeStorage } from '../services/storage'
-import { useAiStore } from './aiStore'
 import { tr } from '../i18n/tr'
 
 const STORAGE_KEY = 'planeto.tasks'
@@ -37,6 +37,7 @@ export interface NewTaskInput {
   readonly category?: TaskCategory
   readonly dueDate?: string
   readonly relatedComponent?: string
+  readonly images?: readonly TaskImage[]
 }
 
 interface TasksState {
@@ -61,7 +62,6 @@ interface TasksState {
   addSubtask(taskId: string, title: string): void
   toggleSubtask(taskId: string, subtaskId: string): void
   deleteTask(id: string): void
-  sendTaskToAi(taskId: string, action: 'ask' | 'plan' | 'implement'): void
 }
 
 export const useTasksStore = create<TasksState>()((set, get) => {
@@ -134,6 +134,7 @@ export const useTasksStore = create<TasksState>()((set, get) => {
         ...(input.relatedComponent ? { relatedComponent: input.relatedComponent } : {}),
         createdAt: Date.now(),
         subtasks: [],
+        ...(input.images?.length ? { images: input.images } : {}),
       }
       set(({ tasks }) => ({ tasks: [task, ...tasks] }))
       save()
@@ -184,33 +185,6 @@ export const useTasksStore = create<TasksState>()((set, get) => {
     deleteTask: (id) => {
       set(({ tasks }) => ({ tasks: tasks.filter((t) => t.id !== id) }))
       save()
-    },
-
-    sendTaskToAi: (taskId, action) => {
-      const { tasks, projects } = get()
-      const task = tasks.find((t) => t.id === taskId)
-      if (!task) return
-      const project = projects.find((p) => p.id === task.projectId)
-      const ai = useAiStore.getState()
-      ai.attachChip(
-        {
-          id: `task:${task.id}`,
-          kind: 'task',
-          label: tr('Task: {0}', task.title),
-          detail: [project?.name, task.category, task.priority, task.relatedComponent]
-            .filter(Boolean)
-            .join(' · '),
-          instructions: task.description || undefined,
-        },
-        true,
-      )
-      const verb =
-        action === 'plan'
-          ? tr('Create an implementation plan for')
-          : action === 'implement'
-            ? tr('Implement')
-            : tr('Help me with')
-      ai.reusePrompt(`${verb}: ${task.title}${task.description ? `\n\n${task.description}` : ''}`)
     },
   }
 })

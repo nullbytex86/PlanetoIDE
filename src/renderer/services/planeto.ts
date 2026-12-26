@@ -28,6 +28,7 @@ const browserApi: PlanetoApi = {
   },
   workspace: {
     openFolder: () => notAvailable(),
+    projectLocation: () => notAvailable(),
     createProject: () => notAvailable(),
     pickFile: () => notAvailable(),
     pickSavePath: () => notAvailable(),

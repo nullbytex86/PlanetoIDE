@@ -1,4 +1,5 @@
 /** Content Security Policy strings, delivered as response headers. Pure module (no electron). */
+import { MOBILE_PREVIEW_ORIGIN } from '@shared/mobile'
 import { APP_ORIGIN, PREVIEW_ORIGIN } from './origins'
 
 type Directives = Readonly<Record<string, readonly string[]>>
@@ -15,7 +16,8 @@ function serialize(directives: Directives): string {
  */
 export function buildRendererCsp(devServer: URL | null = null): string {
   const script = ["'self'"]
-  const connect = ["'self'"]
+  // The second source only tells whether the server of the phone preview answers already.
+  const connect = ["'self'", MOBILE_PREVIEW_ORIGIN]
   if (devServer !== null) {
     script.push("'unsafe-inline'")
     connect.push(`${devServer.protocol === 'https:' ? 'wss:' : 'ws:'}//${devServer.host}`)
@@ -30,7 +32,7 @@ export function buildRendererCsp(devServer: URL | null = null): string {
     'media-src': ["'self'", 'data:', 'blob:'],
     'worker-src': ["'self'"],
     'connect-src': connect,
-    'frame-src': [PREVIEW_ORIGIN],
+    'frame-src': [PREVIEW_ORIGIN, MOBILE_PREVIEW_ORIGIN],
     'object-src': ["'none'"],
     'base-uri': ["'none'"],
     'form-action': ["'none'"],

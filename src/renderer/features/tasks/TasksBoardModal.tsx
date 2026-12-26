@@ -3,6 +3,7 @@ import {
   TASK_PRIORITIES,
   TASK_STATUSES,
   type TaskCategory,
+  type TaskImage,
   type TaskItem,
   type TaskPriority,
   type TaskProject,
@@ -29,15 +30,10 @@ import { useT } from '../../i18n'
 import { useTaskAgentStore } from '../../state/taskAgentStore'
 import { useTasksStore } from '../../state/tasksStore'
 import { tr } from '../../i18n/tr'
-import { TaskAgentSelect, TaskRunStatus } from './TaskAgent'
-
-const STATUS_LABELS: Readonly<Record<TaskStatus, string>> = {
-  ideas: tr('Ideas'),
-  todo: tr('To Do'),
-  'in-progress': tr('In Progress'),
-  review: tr('Review'),
-  completed: tr('Completed'),
-}
+import { TaskAiPanel, TaskBatchBar, TaskSelect } from './TaskAgent'
+import { STATUS_LABELS, TaskGroups } from './TaskGroups'
+import { TaskImagesField, TaskThumbnails } from './TaskImages'
+import { useTaskImageInput } from './useTaskImageInput'
 
 const PRIORITY_STYLE: Readonly<Record<TaskPriority, string>> = {
   low: 'text-fg-secondary bg-elevated',
@@ -50,17 +46,15 @@ function TaskCard({
   task,
   projectName,
   onDragStart,
-  onCloseBoard,
 }: {
   readonly task: TaskItem
   readonly projectName?: string
   readonly onDragStart?: (id: string) => void
-  readonly onCloseBoard: () => void
 }) {
   const moveTask = useTasksStore((state) => state.moveTask)
   const deleteTask = useTasksStore((state) => state.deleteTask)
   const editTask = useTasksStore((state) => state.editTask)
-  const implement = useTaskAgentStore((state) => state.implement)
+  const choose = useTaskAgentStore((state) => state.choose)
 
   const doneCount = task.subtasks.filter((s) => s.done).length
 
@@ -71,7 +65,8 @@ function TaskCard({
       className="border-line bg-card hover:border-line-strong flex cursor-grab flex-col gap-2 rounded-md border p-3 active:cursor-grabbing"
     >
       <div className="flex items-start justify-between gap-2">
-        <h4 className="text-body text-fg font-semibold">{task.title}</h4>
+        <TaskSelect task={task} />
+        <h4 className="text-body text-fg min-w-0 flex-1 font-semibold break-words">{task.title}</h4>
         <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
@@ -95,6 +90,7 @@ function TaskCard({
       {task.description && (
         <p className="text-label text-fg-secondary line-clamp-2">{task.description}</p>
       )}
+      <TaskThumbnails images={task.images} />
       <div className="flex flex-wrap items-center gap-1">
         {projectName && (
           <span className="bg-elevated text-caption text-accent-cyan rounded-xs px-1.5 py-0.5 font-medium">
@@ -121,12 +117,7 @@ function TaskCard({
       <div className="border-line flex flex-wrap items-center gap-1 border-t pt-2">
         <button
           type="button"
-          onClick={() => {
-            // The chat is behind the board; an agent run is followed on the card itself.
-            void implement(task.id).then((where) => {
-              if (where === 'chat') onCloseBoard()
-            })
-          }}
+          onClick={() => void choose(task.id)}
           className="bg-accent-fill text-accent-purple-soft hover:bg-hover flex h-6 items-center gap-1 rounded-xs px-2 text-xs font-medium"
         >
           <Sparkles aria-hidden="true" className="size-3" />
@@ -143,7 +134,7 @@ function TaskCard({
           </button>
         )}
       </div>
-      <TaskRunStatus taskId={task.id} />
+      <TaskAiPanel taskId={task.id} />
     </article>
   )
 }
@@ -166,10 +157,15 @@ function TaskEditor({
   const [category, setCategory] = useState(task.category)
   const [status, setStatus] = useState(task.status)
   const [projectId, setProjectId] = useState(task.projectId)
+  const [images, setImages] = useState<readonly TaskImage[]>(task.images ?? [])
+  const imageInput = useTaskImageInput(images, setImages, initial.images)
 
   const save = () => {
     const name = title.trim()
-    if (!name) return
+    if (!name || imageInput.busy) return
+    const before = initial.images ?? []
+    const imagesChanged =
+      images.length !== before.length || images.some((image, index) => image !== before[index])
     const text = description.trim()
     // Only what the user changed, so nothing newer gets overwritten.
     updateTask(task.id, {
@@ -179,6 +175,7 @@ function TaskEditor({
       ...(category !== initial.category ? { category } : {}),
       ...(status !== initial.status ? { status } : {}),
       ...(projectId !== initial.projectId ? { projectId } : {}),
+      ...(imagesChanged ? { images } : {}),
     })
     editTask(null)
   }
@@ -186,6 +183,7 @@ function TaskEditor({
   return (
     <form
       aria-label={tr('Edit task {0}', initial.title)}
+      {...imageInput.targetProps}
       onSubmit={(event) => {
         event.preventDefault()
         save()
@@ -266,6 +264,7 @@ function TaskEditor({
             </option>
           ))}
       </select>
+      <TaskImagesField images={images} input={imageInput} />
       <div className="flex justify-end gap-2 sm:col-span-4">
         <button
           type="button"
@@ -276,7 +275,7 @@ function TaskEditor({
         </button>
         <button
           type="submit"
-          disabled={!title.trim()}
+          disabled={!title.trim() || imageInput.busy}
           className="h-control bg-accent-purple text-on-accent rounded-sm px-3 text-xs font-semibold disabled:opacity-50"
         >
           {tr('Save changes')}
@@ -298,7 +297,7 @@ export function TasksBoardModal() {
   const addProject = useTasksStore((state) => state.addProject)
   const addTask = useTasksStore((state) => state.addTask)
   const moveTask = useTasksStore((state) => state.moveTask)
-  const implement = useTaskAgentStore((state) => state.implement)
+  const choose = useTaskAgentStore((state) => state.choose)
   const editTask = useTasksStore((state) => state.editTask)
   const editingTask = useTasksStore((state) =>
     state.tasks.find((task) => task.id === state.editingTaskId),
@@ -314,6 +313,8 @@ export function TasksBoardModal() {
   const [priority, setPriority] = useState<TaskPriority>('medium')
   const [category, setCategory] = useState<TaskCategory>('feature')
   const [status, setStatus] = useState<TaskStatus>('todo')
+  const [images, setImages] = useState<readonly TaskImage[]>([])
+  const imageInput = useTaskImageInput(images, setImages)
 
   useEffect(() => {
     if (open) void load()
@@ -336,7 +337,7 @@ export function TasksBoardModal() {
   const projectNameOf = (id: string | null) => projects.find((p) => p.id === id)?.name
 
   const submitTask = () => {
-    if (!title.trim()) return
+    if (!title.trim() || imageInput.busy) return
     addTask({
       title,
       description,
@@ -344,9 +345,11 @@ export function TasksBoardModal() {
       priority,
       category,
       status,
+      images,
     })
     setTitle('')
     setDescription('')
+    setImages([])
     setShowNewTask(false)
   }
 
@@ -403,7 +406,6 @@ export function TasksBoardModal() {
           </div>
 
           <div className="flex items-center gap-2">
-            <TaskAgentSelect />
             <div className="relative">
               <Search
                 aria-hidden="true"
@@ -467,12 +469,13 @@ export function TasksBoardModal() {
           </div>
         </header>
 
-        {editingTask && (
-          <TaskEditor key={editingTask.id} task={editingTask} projects={projects} />
-        )}
+        {editingTask && <TaskEditor key={editingTask.id} task={editingTask} projects={projects} />}
 
         {showNewTask && !editingTask && (
-          <div className="border-line bg-sidebar grid shrink-0 grid-cols-1 gap-2 border-b p-3 sm:grid-cols-4">
+          <div
+            {...imageInput.targetProps}
+            className="border-line bg-sidebar grid shrink-0 grid-cols-1 gap-2 border-b p-3 sm:grid-cols-4"
+          >
             <input
               type="text"
               value={title}
@@ -525,12 +528,16 @@ export function TasksBoardModal() {
             <button
               type="button"
               onClick={submitTask}
-              className="h-control bg-accent-purple text-on-accent rounded-sm px-3 text-xs font-semibold"
+              disabled={imageInput.busy}
+              className="h-control bg-accent-purple text-on-accent rounded-sm px-3 text-xs font-semibold disabled:opacity-50"
             >
               {tr('Create Task')}
             </button>
+            <TaskImagesField images={images} input={imageInput} />
           </div>
         )}
+
+        <TaskBatchBar />
 
         <div className="bg-canvas min-h-0 flex-1 overflow-auto p-4">
           {view === 'board' && (
@@ -563,7 +570,6 @@ export function TasksBoardModal() {
                           task={task}
                           projectName={projectNameOf(task.projectId)}
                           onDragStart={setDraggingId}
-                          onCloseBoard={() => setBoardOpen(false)}
                         />
                       ))}
                     </div>
@@ -574,65 +580,71 @@ export function TasksBoardModal() {
           )}
 
           {view === 'grid' && (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {visibleTasks.map((task) => (
-                <TaskCard
-                  key={task.id}
-                  task={task}
-                  projectName={projectNameOf(task.projectId)}
-                  onCloseBoard={() => setBoardOpen(false)}
-                />
-              ))}
-            </div>
+            <TaskGroups tasks={visibleTasks}>
+              {(group) => (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {group.map((task) => (
+                    <TaskCard
+                      key={task.id}
+                      task={task}
+                      projectName={projectNameOf(task.projectId)}
+                    />
+                  ))}
+                </div>
+              )}
+            </TaskGroups>
           )}
 
           {view === 'list' && (
-            <div className="flex flex-col gap-1.5">
-              {visibleTasks.map((task) => (
-                <div
-                  key={task.id}
-                  className="border-line bg-card flex flex-wrap items-center gap-3 rounded-sm border px-3 py-2"
-                >
-                  <span className="text-body text-fg min-w-0 flex-1 truncate font-medium">
-                    {task.title}
-                  </span>
-                  {projectNameOf(task.projectId) && (
-                    <span className="bg-elevated text-caption text-accent-cyan rounded-xs px-1.5 py-0.5">
-                      {projectNameOf(task.projectId)}
-                    </span>
-                  )}
-                  <span className="text-caption text-fg-secondary capitalize">{task.priority}</span>
-                  <span className="text-caption text-fg-secondary">
-                    {STATUS_LABELS[task.status]}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={tr('Edit task {0}', task.title)}
-                    title={tr('Edit task')}
-                    onClick={() => editTask(task.id)}
-                    className="text-fg-muted hover:text-fg hover:bg-hover flex size-6 items-center justify-center rounded-sm"
-                  >
-                    <Pencil aria-hidden="true" className="size-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={tr('Implement {0} with AI', task.title)}
-                    title={tr('Implement with AI')}
-                    onClick={() => {
-                      void implement(task.id).then((where) => {
-                        if (where === 'chat') setBoardOpen(false)
-                      })
-                    }}
-                    className="text-accent-purple hover:bg-accent-fill flex size-6 items-center justify-center rounded-sm"
-                  >
-                    <Sparkles aria-hidden="true" className="size-3.5" />
-                  </button>
-                  <div className="basis-full empty:hidden">
-                    <TaskRunStatus taskId={task.id} />
-                  </div>
+            <TaskGroups tasks={visibleTasks}>
+              {(group) => (
+                <div className="flex flex-col gap-1.5">
+                  {group.map((task) => (
+                    <div
+                      key={task.id}
+                      className="border-line bg-card flex flex-wrap items-center gap-3 rounded-sm border px-3 py-2"
+                    >
+                      <TaskSelect task={task} />
+                      <span className="text-body text-fg min-w-0 flex-1 truncate font-medium">
+                        {task.title}
+                      </span>
+                      {projectNameOf(task.projectId) && (
+                        <span className="bg-elevated text-caption text-accent-cyan rounded-xs px-1.5 py-0.5">
+                          {projectNameOf(task.projectId)}
+                        </span>
+                      )}
+                      <span className="text-caption text-fg-secondary capitalize">
+                        {task.priority}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={tr('Edit task {0}', task.title)}
+                        title={tr('Edit task')}
+                        onClick={() => editTask(task.id)}
+                        className="text-fg-muted hover:text-fg hover:bg-hover flex size-6 items-center justify-center rounded-sm"
+                      >
+                        <Pencil aria-hidden="true" className="size-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={tr('Implement {0} with AI', task.title)}
+                        title={tr('Implement with AI')}
+                        onClick={() => void choose(task.id)}
+                        className="text-accent-purple hover:bg-accent-fill flex size-6 items-center justify-center rounded-sm"
+                      >
+                        <Sparkles aria-hidden="true" className="size-3.5" />
+                      </button>
+                      <div className="basis-full empty:hidden">
+                        <TaskThumbnails images={task.images} />
+                      </div>
+                      <div className="basis-full empty:hidden">
+                        <TaskAiPanel taskId={task.id} />
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              )}
+            </TaskGroups>
           )}
         </div>
       </div>

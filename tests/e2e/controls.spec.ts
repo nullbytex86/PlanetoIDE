@@ -1,5 +1,5 @@
 /// <reference lib="dom" />
-import { attachSkill, expect, test } from './app'
+import { expect, test } from './app'
 
 const ACTIVITIES = [
   'Search',
@@ -33,7 +33,6 @@ test('every activity and hub entry changes what is shown', async ({
   const sidebar = page.locator('#primary-sidebar')
   const heading = (name: string) => sidebar.getByRole('heading', { level: 3, name, exact: true })
   for (const [name, content] of [
-    ['Prompts', sidebar.getByText('No prompts yet', { exact: true })],
     ['Palettes & Assets', heading('Palettes & Assets')],
     ['AI Memories', heading('AI Memories')],
     ['Triggers', heading('Triggers')],
@@ -64,11 +63,6 @@ test('buttons are named and every disabled one has a reason', async ({ planeto: 
     await expect(btn).toHaveAttribute('aria-disabled', 'true')
     await expect(btn).toHaveAttribute('aria-description', /No (earlier|later) location/)
   }
-
-  await attachSkill(page)
-  await page.getByRole('textbox', { name: 'Edit Component with AI' }).fill('hello')
-  await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled()
-  await expect(page.getByText('Demo', { exact: true }).first()).toBeVisible()
 })
 
 test('window controls maximize, restore and minimize the window', async ({

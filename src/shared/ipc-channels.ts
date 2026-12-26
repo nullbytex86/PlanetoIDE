@@ -8,17 +8,20 @@
  * This file holds the core channels. Each developer tool (terminal, search, git, language) has its
  * own maps and allowlists in its domain file, under the same rules; `Tool*Map` joins their types.
  */
+import type { AccountEventMap, AccountInvokeMap } from './account'
 import type { AiEventMap, AiInvokeMap } from './ai'
 import type { DiscordEventMap, DiscordInvokeMap } from './discord'
 import type { GitEventMap, GitInvokeMap } from './git'
 import type { LanguageEventMap, LanguageInvokeMap } from './language'
 import type { MapInvokeMap } from './map'
+import type { ProjectContent } from './mobile'
 import type { MusicInvokeMap } from './music'
 import type { SearchEventMap, SearchInvokeMap } from './search'
 import type { SkillsInvokeMap } from './skills'
 import type { TasksEventMap, TasksInvokeMap } from './tasks'
 import type { TerminalEventMap, TerminalInvokeMap } from './terminal'
 import type { UpdatesEventMap, UpdatesInvokeMap } from './updates'
+import type { XcodeEventMap, XcodeInvokeMap } from './xcode'
 import type { AppEventMap, AppInvokeMap } from './app'
 import type {
   AppLocale,
@@ -52,6 +55,7 @@ export const IPC_INVOKE = {
   windowZoom: 'window:zoom',
   workspaceOpenFolder: 'workspace:open-folder',
   workspaceCreateProject: 'workspace:create-project',
+  workspaceProjectLocation: 'workspace:project-location',
   workspaceOpenRecent: 'workspace:open-recent',
   workspaceRestore: 'workspace:restore',
   workspaceCloseFolder: 'workspace:close-folder',
@@ -98,7 +102,14 @@ export interface IpcInvokeMap {
   [IPC_INVOKE.windowToggleDevTools]: { args: []; result: OperationResult }
   [IPC_INVOKE.windowZoom]: { args: [action: ZoomAction]; result: OperationResult<number> }
   [IPC_INVOKE.workspaceOpenFolder]: { args: []; result: OperationResult<OpenedWorkspace> }
-  [IPC_INVOKE.workspaceCreateProject]: { args: []; result: OperationResult<OpenedWorkspace> }
+  [IPC_INVOKE.workspaceProjectLocation]: {
+    args: [choose: boolean]
+    result: OperationResult<string>
+  }
+  [IPC_INVOKE.workspaceCreateProject]: {
+    args: [name: string, content: ProjectContent]
+    result: OperationResult<OpenedWorkspace>
+  }
   [IPC_INVOKE.workspaceOpenRecent]: {
     args: [recentId: string]
     result: OperationResult<OpenedWorkspace>
@@ -184,8 +195,10 @@ export interface ToolInvokeMap
     SkillsInvokeMap,
     MusicInvokeMap,
     UpdatesInvokeMap,
+    AccountInvokeMap,
     AppInvokeMap,
-    DiscordInvokeMap {}
+    DiscordInvokeMap,
+    XcodeInvokeMap {}
 
 export interface ToolEventMap
   extends
@@ -196,8 +209,10 @@ export interface ToolEventMap
     AiEventMap,
     TasksEventMap,
     UpdatesEventMap,
+    AccountEventMap,
     AppEventMap,
-    DiscordEventMap {}
+    DiscordEventMap,
+    XcodeEventMap {}
 
 /**
  * Explicit allowlists, spelled out so that exposing a new channel is a deliberate, reviewable step.
@@ -215,6 +230,7 @@ export const IPC_INVOKE_ALLOWLIST: readonly IpcInvokeChannel[] = [
   IPC_INVOKE.windowZoom,
   IPC_INVOKE.workspaceOpenFolder,
   IPC_INVOKE.workspaceCreateProject,
+  IPC_INVOKE.workspaceProjectLocation,
   IPC_INVOKE.workspaceOpenRecent,
   IPC_INVOKE.workspaceRestore,
   IPC_INVOKE.workspaceCloseFolder,

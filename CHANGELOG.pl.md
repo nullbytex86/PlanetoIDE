@@ -5,6 +5,48 @@ Nagłówki kategorii zostają po angielsku: aplikacja tłumaczy je sama.
 
 ## [Unreleased]
 
+### Added
+
+- „Nowy projekt...” to teraz pełny formularz: nazwa, lokalizacja (domyślnie Dokumenty), typ projektu i ekran potwierdzający, że projekt powstał.
+
+- PlanetoIDE dla macOS, na Apple Silicon i Intela: z terminalem, Gitem, Spotify, skrótami z Cmd i systemowym paskiem menu. O nowych wersjach aplikacja informuje, a instaluje się je ręcznie.
+- Xcode na Macu: „Nowy projekt...” tworzy aplikację SwiftUI na iPhone’a, a panel podglądu buduje projekt z otwartego folderu, uruchamia go w symulatorze, pokazuje jego ekran i listę błędów kompilacji.
+- Aplikacje mobilne: „Nowy projekt...” tworzy aplikację Expo na Androida i iPhone’a, a panel
+  podglądu i menu Run pozwalają testować ją na żywo na telefonie albo ją zbudować.
+- Podgląd telefonu: nowa aplikacja mobilna od razu pojawia się w ramce telefonu w panelu podglądu i
+  odświeża się po każdym zapisie.
+- Instalacja umiejętności pyta, do którego AI ją dodać (Claude Code, OpenAI Codex, Antigravity CLI, OpenCode), a karta „AI” w Umiejętnościach pokazuje, kopiuje i usuwa umiejętności każdego z nich. Zastępuje to „Użyj w AI” i włącznik.
+- Implementacja zadań z AI: zaznacz do czterech zadań z To Do i rozwiąż je naraz jednym przyciskiem, z jednym potwierdzeniem.
+- Przycisk „Uruchom ponownie” przy zadaniu, gdy AI skończyło, nie dokończyło albo zostało zatrzymane.
+- Zadania może realizować także Gemini (Antigravity CLI), obok Claude Code i OpenAI Codex. Przebieg, z którego zrezygnuje, jest zgłaszany jako nieudany.
+- Każde zadanie ma własny wybór modelu AI, więc Claude może pracować nad jednym, a Gemini w tym czasie nad innym. Proponowany model zmienia się razem z ostatnio połączonym dostawcą.
+- Przełączanie między czatami AI: czaty opuszczone strzałką są na liście „Otwarte czaty”, a „Nowy czat” otwiera kolejny u tego samego dostawcy.
+- Logowanie kontem GitHub: „Konto” na pasku aktywności i w ustawieniach.
+- Po otwarciu folderu źródeł PlanetoIDE jeden przycisk przebudowuje i aktualizuje aplikację na tym komputerze, bez logowania.
+- Właściciel PlanetoIDE może jednym przyciskiem opublikować aktualizację dla wszystkich. Nikt inny nie może wydać aktualizacji.
+
+### Fixed
+
+- AI realizujące zadanie widzi teraz dołączone do niego zdjęcia.
+- AI realizujące zadanie może teraz uruchamiać komendy, na przykład testy, bez pytania. Nie ogranicza się już do folderu projektu, o czym mówi potwierdzenie przed uruchomieniem.
+- Dostawca Gemini otwiera i instaluje Antigravity CLI (`agy`), następcę Gemini CLI od Google, które przestało działać dla kont osobistych.
+- Powrót do czatu AI nie uruchamia już nowego, gdy jego CLI zainstalowano przy działającej aplikacji.
+- Zadanie realizowane przez Gemini pokazuje na bieżąco zmieniane pliki oraz pytania i odpowiedź Antigravity CLI, a przebieg bez żadnej odpowiedzi jest zgłaszany jako nieudany.
+
+## [0.2.3] - 2026-12-23
+
+### Added
+
+- Implementacja zadania z AI: wybór effortu, od niskiego do maksymalnego dla Claude i do wysokiego dla Codex.
+- Tablica zadań (siatka i lista) oraz pasek boczny grupują zadania według statusu i pokazują ich liczbę w każdej grupie.
+
+## [0.2.2] - 2026-12-23
+
+### Added
+
+- Zdjęcia w zadaniach: wybierz pliki albo wklej je lub upuść w formularzu nowego zadania i edycji.
+- Implementacja zadania z AI: model wybierasz od razu przy zadaniu, możesz zatwierdzić zmiany albo napisać, co AI ma zrobić dalej.
+
 ## [0.2.1] - 2026-12-23
 
 PlanetoIDE jest teraz instalowaną aplikacją Windows, która sama się aktualizuje. To wydanie zastępuje przenośny plik z 0.1.0 instalatorem i dodaje aktualizacje w aplikacji, odzyskiwanie po awarii oraz wzmocnienia bezpieczeństwa.

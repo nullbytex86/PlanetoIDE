@@ -25,3 +25,20 @@ jobs:
       - run: npm test
       # Builds the app first.
       - run: npm run test:e2e
+
+  # Packages the app for macOS and starts it. The tests of the interface run only on Windows.
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx electron-builder --mac dir --arm64 --config electron-builder.yml --publish never
+      - run: node scripts/smoke-mac.mjs dist/mac-arm64/PlanetoIDE.app

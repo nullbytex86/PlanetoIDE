@@ -18,6 +18,7 @@ import { useDocumentSaving, type DocumentRef } from './useDocumentSaving'
 import { useEditorCommands } from './useEditorCommands'
 import { isDialogOpen, useSaveShortcuts } from './useSaveShortcuts'
 import { tr } from '../../i18n/tr'
+import { hasPrimaryModifier } from '../../platform'
 
 // Monaco is large: it is fetched after the shell has rendered.
 const MonacoEditor = lazy(() => import('./MonacoEditor'))
@@ -109,7 +110,7 @@ export function FlowCanvas() {
   }, [documents])
 
   const handleKeyDown = (event: KeyboardEvent) => {
-    if (!event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return
+    if (!hasPrimaryModifier(event) || event.altKey || event.shiftKey) return
     // Dialogs are portalled, but their events still travel through here.
     if (isDialogOpen()) return
     // The diff is in front: Ctrl+W closes it, not the file underneath.

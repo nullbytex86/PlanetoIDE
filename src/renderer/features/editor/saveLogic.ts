@@ -2,6 +2,7 @@
 import type { EditorDocument, OperationResult } from '@shared/types'
 import type { SaveStatus } from '../../state/workspaceStore'
 import { tr } from '../../i18n/tr'
+import { hasPrimaryModifier } from '../../platform'
 
 export type SaveShortcut = 'save' | 'save-all'
 
@@ -14,9 +15,9 @@ interface ShortcutEvent {
   getModifierState(key: string): boolean
 }
 
-/** Ctrl+S and Ctrl+Shift+S. Alt is refused: AltGr+S types a letter on several layouts. */
+/** Ctrl+S and Ctrl+Shift+S, with Cmd on macOS. Alt is refused: AltGr+S types a letter on several layouts. */
 export function saveShortcut(event: ShortcutEvent): SaveShortcut | null {
-  if (event.code !== 'KeyS' || !event.ctrlKey || event.altKey || event.metaKey) return null
+  if (event.code !== 'KeyS' || !hasPrimaryModifier(event) || event.altKey) return null
   if (event.getModifierState('AltGraph')) return null
   return event.shiftKey ? 'save-all' : 'save'
 }

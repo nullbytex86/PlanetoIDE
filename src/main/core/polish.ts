@@ -12,6 +12,8 @@ export const POLISH: Readonly<Record<string, string>> = {
   'There is no pending close request.': 'Nie ma oczekującego żądania zamknięcia.',
   'Developer tools are not available in this build.':
     'Narzędzia deweloperskie nie są dostępne w tej kompilacji.',
+  'Rebuilding and updating from the source works on Windows only.':
+    'Przebudowa i aktualizacja ze źródeł działa tylko w Windows.',
   'Another dialog is already open.': 'Otwarte jest już inne okno dialogowe.',
 
   // Clipboard
@@ -197,10 +199,14 @@ export const POLISH: Readonly<Record<string, string>> = {
   'The opened folder changed before the map scan ran.':
     'Otwarty folder zmienił się przed skanowaniem mapy.',
   'The project could not be analyzed.': 'Nie udało się przeanalizować projektu.',
-  'Tasks exceed the 8 MB limit.': 'Zadania przekraczają limit 8 MB.',
+  'Tasks exceed the 32 MB limit.': 'Zadania przekraczają limit 32 MB.',
   'Tasks could not be saved to disk.': 'Nie udało się zapisać zadań na dysku.',
   'Skills exceed the 16 MB limit.': 'Umiejętności przekraczają limit 16 MB.',
   'Skills could not be saved.': 'Nie udało się zapisać umiejętności.',
+  'Could not read the skills of the AI programs.':
+    'Nie udało się odczytać umiejętności programów AI.',
+  'Could not add the skill to the AI.': 'Nie udało się dodać umiejętności do AI.',
+  'Could not remove the skill from the AI.': 'Nie udało się usunąć umiejętności z AI.',
   'No skill file was selected.': 'Nie wybrano pliku umiejętności.',
   'The skill file exceeds the 128 KB limit.': 'Plik umiejętności przekracza limit 128 KB.',
   'Could not read the selected skill file.': 'Nie udało się odczytać wybranego pliku umiejętności.',
@@ -221,16 +227,25 @@ export const POLISH: Readonly<Record<string, string>> = {
   // AI tasks
   'The project was closed.': 'Projekt został zamknięty.',
   'The project is no longer open.': 'Projekt nie jest już otwarty.',
-  'AI is already working on another task.': 'AI pracuje już nad innym zadaniem.',
+  'AI is already working on as many tasks as it can.':
+    'AI pracuje już nad maksymalną liczbą zadań.',
   'The AI agent is not installed.': 'Agent AI nie jest zainstalowany.',
   'The AI agent stopped with an error.': 'Agent AI zakończył pracę błędem.',
   'The AI agent could not be started.': 'Nie udało się uruchomić agenta AI.',
   'Stopped.': 'Zatrzymano.',
+  'Antigravity CLI finished without an answer. Run agy in a terminal and check that you are signed in.':
+    'Antigravity CLI zakończyło pracę bez odpowiedzi. Uruchom agy w terminalu i sprawdź, czy jesteś zalogowany.',
+  'Antigravity CLI was not allowed to run a command, so it did not finish the task. Allow that command under permissions.allow in the settings.json of agy, or choose another AI.':
+    'Antigravity CLI nie mogło uruchomić komendy, więc nie dokończyło zadania. Zezwól na tę komendę w permissions.allow w pliku settings.json programu agy albo wybierz inne AI.',
+  'Antigravity CLI is working. It writes its answer when it finishes.':
+    'Antigravity CLI pracuje. Odpowiedź wypisze, gdy skończy.',
   Run: 'Uruchom',
-  'The agent reads and changes files in this folder without asking about each one. Run it only in a project you trust.':
-    'Agent czyta i zmienia pliki w tym folderze bez pytania o każdy z nich. Uruchamiaj go tylko w projekcie, któremu ufasz.',
+  'The agent changes files and runs commands without asking about each one, also outside this folder. Run it only in a project and on a task you trust.':
+    'Agent zmienia pliki i uruchamia komendy bez pytania, także poza tym folderem. Uruchamiaj go tylko w projekcie i na zadaniu, którym ufasz.',
   'Let Claude Code work on this task?': 'Pozwolić Claude Code pracować nad tym zadaniem?',
   'Let OpenAI Codex work on this task?': 'Pozwolić OpenAI Codex pracować nad tym zadaniem?',
+  'Let Antigravity CLI (Gemini) work on this task?':
+    'Pozwolić Antigravity CLI (Gemini) pracować nad tym zadaniem?',
 
   // AI
   'Connection failed.': 'Połączenie się nie powiodło.',
@@ -239,6 +254,9 @@ export const POLISH: Readonly<Record<string, string>> = {
   'Could not start AI CLI session on this system.':
     'Nie udało się uruchomić sesji AI CLI w tym systemie.',
   'CLI session is no longer active.': 'Sesja CLI nie jest już aktywna.',
+  'Could not save clipboard image for this CLI session.':
+    'Nie udało się zapisać obrazu ze schowka dla tej sesji CLI.',
+  'Could not save clipboard image.': 'Nie udało się zapisać obrazu ze schowka.',
   'An API key is only sent over HTTPS, or to a server on this computer.':
     'Klucz API jest wysyłany tylko przez HTTPS lub do serwera na tym komputerze.',
   'GitHub Copilot requires official Copilot SDK authorization.':
@@ -257,19 +275,86 @@ export const POLISH: Readonly<Record<string, string>> = {
     'Zbudować ten folder i uruchomić z niego aplikację deweloperską?',
   Build: 'Zbuduj',
 
+  // GitHub account and releases
+  'GitHub could not be reached. Check your connection.':
+    'Nie udało się połączyć z GitHubem. Sprawdź połączenie.',
+  'Git was not found. Install Git for Windows to sign in.':
+    'Nie znaleziono Gita. Aby się zalogować, zainstaluj Git for Windows.',
+  'The GitHub sign-in was not completed.': 'Logowanie do GitHuba nie zostało ukończone.',
+  'Wait until the current task ends.': 'Poczekaj, aż skończy się bieżące zadanie.',
+  'Sign in with GitHub first.': 'Najpierw zaloguj się przez GitHuba.',
+  'Only the owner of PlanetoIDE can release an update.':
+    'Aktualizację może wydać tylko właściciel PlanetoIDE.',
+  'Open the source folder of PlanetoIDE first.': 'Najpierw otwórz folder źródeł PlanetoIDE.',
+  'Rebuild PlanetoIDE from this folder and update it?':
+    'Przebudować PlanetoIDE z tego folderu i zaktualizować?',
+  'The build takes a few minutes. Then PlanetoIDE closes, installs the new version and starts again. Every terminal and AI agent running in it ends.':
+    'Budowanie trwa kilka minut. Potem PlanetoIDE zamknie się, zainstaluje nową wersję i uruchomi ponownie. Wszystkie działające w nim terminale i agenci AI zakończą pracę.',
+  'Rebuild and update': 'Przebuduj i zaktualizuj',
+  'Everything listed here becomes public. After the checks pass, it goes to GitHub, which builds the installer and offers the update to every user.':
+    'Wszystko z tej listy stanie się publiczne. Po udanych testach trafi na GitHuba, który zbuduje instalator i udostępni aktualizację wszystkim użytkownikom.',
+  Publish: 'Opublikuj',
+  'The update is published, but the Git state of this folder was not updated.':
+    'Aktualizacja jest opublikowana, ale stan Gita w tym folderze nie został zaktualizowany.',
+  'The version could not be written to the release files.':
+    'Nie udało się wpisać wersji do plików wydania.',
+  'Describe the changes under [Unreleased] in both changelogs before publishing.':
+    'Przed publikacją opisz zmiany w sekcji [Unreleased] w obu plikach changelog.',
+  'GitHub has commits that this folder does not have. Pull them before publishing.':
+    'Na GitHubie są commity, których nie ma w tym folderze. Pobierz je przed publikacją.',
+  'The commits would publish a private e-mail address. Use your GitHub noreply address in Git.':
+    'Commity ujawniłyby prywatny adres e-mail. Ustaw w Gicie swój adres noreply z GitHuba.',
+  'The version in package.json is not valid.': 'Wersja w package.json jest nieprawidłowa.',
+  'This version is already on GitHub.': 'Ta wersja jest już na GitHubie.',
+  'Files changed during the checks. Nothing was published.':
+    'Pliki zmieniły się w trakcie testów. Niczego nie opublikowano.',
+
   // Closing and deleting
   'Save All': 'Zapisz wszystko',
   "Don't Save": 'Nie zapisuj',
   'Changes that are not saved will be lost.': 'Niezapisane zmiany zostaną utracone.',
-  'New Project': 'Nowy projekt',
-  'Create Project': 'Utwórz projekt',
+  'Choose where to create the project': 'Wybierz, gdzie utworzyć projekt',
   'Move to Recycle Bin': 'Przenieś do Kosza',
+
+  // Skills registry
+  'Could not load skills from skills.sh.': 'Nie udało się pobrać umiejętności ze strony skills.sh.',
+  'Could not search skills on skills.sh.': 'Nie udało się wyszukać umiejętności na skills.sh.',
+  'Could not find SKILL.md in that repository.':
+    'Nie znaleziono pliku SKILL.md w tym repozytorium.',
+  'Could not download the skill from skills.sh.': 'Nie udało się pobrać umiejętności z skills.sh.',
+  'Only skills.sh and GitHub links can be opened.':
+    'Można otwierać tylko linki do skills.sh i GitHuba.',
+  'Installed from skills.sh ({0}).': 'Zainstalowano ze skills.sh ({0}).',
+
+  // Xcode (macOS)
+  'Build the app of this folder with Xcode?': 'Zbudować aplikację z tego folderu w Xcode?',
+  'A build runs code of the project: its scripts, macros and packages. Build it only if you know where the folder comes from.':
+    'Budowanie uruchamia kod projektu: jego skrypty, makra i pakiety. Buduj tylko wtedy, gdy wiesz, skąd pochodzi folder.',
+  'Build and Run': 'Zbuduj i uruchom',
+  'The build was stopped.': 'Budowanie zatrzymano.',
+  'Xcode was not found. Install it from the App Store and start it once.':
+    'Nie znaleziono Xcode. Zainstaluj go z App Store i uruchom raz.',
+  'This folder has no Xcode project.': 'W tym folderze nie ma projektu Xcode.',
+  'The app is not running in a simulator.': 'Aplikacja nie działa w symulatorze.',
+  'This simulator is no longer available.': 'Ten symulator nie jest już dostępny.',
+  'The Xcode project could not be read or has no scheme.':
+    'Nie udało się odczytać projektu Xcode albo nie ma on schematu.',
+  'The build failed.': 'Budowanie nie powiodło się.',
+  'This scheme does not build an iPhone app.': 'Ten schemat nie buduje aplikacji na iPhone’a.',
+  'The app could not be started in the simulator.':
+    'Nie udało się uruchomić aplikacji w symulatorze.',
+  'The simulator did not answer.': 'Symulator nie odpowiedział.',
+  'The project could not be opened in Xcode.': 'Nie udało się otworzyć projektu w Xcode.',
 }
 
 const inFiles = (count = ''): string => `${count} ${count === '1' ? 'pliku' : 'plikach'}`
 
 /** Texts with a variable part. */
 export const POLISH_PATTERNS: readonly (readonly [RegExp, (...parts: string[]) => string])[] = [
+  [
+    /^Let (.+) work on (\d+) tasks at once\?$/,
+    (name, count) => `Pozwolić ${name} pracować nad ${count} zadaniami naraz?`,
+  ],
   [
     /^No more than (\d+) terminals can run at once\.$/,
     (count) => `Jednocześnie może działać najwyżej ${count} terminali.`,
@@ -281,6 +366,13 @@ export const POLISH_PATTERNS: readonly (readonly [RegExp, (...parts: string[]) =
     /^You have unsaved changes in (\d+) files?\.$/,
     (count) => `Masz niezapisane zmiany w ${inFiles(count)}.`,
   ],
+  [/^Publish PlanetoIDE (.+)\?$/, (version) => `Opublikować PlanetoIDE ${version}?`],
+  [
+    /^Commits not published yet: (\d+)$/,
+    (count) => `Commity, których nie ma jeszcze na GitHubie: ${count}`,
+  ],
+  [/^Changed in the project: (.+)$/, (path) => `Zmieniono w projekcie: ${path}`],
+  [/^Changed files: (\d+)$/, (count) => `Zmienione pliki: ${count}`],
   [/^and (\d+) more$/, (count) => `i jeszcze ${count}`],
   [/^Move "(.*)" to the Recycle Bin\?$/, (name) => `Przenieść „${name}” do Kosza?`],
 ]

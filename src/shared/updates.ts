@@ -88,6 +88,11 @@ export interface UpdateState {
   readonly currentVersion: string
   /** `false` when running from source or unpacked: only an installed app can update itself. */
   readonly supported: boolean
+  /**
+   * `true` on macOS: only an app signed with an Apple certificate can replace itself there, so a new
+   * version is announced and downloaded from its release page.
+   */
+  readonly manual: boolean
   readonly phase: UpdatePhase
   readonly release: UpdateRelease | null
   readonly progress: UpdateProgress | null

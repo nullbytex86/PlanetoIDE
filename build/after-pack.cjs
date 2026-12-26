@@ -43,5 +43,6 @@ function removalScript(root) {
 exports.removalScript = removalScript
 
 exports.default = async function afterPack(context) {
+  if (context.electronPlatformName !== 'win32') return
   writeFileSync(join(__dirname, 'uninstall-files.nsh'), removalScript(context.appOutDir))
 }

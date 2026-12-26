@@ -10,6 +10,7 @@ import { planeto } from '../services/planeto'
 const INITIAL: UpdateState = {
   currentVersion: '',
   supported: false,
+  manual: false,
   phase: 'idle',
   release: null,
   progress: null,

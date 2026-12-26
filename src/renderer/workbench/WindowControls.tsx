@@ -1,6 +1,7 @@
 import { Copy, Minus, Square, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { cx } from '../components/ui/cx'
+import { isMac } from '../platform'
 import { isDesktop, planeto } from '../services/planeto'
 import { tr } from '../i18n/tr'
 
@@ -26,7 +27,12 @@ function useWindowMaximized(): boolean {
   return maximized
 }
 
+/** Nothing on macOS, which draws its own buttons. */
 export function WindowControls() {
+  return isMac ? null : <WindowButtons />
+}
+
+function WindowButtons() {
   const maximized = useWindowMaximized()
   const controls = [
     { label: tr('Minimize'), icon: Minus, run: () => planeto.window.minimize() },

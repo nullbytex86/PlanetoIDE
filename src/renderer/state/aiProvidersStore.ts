@@ -1,4 +1,4 @@
-import type { AiDiscoveredModel, AiProviderId, AiProviderStatus, AiWorkMode } from '@shared/ai'
+import type { AiDiscoveredModel, AiProviderId, AiProviderStatus } from '@shared/ai'
 import { create } from 'zustand'
 import { planeto } from '../services/planeto'
 
@@ -9,14 +9,12 @@ interface AiProvidersState {
   readonly activeProvider: ActiveAiProvider
   readonly modelsByProvider: Readonly<Partial<Record<AiProviderId, readonly AiDiscoveredModel[]>>>
   readonly selectedLiveModel: string | null
-  readonly workMode: AiWorkMode
   readonly loading: boolean
   readonly testResults: Readonly<Partial<Record<AiProviderId, { ok: boolean; message: string }>>>
 
   loadProviders(): Promise<void>
   setActiveProvider(id: ActiveAiProvider): void
   setSelectedLiveModel(modelId: string | null): void
-  setWorkMode(mode: AiWorkMode): void
   saveProvider(
     id: AiProviderId,
     patch: { apiKey?: string; baseUrl?: string; defaultModel?: string },
@@ -31,7 +29,6 @@ export const useAiProvidersStore = create<AiProvidersState>()((set, get) => ({
   activeProvider: 'demo',
   modelsByProvider: {},
   selectedLiveModel: null,
-  workMode: 'ask',
   loading: false,
   testResults: {},
 
@@ -57,7 +54,6 @@ export const useAiProvidersStore = create<AiProvidersState>()((set, get) => ({
   },
 
   setSelectedLiveModel: (selectedLiveModel) => set({ selectedLiveModel }),
-  setWorkMode: (workMode) => set({ workMode }),
 
   saveProvider: async (id, patch) => {
     if (!planeto.ai) return

@@ -150,7 +150,9 @@ export function MenuPopup(props: MenuPopupProps) {
                   aria-describedby={disabled ? reasonId : undefined}
                   aria-haspopup={item.children ? 'menu' : undefined}
                   aria-expanded={item.children ? submenu?.key === item.key : undefined}
-                  aria-keyshortcuts={item.detail?.startsWith('Ctrl') ? item.detail : undefined}
+                  aria-keyshortcuts={
+                    /^(?:Ctrl|⌘)/.test(item.detail ?? '') ? item.detail : undefined
+                  }
                   onFocus={() => setActiveKey(item.key)}
                   onPointerEnter={(event) => {
                     event.currentTarget.focus()

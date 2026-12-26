@@ -3,6 +3,7 @@
  * `layout/shortcuts`, `openFolder`, the save shortcuts of the editor and Monaco itself.
  */
 import { useEffect } from 'react'
+import { hasPrimaryModifier, isMac } from '../../platform'
 import { useWorkspaceStore } from '../../state/workspaceStore'
 import { findCommand } from './registry'
 import { useShellStore } from './shellStore'
@@ -10,6 +11,7 @@ import { useShellStore } from './shellStore'
 interface Binding {
   readonly command: string
   readonly code: string
+  /** Ctrl, or Cmd on macOS. */
   readonly ctrl?: boolean
   readonly shift?: boolean
   readonly alt?: boolean
@@ -45,14 +47,23 @@ export const BINDINGS: readonly Binding[] = [
   { command: 'view.zoomReset', code: 'Numpad0', ctrl: true },
 ]
 
+/** Option with an arrow moves by words on macOS, so going back has its own keys there, with Ctrl. */
+const MAC_HISTORY_BINDINGS: readonly Binding[] = [
+  { command: 'go.back', code: 'Minus', yieldsToTerminal: true },
+  { command: 'go.forward', code: 'Minus', shift: true, yieldsToTerminal: true },
+]
+
 type Stroke = Pick<KeyboardEvent, 'code' | 'ctrlKey' | 'shiftKey' | 'altKey' | 'metaKey'>
 
-export function findBinding(event: Stroke): Binding | undefined {
-  if (event.metaKey) return undefined
-  return BINDINGS.find(
+export function findBinding(event: Stroke, mac = isMac): Binding | undefined {
+  const primary = hasPrimaryModifier(event, mac)
+  const onlyMacCtrl = mac && event.ctrlKey && !event.metaKey
+  if ((event.ctrlKey || event.metaKey) && !primary && !onlyMacCtrl) return undefined
+  return (onlyMacCtrl ? MAC_HISTORY_BINDINGS : BINDINGS).find(
     (binding) =>
       binding.code === event.code &&
-      (binding.ctrl ?? false) === event.ctrlKey &&
+      (binding.ctrl ?? false) === primary &&
+      !(mac && binding.code.startsWith('Arrow')) &&
       (binding.shift ?? false) === event.shiftKey &&
       (binding.alt ?? false) === event.altKey,
   )
@@ -62,7 +73,8 @@ export function useCommandShortcuts(): void {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       // AltGr arrives as Ctrl+Alt and types characters.
-      if (event.defaultPrevented || event.getModifierState('AltGraph')) return
+      if (event.defaultPrevented) return
+      if (!isMac && event.getModifierState('AltGraph')) return
       const binding = findBinding(event)
       const command = binding && findCommand(binding.command)
       if (!binding || !command) return

@@ -8,14 +8,18 @@ import { createInputGate } from './core/clipboard'
 import { createCloseGuard } from './core/close-guard'
 import { requestedFolder, type LaunchRequest } from './core/launch-arguments'
 import { createLogger } from './core/logger'
+import { applyLoginPath } from './core/login-path'
 import { APP_ENTRY_URL, APP_ORIGIN, originOf, resolveDevServerUrl } from './core/origins'
 import { createDomainHost, createToolContext, type ToolContextPorts } from './core/tool-domain'
+import { createAccountDomain } from './account'
 import { createAiDomain } from './ai'
 import { createDiscordDomain, type DiscordDomain } from './discord'
+import { createXcodeDomain } from './xcode'
 import { isPolishUi } from './core/language'
 import { createGitDomain } from './git'
 import { registerIpc } from './ipc'
 import { createLanguageDomain } from './language'
+import { installMacMenu } from './mac-menu'
 import { createMapDomain } from './map'
 import { createMusicDomain } from './music'
 import { createPreview } from './preview'
@@ -54,6 +58,8 @@ let workspace: WorkspaceManager | null = null
 let discord: DiscordDomain | null = null
 let updates: UpdatesDomain | null = null
 let restartRequested = false
+/** A folder that Finder asked for before the workspace existed. */
+let finderFolder: string | null = null
 
 const backups = createBackupStore(app.getPath('userData'))
 
@@ -134,6 +140,18 @@ function start(): void {
     workspace?.requestOpen(folder)
     sendToRenderer(APP_EVENT.openRequest, Date.now())
   })
+  // Finder and `open -a PlanetoIDE <folder>` hand folders over like this on macOS.
+  app.on('open-file', (event, path) => {
+    event.preventDefault()
+    const folder = requestedFolder({ argv: [path], cwd: '/' }, 0)
+    if (folder === null) return
+    if (workspace === null) finderFolder = folder
+    else {
+      workspace.requestOpen(folder)
+      if (mainWindow === null) openMainWindow()
+      else sendToRenderer(APP_EVENT.openRequest, Date.now())
+    }
+  })
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit()
   })
@@ -158,19 +176,25 @@ function start(): void {
     if (restartRequested) app.relaunch()
   })
   app.on('activate', () => {
-    if (app.isReady() && mainWindow === null) openMainWindow()
+    // Without a workspace the start is still under way and opens the window itself.
+    if (workspace !== null && mainWindow === null) openMainWindow()
   })
+
+  const environment = applyLoginPath()
 
   app
     .whenReady()
-    .then(() => {
+    .then(async () => {
       app.setAppUserModelId('com.planetoide.app')
-      Menu.setApplicationMenu(null)
+      if (process.platform === 'darwin') installMacMenu(app.getLocale().startsWith('pl'))
+      else Menu.setApplicationMenu(null)
+      await environment
 
       hardenSession(devServer)
       const manager = createWorkspaceManager({
         getWindow: () => mainWindow,
         userDataDirectory: app.getPath('userData'),
+        documentsDirectory: () => app.getPath('documents'),
         emitChange: (change) => {
           sendToRenderer(IPC_EVENT.workspaceChange, change)
           domains.filesChanged(change)
@@ -190,10 +214,8 @@ function start(): void {
         previewFile: preview.file,
         devServer,
       })
-      const launchFolder = requestedFolder(
-        { argv: process.argv, cwd: process.cwd() },
-        OWN_ARGUMENTS,
-      )
+      const launchFolder =
+        finderFolder ?? requestedFolder({ argv: process.argv, cwd: process.cwd() }, OWN_ARGUMENTS)
       if (launchFolder !== null) manager.requestOpen(launchFolder)
       // Started from a project (`planeto .`, Explorer), the app must not look for programs in it.
       process.chdir(dirname(process.execPath))
@@ -243,10 +265,21 @@ function start(): void {
         })
         return updates
       }, registerToolDomain)
+      domains.install(
+        () => createAccountDomain(createToolContext(ports), app.getPath('userData')),
+        registerToolDomain,
+      )
       domains.install(() => {
         discord = createDiscordDomain(createToolContext(ports))
         return discord
       }, registerToolDomain)
+      if (process.platform === 'darwin') {
+        const derivedData = join(app.getPath('home'), 'Library/Developer/Xcode/DerivedData')
+        domains.install(
+          () => createXcodeDomain(createToolContext(ports), derivedData),
+          registerToolDomain,
+        )
+      }
       openMainWindow()
     })
     .catch((error: unknown) => {

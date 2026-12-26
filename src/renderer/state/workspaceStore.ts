@@ -22,6 +22,7 @@ import type {
   WorkspaceSession,
   WorkspaceState,
 } from '@shared/types'
+import type { ProjectContent } from '@shared/mobile'
 import { BACKUP_LIMITS, type BufferBackup } from '@shared/app'
 import { entryNameProblem, isWorkspacePath, WORKSPACE_LIMITS } from '@shared/workspace-protocol'
 import { create } from 'zustand'
@@ -92,7 +93,8 @@ export interface WorkspaceStore extends WorkspaceState {
   openFolder(): Promise<OperationResult>
   openRecent(recentId: string): Promise<OperationResult>
   /** Main creates the folder the user names, then it opens like with `openFolder`. */
-  createProject(): Promise<OperationResult>
+  /** With platforms the new folder gets the template of a mobile app. */
+  createProject(name: string, content: ProjectContent): Promise<OperationResult>
   /** Asks for a file of the open folder and opens it. `NOT_AVAILABLE` in the demo. */
   openFile(): Promise<OperationResult>
   /** Returns to the demo project. */
@@ -1173,7 +1175,7 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get, store) => {
 
     openRecent: (recentId) => open(() => planeto.workspace.openRecent(recentId)),
 
-    createProject: () => open(() => planeto.workspace.createProject()),
+    createProject: (name, content) => open(() => planeto.workspace.createProject(name, content)),
 
     openFile: async () => {
       const workspaceId = liveId()

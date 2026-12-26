@@ -47,6 +47,7 @@ export const aiApi: PlanetoAiApi = {
   writeCli: (sessionId, data) => invoke(AI_INVOKE.cliWrite, sessionId, data),
   resizeCli: (sessionId, cols, rows) => invoke(AI_INVOKE.cliResize, sessionId, cols, rows),
   closeCli: (sessionId) => invoke(AI_INVOKE.cliClose, sessionId),
+  saveCliImage: (sessionId, dataUrl) => invoke(AI_INVOKE.cliSaveImage, sessionId, dataUrl),
   onChunk: (listener) => subscribe(AI_EVENT.chunk, isChunk, listener),
   onDone: (listener) => subscribe(AI_EVENT.done, isDone, listener),
   onCliData: (listener) => subscribe(AI_EVENT.cliData, isCliData, listener),

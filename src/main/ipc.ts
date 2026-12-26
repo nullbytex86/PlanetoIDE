@@ -118,7 +118,9 @@ export function registerIpc(context: IpcContext): RegisterToolDomain {
       return success(next)
     },
     [IPC_INVOKE.workspaceOpenFolder]: () => workspace.openFolder(),
-    [IPC_INVOKE.workspaceCreateProject]: () => workspace.createProject(),
+    [IPC_INVOKE.workspaceProjectLocation]: (choose) => workspace.projectLocation(choose),
+    [IPC_INVOKE.workspaceCreateProject]: (name, platforms) =>
+      workspace.createProject(name, platforms),
     [IPC_INVOKE.workspacePickFile]: (id) => workspace.pickFile(id),
     [IPC_INVOKE.workspacePickSavePath]: (id, path) => workspace.pickSavePath(id, path),
     [IPC_INVOKE.workspaceOpenRecent]: (recentId) => workspace.openRecent(recentId),

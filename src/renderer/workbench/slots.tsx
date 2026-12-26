@@ -8,26 +8,14 @@
  */
 import type { ActivityId, BottomTabId, HubSectionId } from '@shared/types'
 import type { ComponentType } from 'react'
-import { AiAssistant } from '../features/ai'
 import { FlowCanvas } from '../features/editor'
 import { LivePreview } from '../features/preview'
-import {
-  BottomPanelContent,
-  PrimarySidebarContent,
-  StatusBarItems,
-} from './integration'
+import { BottomPanelContent, PrimarySidebarContent, StatusBarItems } from './integration'
 
 export interface PrimarySidebarContentProps {
   readonly activity: ActivityId
   /** Meaningful when `activity` is `hub`; the shell renders the hub list above this slot. */
   readonly hubSection: HubSectionId
-}
-
-export interface AiAssistantProps {
-  /** The AI Focus mode is on. */
-  readonly isFocused: boolean
-  readonly onToggleFocus: () => void
-  readonly onClose: () => void
 }
 
 export interface BottomPanelContentProps {
@@ -38,8 +26,6 @@ export interface BottomPanelContentProps {
 
 export interface WorkbenchSlots {
   readonly PrimarySidebarContent: ComponentType<PrimarySidebarContentProps>
-  /** Upper part of the right sidebar; the shell scrolls it. */
-  readonly AiAssistant: ComponentType<AiAssistantProps>
   /** Body of the "Flow Canvas" panel. */
   readonly FlowCanvas: ComponentType
   /** Body of the "Live Preview" panel beside the editor. */
@@ -52,7 +38,6 @@ export interface WorkbenchSlots {
 
 export const slots: WorkbenchSlots = {
   PrimarySidebarContent,
-  AiAssistant,
   FlowCanvas,
   LivePreview,
   BottomPanelContent,

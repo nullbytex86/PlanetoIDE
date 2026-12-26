@@ -6,14 +6,17 @@
  * workspace limits and path validators in `workspace-protocol.ts`. The developer tools (terminal,
  * search, Git, language service) keep their types, limits and channels in a file per domain.
  */
+import type { PlanetoAccountApi } from './account'
 import type { PlanetoAiApi } from './ai'
 import type { PlanetoDiscordApi } from './discord'
 import type { PlanetoGitApi } from './git'
 import type { PlanetoLanguageApi } from './language'
 import type { PlanetoMapApi } from './map'
+import type { ProjectContent } from './mobile'
 import type { PlanetoMusicApi } from './music'
 import type { PlanetoSearchApi } from './search'
 import type { PlanetoSkillsApi } from './skills'
+import type { PlanetoXcodeApi } from './xcode'
 import type { PlanetoTasksApi } from './tasks'
 import type { PlanetoTerminalApi } from './terminal'
 import type { PlanetoUpdatesApi } from './updates'
@@ -93,16 +96,10 @@ export const FOOTER_ACTIVITY_IDS = ['account', 'settings'] as const
 export type ActivityId = (typeof MAIN_ACTIVITY_IDS)[number] | (typeof FOOTER_ACTIVITY_IDS)[number]
 
 /** Entries of the "Vibe & Project Hub" list, in display order. */
-export const HUB_SECTION_IDS = ['prompts', 'files', 'palettes', 'memories', 'triggers'] as const
+export const HUB_SECTION_IDS = ['files', 'palettes', 'memories', 'triggers'] as const
 export type HubSectionId = (typeof HUB_SECTION_IDS)[number]
 
-export const BOTTOM_TAB_IDS = [
-  'terminal',
-  'problems',
-  'output',
-  'debug-console',
-  'ai-logs',
-] as const
+export const BOTTOM_TAB_IDS = ['terminal', 'problems', 'output', 'debug-console'] as const
 export type BottomTabId = (typeof BOTTOM_TAB_IDS)[number]
 
 /** Every workbench region with its own Error Boundary. */
@@ -653,10 +650,16 @@ export interface PlanetoWorkspaceApi {
   /** Native folder dialog. `CANCELLED` leaves the open folder unchanged. */
   openFolder(): Promise<OperationResult<OpenedWorkspace>>
   /**
-   * Native dialog: the user picks a location and name; main creates the folder and opens it.
+   * The folder new projects are created in (Documents at first), as a path to show. With `choose`
+   * a native dialog changes it; `CANCELLED` keeps it.
+   */
+  projectLocation(choose: boolean): Promise<OperationResult<string>>
+  /**
+   * Creates the folder `name` there and opens it; with platforms it holds a mobile app (Expo),
+   * with `swiftui` an iPhone app for Xcode.
    * Never replaces an existing folder (`ALREADY_EXISTS`).
    */
-  createProject(): Promise<OperationResult<OpenedWorkspace>>
+  createProject(name: string, content: ProjectContent): Promise<OperationResult<OpenedWorkspace>>
   openRecent(recentId: string): Promise<OperationResult<OpenedWorkspace>>
   /** The folder open now, otherwise the last one; `null` when there is none. */
   restore(): Promise<OperationResult<OpenedWorkspace | null>>
@@ -730,8 +733,11 @@ export interface PlanetoApi {
   readonly ai?: PlanetoAiApi
   readonly tasks?: PlanetoTasksApi
   readonly skills?: PlanetoSkillsApi
+  /** Only on macOS. */
+  readonly xcode?: PlanetoXcodeApi
   readonly music?: PlanetoMusicApi
   readonly updates?: PlanetoUpdatesApi
+  readonly account?: PlanetoAccountApi
   readonly system?: PlanetoSystemApi
   readonly discord?: PlanetoDiscordApi
 }

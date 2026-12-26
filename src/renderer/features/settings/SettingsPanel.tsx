@@ -9,6 +9,7 @@ import {
 } from '@shared/types'
 import {
   Blocks,
+  CircleUserRound,
   Code2,
   Cpu,
   Globe,
@@ -31,6 +32,7 @@ import { LOCALE_LABELS, useT, type TranslationKey } from '../../i18n'
 import { useLayoutStore } from '../../state/layoutStore'
 import { useSettingsStore } from '../../state/settingsStore'
 import { tr } from '../../i18n/tr'
+import { AccountPanel } from '../account/AccountPanel'
 import { DiscordSettings } from '../discord/DiscordSettings'
 import { AboutDetails } from './AboutDetails'
 import { UpdatesSettings } from './UpdatesSettings'
@@ -47,6 +49,7 @@ export type SettingsCategory =
   | 'discord'
   | 'shortcuts'
   | 'privacy'
+  | 'account'
   | 'updates'
   | 'about'
 
@@ -121,6 +124,12 @@ const CATEGORIES: readonly {
     labelKey: 'settings.cat.privacy',
     icon: Shield,
     keywords: 'security sandbox csp secrets safstorage trust',
+  },
+  {
+    id: 'account',
+    labelKey: 'settings.cat.account',
+    icon: CircleUserRound,
+    keywords: 'github account login sign in owner rebuild publish release konto logowanie',
   },
   {
     id: 'updates',
@@ -679,6 +688,12 @@ export function SettingsPanel({
                   )}
                 </li>
               </ul>
+            </div>
+          )}
+
+          {activeCat === 'account' && (
+            <div className="py-2">
+              <AccountPanel />
             </div>
           )}
 

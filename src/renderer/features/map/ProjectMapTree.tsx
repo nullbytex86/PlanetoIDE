@@ -14,15 +14,12 @@ import {
   RefreshCw,
   Search,
   Server,
-  Sparkles,
   type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Badge } from '../../components/ui/Badge'
-import { cx } from '../../components/ui/cx'
 import { IconButton } from '../../components/ui/IconButton'
 import { useT } from '../../i18n'
-import { useAiStore } from '../../state/aiStore'
 import { useMapStore } from '../../state/mapStore'
 import { useWorkspaceStore } from '../../state/workspaceStore'
 import { tr } from '../../i18n/tr'
@@ -34,18 +31,6 @@ const CATEGORY_ICONS: Readonly<Record<MapCategory, LucideIcon>> = {
   Backend: Server,
   Assets: ImageIcon,
   Configuration: FolderCog,
-}
-
-export function editNodeWithAi(node: ProjectMapNode): void {
-  useAiStore.getState().attachChip(
-    {
-      id: `component:${node.id}`,
-      kind: 'component',
-      label: `${node.category} / ${node.name}`,
-      detail: `${node.path}:${node.startLine}-${node.endLine}`,
-    },
-    true,
-  )
 }
 
 export async function openMapNode(
@@ -190,17 +175,6 @@ export function ProjectMapTree({
                           />
                         )}
                         <span className="text-body text-fg min-w-0 truncate">{node.name}</span>
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`${t('map.editWithAi')}: ${node.name}`}
-                        title={`${t('map.editWithAi')} (${node.category} / ${node.name})`}
-                        onClick={() => editNodeWithAi(node)}
-                        className={cx(
-                          'text-accent-purple hover:bg-accent-fill focus-visible:shadow-focus-inset flex size-6 shrink-0 items-center justify-center rounded-sm outline-none',
-                        )}
-                      >
-                        <Sparkles aria-hidden="true" className="size-3.5" />
                       </button>
                     </li>
                   ))}

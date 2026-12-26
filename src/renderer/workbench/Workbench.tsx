@@ -7,7 +7,6 @@ import { clamp } from '../layout/persistence'
 import { ResizeHandle } from '../layout/ResizeHandle'
 import { useLayoutShortcuts } from '../layout/shortcuts'
 import { useElementSize } from '../layout/useElementSize'
-import { useAiStore } from '../state/aiStore'
 import { isPanelOnScreen, isPanelShown, useLayoutStore } from '../state/layoutStore'
 import { CenterArea } from './CenterArea'
 import { useCommandShortcuts } from './commands/useCommandShortcuts'
@@ -63,21 +62,6 @@ function useFocusRescue(): void {
   }, [layout, autoHidden])
 }
 
-/**
- * A request to focus the prompt shows the panel that holds it. This is a store subscription so that
- * both changes render together and the composer can take focus.
- */
-function useRevealAssistant(): void {
-  useEffect(
-    () =>
-      useAiStore.subscribe((state, previous) => {
-        if (state.focusRequest === previous.focusRequest) return
-        useLayoutStore.getState().showPanel('rightSidebar')
-      }),
-    [],
-  )
-}
-
 export function Workbench() {
   const setViewportWidth = useLayoutStore((state) => state.setViewportWidth)
   const zen = useLayoutStore((state) => state.layout.zen)
@@ -98,7 +82,6 @@ export function Workbench() {
   useCommandShortcuts()
   useOpenFolderShortcut()
   useFocusRescue()
-  useRevealAssistant()
 
   useEffect(() => {
     const update = () => setViewportWidth(window.innerWidth)

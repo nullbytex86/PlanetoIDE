@@ -75,6 +75,16 @@ describe('checking', () => {
     expect(service.getState()).toMatchObject({ phase: 'up-to-date', release: null })
   })
 
+  it('leaves the download to the user where the app cannot replace itself', async () => {
+    const updater = { ...fakeUpdater(), manual: true }
+    const { service } = await setup(updater)
+    service.setPreferences({ autoDownload: true })
+    await service.check()
+    await service.download()
+    expect(service.getState()).toMatchObject({ phase: 'available', manual: true })
+    expect(updater.download).not.toHaveBeenCalled()
+  })
+
   it('reports being offline and succeeds when tried again', async () => {
     const updater = fakeUpdater()
     updater.check.mockRejectedValueOnce(new Error('net::ERR_INTERNET_DISCONNECTED'))

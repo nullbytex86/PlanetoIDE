@@ -36,6 +36,18 @@ describe('tasksStore (Planeto Tasks)', () => {
     expect(saved).toContain('in-progress')
   })
 
+  it('keeps the photos of a task and persists them', () => {
+    const store = useTasksStore.getState()
+    const photo = { id: 'img-1', name: 'bug.png', dataUrl: 'data:image/webp;base64,AAAA' }
+
+    const task = store.addTask({ title: 'Broken layout', images: [photo] })
+    expect(useTasksStore.getState().tasks[0]?.images).toEqual([photo])
+    expect(localStorage.getItem('planeto.tasks')).toContain(photo.dataUrl)
+
+    store.updateTask(task.id, { images: [] })
+    expect(localStorage.getItem('planeto.tasks')).not.toContain(photo.dataUrl)
+  })
+
   it('opens a task for editing, persists the changes and forgets it when the board closes', () => {
     const store = useTasksStore.getState()
     const task = store.addTask({ title: 'Old title' })

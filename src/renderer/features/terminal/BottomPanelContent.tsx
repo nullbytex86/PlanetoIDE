@@ -1,7 +1,6 @@
 import type { BottomTabId } from '@shared/types'
 import { DEMO_DEBUG_LOG, DEMO_OUTPUT_LOG } from '../../mocks/terminal'
 import { useWorkspaceStore } from '../../state/workspaceStore'
-import { AiLogsView } from './AiLogsView'
 import { LogView } from './LogView'
 import { TerminalView } from './TerminalView'
 import { tr } from '../../i18n/tr'
@@ -40,8 +39,6 @@ export function BottomPanelContent({ tab, active }: TerminalPanelProps) {
       ) : (
         <LogView title={tr('Debug Console')} entries={DEMO_DEBUG_LOG} />
       )
-    case 'ai-logs':
-      return <AiLogsView />
     case 'problems':
       // Owned by the language feature; the coordinator composes it.
       return null

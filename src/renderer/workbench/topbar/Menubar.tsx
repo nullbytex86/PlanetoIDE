@@ -13,6 +13,7 @@ import { MENUS, resolveMenu, type MenuItem } from '../commands/menus'
 import { MenuPopup, type InitialFocus } from './MenuPopup'
 import { useOutsideDismiss, useReturnFocus } from './useMenuFocus'
 import { tr } from '../../i18n/tr'
+import { isMac } from '../../platform'
 
 /** Below this width the menus collapse into one button. */
 const COMPACT_WIDTH = 1280
@@ -103,7 +104,8 @@ export function Menubar() {
     }
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       const plain = !event.ctrlKey && !event.shiftKey && !event.metaKey
-      armed = event.key === 'Alt' && plain && !event.repeat
+      // Option types characters on macOS.
+      armed = !isMac && event.key === 'Alt' && plain && !event.repeat
       if (event.key !== 'F10' || !plain || event.altKey || event.defaultPrevented) return
       if (event.target instanceof Element && event.target.closest('.xterm')) return
       event.preventDefault()

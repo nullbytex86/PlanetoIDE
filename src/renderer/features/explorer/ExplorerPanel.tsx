@@ -28,6 +28,7 @@ import { cx } from '../../components/ui/cx'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { IconButton } from '../../components/ui/IconButton'
 import { tr } from '../../i18n/tr'
+import { shortcutLabel } from '../../platform'
 import { gitService as demoGitService } from '../../mocks/git'
 import { findNode, parentOf } from '../../services/workspaceTree'
 import { useExplorerCommandStore } from '../../state/explorerCommandStore'
@@ -674,10 +675,10 @@ export function ExplorerPanel({ onFileOpened, onOpenGitView }: ExplorerPanelProp
           <button
             type="button"
             onClick={() => useShellStore.getState().openPalette('files')}
-            title="Ctrl+P"
+            title={shortcutLabel('Ctrl+P')}
             className="hidden shrink-0 rounded-[4px] border border-[rgba(255,255,255,0.1)] bg-[#111216] px-1 py-[1px] font-mono text-[9.5px] text-[#727885] hover:text-[#E4E6EB] sm:inline-flex"
           >
-            Ctrl+P
+            {shortcutLabel('Ctrl+P')}
           </button>
         </div>
 

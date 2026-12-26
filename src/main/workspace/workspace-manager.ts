@@ -3,7 +3,7 @@
  * `shell` are used through their modules at call time, so that end-to-end tests can replace them.
  */
 import { randomUUID } from 'node:crypto'
-import { stat } from 'node:fs/promises'
+import { mkdir, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import {
   dialog,
@@ -28,11 +28,16 @@ import type {
   WriteFileOutcome,
   WriteFileRequest,
 } from '@shared/types'
+import type { ProjectContent } from '@shared/mobile'
+import { entryNameProblem } from '@shared/workspace-protocol'
+import { isPolishUi } from '../core/language'
 import { failure, success } from '../core/ipc-guard'
 import { createSerialQueue } from '../core/serial-queue'
 import type { ToolWorkspace } from '../core/tool-domain'
 import { createProjectFolder, workspacePathOf } from './dialog-paths'
 import * as files from './file-service'
+import { mobileTemplate } from './mobile-template'
+import { swiftuiTemplate } from './swiftui-template'
 import { fsFailure } from './fs-errors'
 import {
   isInsideOrEqual,
@@ -51,6 +56,8 @@ export const STATE_FILE_NAME = 'workspace-state.json'
 export interface WorkspaceManagerOptions {
   readonly getWindow: () => BrowserWindow | null
   readonly userDataDirectory: string
+  /** Where new projects go until the user chooses another folder. */
+  readonly documentsDirectory: () => string
   readonly emitChange: (change: WorkspaceChange) => void
   /** A folder became usable by the developer tools. */
   readonly onOpened?: (workspace: ToolWorkspace) => void
@@ -85,6 +92,8 @@ export function createWorkspaceManager(options: WorkspaceManagerOptions) {
   const lifecycle = createSerialQueue()
   let active: ActiveWorkspace | null = null
   let dialogOpen = false
+  /** Chosen for new projects with the native dialog; the renderer never names a location. */
+  let projectParent: string | null = null
   /** A folder named on the command line, until the renderer has opened it. */
   let requested: string | null = null
   /** The renderer is gone: the folder stays open, but the developer tools have closed it. */
@@ -233,6 +242,9 @@ export function createWorkspaceManager(options: WorkspaceManagerOptions) {
     return success()
   }
 
+  const projectParentDirectory = async (): Promise<string> =>
+    projectParent ?? (await realPathOrResolved(options.documentsDirectory()))
+
   return {
     hasOpenFolder: (): boolean => active !== null,
 
@@ -285,22 +297,53 @@ export function createWorkspaceManager(options: WorkspaceManagerOptions) {
         return lifecycle(() => activate(path, false))
       }),
 
-    /** An empty folder where the user says, then opened like any other one. */
-    createProject: (): Promise<OperationResult<OpenedWorkspace>> =>
-      withDialog(async () => {
-        const { canceled, filePath } = await showSave({
-          title: localize('New Project'),
-          buttonLabel: localize('Create Project'),
-          properties: ['createDirectory', 'dontAddToRecent'],
+    projectLocation: (choose: boolean): Promise<OperationResult<string>> =>
+      reportingFailure(async () => {
+        const current = await projectParentDirectory()
+        if (!choose) return success(current)
+        return withDialog<string>(async () => {
+          const { canceled, filePaths } = await showOpen({
+            title: localize('Choose where to create the project'),
+            defaultPath: current,
+            properties: ['openDirectory', 'createDirectory', 'dontAddToRecent'],
+          })
+          const [chosen] = filePaths
+          if (canceled || chosen === undefined) {
+            return failure('CANCELLED', 'No folder was chosen.')
+          }
+          projectParent = chosen
+          return success(chosen)
         })
-        if (canceled || filePath === '') return failure('CANCELLED', 'No project was created.')
-        return lifecycle(() =>
-          reportingFailure(async () => {
-            const folder = await createProjectFolder(filePath, userDataDirectory)
-            return folder.ok ? activate(folder.value, true) : folder
-          }),
-        )
       }),
+
+    /** A new folder in the project location, with the files of an app when asked, opened. */
+    createProject: (
+      name: string,
+      content: ProjectContent,
+    ): Promise<OperationResult<OpenedWorkspace>> =>
+      lifecycle(() =>
+        reportingFailure(async () => {
+          // Before joining: a separator would put the project somewhere else.
+          const problem = entryNameProblem(name)
+          if (problem !== null) return failure('INVALID_ARGUMENT', problem)
+          const chosen = join(await projectParentDirectory(), name)
+          const folder = await createProjectFolder(chosen, userDataDirectory)
+          if (!folder.ok) return folder
+          if (content.length > 0) {
+            const template =
+              content === 'swiftui'
+                ? swiftuiTemplate(name, isPolishUi())
+                : mobileTemplate(name, content, isPolishUi())
+            for (const [file, text] of Object.entries(template)) {
+              const target = join(folder.value, ...file.split('/'))
+              await mkdir(dirname(target), { recursive: true })
+              // The folder was just created; `wx` still never replaces a file.
+              await writeFile(target, text, { flag: 'wx' })
+            }
+          }
+          return activate(folder.value, true)
+        }),
+      ),
 
     pickFile: (workspaceId: string): Promise<OperationResult<WorkspacePath>> =>
       withWorkspace(workspaceId, (workspace) =>

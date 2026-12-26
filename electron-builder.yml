@@ -25,9 +25,6 @@ files:
   - node_modules/typescript-language-server/**
   - '!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}'
   - '!**/*.map'
-  # Only the Windows x64 build of node-pty is shipped.
-  - '!node_modules/node-pty/prebuilds/{darwin,linux}-*/**'
-  - '!node_modules/node-pty/prebuilds/win32-arm64/**'
   - '!node_modules/node-pty/{deps,src,third_party,scripts}/**'
   # Local compiler output; the N-API build shipped in `prebuilds` is what gets loaded.
   - '!node_modules/node-pty/build/**'
@@ -49,6 +46,10 @@ electronFuses:
   onlyLoadAppFromAsar: true
 win:
   icon: build/icon.ico
+  files:
+    # Only the x64 build of node-pty is shipped.
+    - '!node_modules/node-pty/prebuilds/{darwin,linux}-*/**'
+    - '!node_modules/node-pty/prebuilds/win32-arm64/**'
   target:
     - target: nsis
       arch:
@@ -57,6 +58,38 @@ win:
   extraFiles:
     - from: build/cli
       to: bin
+mac:
+  icon: build/icon-mac.png
+  category: public.app-category.developer-tools
+  artifactName: ${productName}-${version}-${arch}.${ext}
+  files:
+    - '!node_modules/node-pty/prebuilds/{win32,linux}-*/**'
+  target:
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+    # latest-mac.yml, which the app reads to find a new version, needs the zip.
+    - target: zip
+      arch:
+        - arm64
+        - x64
+  # Signed without a certificate ("ad hoc"): Apple silicon starts nothing that is unsigned. Such a
+  # signature has no team, so the hardened runtime would refuse to load Electron's own libraries.
+  # With an Apple Developer certificate: remove `identity` and `hardenedRuntime`.
+  identity: '-'
+  hardenedRuntime: false
+  extendInfo:
+    NSAppleEventsUsageDescription: PlanetoIDE shows and controls what plays in Spotify.
+    # A folder can be dropped on the icon or opened with "Open With".
+    CFBundleDocumentTypes:
+      - CFBundleTypeName: Folder
+        CFBundleTypeRole: Editor
+        LSHandlerRank: Alternate
+        LSItemContentTypes:
+          - public.folder
+dmg:
+  title: PlanetoIDE ${version}
 nsis:
   artifactName: PlanetoIDE-Setup-${version}.exe
   oneClick: false

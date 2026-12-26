@@ -1,2 +1,2 @@
 export { ProjectMapGraphModal } from './ProjectMapGraphModal'
-export { ProjectMapTree, editNodeWithAi, openMapNode } from './ProjectMapTree'
+export { ProjectMapTree, openMapNode } from './ProjectMapTree'

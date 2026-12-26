@@ -26,6 +26,8 @@ export interface FoundRelease {
 }
 
 export interface UpdaterPort {
+  /** Only finds new versions; the user downloads and installs them. */
+  readonly manual?: boolean
   setPrereleases(allowed: boolean): void
   /** `null` when there is nothing newer. */
   check(): Promise<FoundRelease | null>
@@ -69,6 +71,7 @@ export function createUpdateService(options: UpdateServiceOptions) {
   let state: UpdateState = {
     currentVersion,
     supported: updater !== null,
+    manual: updater?.manual === true,
     phase: 'idle',
     release: null,
     progress: null,
@@ -135,7 +138,8 @@ export function createUpdateService(options: UpdateServiceOptions) {
   const download = (): Promise<void> => {
     if (downloading !== null) return downloading
     const release = state.release
-    if (updater === null || release === null || state.phase === 'ready') return Promise.resolve()
+    if (updater === null || updater.manual === true) return Promise.resolve()
+    if (release === null || state.phase === 'ready') return Promise.resolve()
     update({ phase: 'downloading', progress: null, error: null })
     let unwanted = false
     downloading = updater

@@ -11,6 +11,7 @@ import {
   type WriteFileRequest,
   type ZoomAction,
 } from '@shared/types'
+import { isMobilePlatforms, type ProjectContent } from '@shared/mobile'
 import { entryNameProblem, isWorkspacePath, WORKSPACE_LIMITS } from '@shared/workspace-protocol'
 import { hasExactKeys, isWorkspaceSession } from '../workspace/session'
 import { originOf } from './origins'
@@ -114,7 +115,16 @@ const ARGUMENT_VALIDATORS: ArgumentValidators = {
   'window:toggle-dev-tools': noArguments,
   'window:zoom': (args): args is [ZoomAction] => args.length === 1 && isZoomAction(args[0]),
   'workspace:open-folder': noArguments,
-  'workspace:create-project': noArguments,
+  'workspace:project-location': (args): args is [boolean] =>
+    args.length === 1 && typeof args[0] === 'boolean',
+  // A name only, never a path; no platforms means an empty project.
+  'workspace:create-project': (args): args is [string, ProjectContent] =>
+    args.length === 2 &&
+    typeof args[0] === 'string' &&
+    entryNameProblem(args[0]) === null &&
+    (args[1] === 'swiftui' ||
+      (Array.isArray(args[1]) && args[1].length === 0) ||
+      isMobilePlatforms(args[1])),
   'workspace:pick-file': workspaceOnly,
   'workspace:pick-save-path': workspaceAndPath,
   'workspace:open-recent': workspaceOnly,

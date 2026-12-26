@@ -16,8 +16,8 @@ describe('buildRendererCsp', () => {
     const map = directives(csp)
     expect(map.get('default-src')).toEqual(["'self'"])
     expect(map.get('script-src')).toEqual(["'self'"])
-    expect(map.get('connect-src')).toEqual(["'self'"])
-    expect(map.get('frame-src')).toEqual(['planeto-preview://project'])
+    expect(map.get('connect-src')).toEqual(["'self'", 'http://localhost:19006'])
+    expect(map.get('frame-src')).toEqual(['planeto-preview://project', 'http://localhost:19006'])
     expect(map.get('object-src')).toEqual(["'none'"])
     expect(csp).not.toContain('unsafe-eval')
     expect(csp).not.toContain('*')
@@ -26,7 +26,11 @@ describe('buildRendererCsp', () => {
   it('adds only the preamble and the HMR socket in development', () => {
     const map = directives(buildRendererCsp(new URL('http://localhost:5173')))
     expect(map.get('script-src')).toEqual(["'self'", "'unsafe-inline'"])
-    expect(map.get('connect-src')).toEqual(["'self'", 'ws://localhost:5173'])
+    expect(map.get('connect-src')).toEqual([
+      "'self'",
+      'http://localhost:19006',
+      'ws://localhost:5173',
+    ])
     const secure = directives(buildRendererCsp(new URL('https://localhost:5173')))
     expect(secure.get('connect-src')).toContain('wss://localhost:5173')
   })

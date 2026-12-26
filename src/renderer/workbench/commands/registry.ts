@@ -11,9 +11,11 @@ import {
   TERMINAL_SHORTCUT,
   ZEN_SHORTCUT,
 } from '../../layout/shortcuts'
+import { shortcutLabel } from '../../platform'
 import { isDesktop, planeto } from '../../services/planeto'
 import { useEditorCommandStore, type EditorCommand } from '../../state/editorCommandStore'
 import { useExplorerCommandStore } from '../../state/explorerCommandStore'
+import { MOBILE_ACTIONS, useMobileStore, type MobileAction } from '../../state/mobileStore'
 import { useMusicStore } from '../../state/musicStore'
 import { isPanelOnScreen, useLayoutStore } from '../../state/layoutStore'
 import { canGo, useNavigationStore } from '../../state/navigationStore'
@@ -68,6 +70,7 @@ function command(
     run,
     unavailableReason: always,
     ...extras,
+    ...(extras.shortcut !== undefined && { shortcut: shortcutLabel(extras.shortcut) }),
   }
 }
 
@@ -108,9 +111,21 @@ function newEntry(kind: 'file' | 'directory'): void {
   openActivity('explorer')
 }
 
-async function newProject(): Promise<void> {
-  const result = await useWorkspaceStore.getState().createProject()
-  if (reportFailure(result)) openActivity('explorer')
+function mobileCommand(action: MobileAction): Command {
+  const { title, platform } = MOBILE_ACTIONS[action]
+  return command(
+    `run.mobile.${action}`,
+    'Run',
+    title,
+    () => useMobileStore.getState().run(action),
+    {
+      unavailableReason: () => {
+        const { platforms } = useMobileStore.getState()
+        const fits = platform === null ? platforms.length > 0 : platforms.includes(platform)
+        return desktop() ?? (fits ? null : tr('Open a mobile app project first'))
+      },
+    },
+  )
 }
 
 async function openFile(): Promise<void> {
@@ -173,7 +188,13 @@ export const COMMANDS: readonly Command[] = [
   command('file.newFolder', 'File', 'New Folder', () => newEntry('directory'), {
     unavailableReason: openedFolder,
   }),
-  command('file.newProject', 'File', 'New Project...', newProject, { unavailableReason: desktop }),
+  command(
+    'file.newProject',
+    'File',
+    'New Project...',
+    () => useShellStore.getState().openDialog('newProject'),
+    { unavailableReason: desktop },
+  ),
   command('file.openFile', 'File', 'Open File...', openFile, { unavailableReason: openedFolder }),
   command('file.openFolder', 'File', 'Open Folder...', openFolderFromShell, {
     shortcut: OPEN_FOLDER_SHORTCUT,
@@ -353,6 +374,11 @@ export const COMMANDS: readonly Command[] = [
     },
     { unavailableReason: desktop },
   ),
+
+  mobileCommand('phone'),
+  mobileCommand('android'),
+  mobileCommand('buildApk'),
+  mobileCommand('buildIos'),
 
   command('terminal.new', 'Terminal', 'New Terminal', newTerminal, {
     unavailableReason: terminalReason,

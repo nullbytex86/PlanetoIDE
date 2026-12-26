@@ -24,7 +24,15 @@ export const TERMINAL_LIMITS = {
   scrollbackLines: 5000,
 } as const
 
-export const TERMINAL_PROFILE_IDS = ['powershell', 'pwsh', 'cmd', 'wsl'] as const
+export const TERMINAL_PROFILE_IDS = [
+  'powershell',
+  'pwsh',
+  'cmd',
+  'wsl',
+  'zsh',
+  'bash',
+  'fish',
+] as const
 export type TerminalProfileId = (typeof TERMINAL_PROFILE_IDS)[number]
 
 /** Only profiles that work on this computer are listed. */

@@ -1,7 +1,9 @@
 import { ArrowLeft, ArrowRight, Search, type LucideIcon } from 'lucide-react'
 import logo from '../../assets/brand/logo-small.svg'
 import { IconButton } from '../../components/ui/IconButton'
+import { cx } from '../../components/ui/cx'
 import { useT } from '../../i18n'
+import { isMac, shortcutLabel } from '../../platform'
 import { canGo, useNavigationStore } from '../../state/navigationStore'
 import { useShellStore } from '../commands/shellStore'
 import { WindowControls } from '../WindowControls'
@@ -23,7 +25,7 @@ function HistoryButton(props: {
   return (
     <IconButton
       label={label}
-      tooltip={available ? `${label} (${shortcut})` : `${label}: ${unavailable}`}
+      tooltip={available ? `${label} (${shortcutLabel(shortcut)})` : `${label}: ${unavailable}`}
       icon={icon}
       aria-disabled={!available || undefined}
       aria-description={!available ? unavailable : undefined}
@@ -41,7 +43,7 @@ function SearchField() {
     <button
       type="button"
       aria-haspopup="dialog"
-      aria-keyshortcuts="Control+P"
+      aria-keyshortcuts={isMac ? 'Meta+P' : 'Control+P'}
       onClick={() => openPalette('files')}
       className="app-no-drag border-line bg-input text-label text-fg-muted hover:border-line-strong hover:text-fg focus-visible:shadow-focus-inset flex h-6 w-full max-w-md min-w-50 items-center gap-2 rounded-sm border px-2.5 outline-none"
     >
@@ -55,7 +57,8 @@ export function TopBar() {
   useT()
   return (
     <header className="app-drag h-titlebar bg-titlebar border-line z-titlebar relative flex shrink-0 items-center gap-2 border-b">
-      <div className="flex h-full shrink-0 items-center gap-1 pl-3">
+      {/* macOS draws its own window buttons on the left. */}
+      <div className={cx('flex h-full shrink-0 items-center gap-1', isMac ? 'pl-20' : 'pl-3')}>
         <img src={logo} alt="" className="size-icon-md mr-1" />
         <Menubar />
       </div>

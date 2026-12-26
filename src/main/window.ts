@@ -8,6 +8,7 @@ import { windowSizes } from './core/window-bounds'
 
 /** `--color-bg` of the design tokens, painted before the renderer is ready. */
 const BACKGROUND_COLOR = '#121316'
+const isMac = process.platform === 'darwin'
 
 /** `onDocumentGone`: the main frame has a new document, or the renderer process died. */
 export function createMainWindow(
@@ -24,7 +25,10 @@ export function createMainWindow(
     minHeight: minimum.height,
     title: 'PlanetoIDE',
     icon: join(app.getAppPath(), 'build', 'icon.png'),
-    frame: false,
+    // macOS keeps its own window buttons, centred in the title bar of the interface.
+    ...(isMac
+      ? { titleBarStyle: 'hidden' as const, trafficLightPosition: { x: 12, y: 11 } }
+      : { frame: false }),
     show: false,
     backgroundColor: BACKGROUND_COLOR,
     webPreferences: {
@@ -76,7 +80,8 @@ export function createMainWindow(
   if (!app.isPackaged) {
     window.webContents.on('before-input-event', (event, input) => {
       // Not F12: that is Go to Definition in the editor.
-      const toggle = input.control && input.shift && input.key.toLowerCase() === 'i'
+      const toggle =
+        (isMac ? input.meta : input.control) && input.shift && input.key.toLowerCase() === 'i'
       if (input.type === 'keyDown' && toggle) {
         event.preventDefault()
         window.webContents.toggleDevTools()

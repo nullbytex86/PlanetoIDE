@@ -94,6 +94,10 @@ export interface AiCliExitEvent {
   readonly exitCode: number
 }
 
+export interface AiCliSavedImage {
+  readonly path: string
+}
+
 export const AI_INVOKE = {
   listProviders: 'ai:list-providers',
   saveProvider: 'ai:save-provider',
@@ -107,6 +111,7 @@ export const AI_INVOKE = {
   cliWrite: 'ai:cli-write',
   cliResize: 'ai:cli-resize',
   cliClose: 'ai:cli-close',
+  cliSaveImage: 'ai:cli-save-image',
 } as const
 
 export const AI_EVENT = {
@@ -129,6 +134,7 @@ export const AI_INVOKE_ALLOWLIST = [
   AI_INVOKE.cliWrite,
   AI_INVOKE.cliResize,
   AI_INVOKE.cliClose,
+  AI_INVOKE.cliSaveImage,
 ] as const
 
 export interface AiInvokeMap {
@@ -180,6 +186,10 @@ export interface AiInvokeMap {
     args: [sessionId: string]
     result: OperationResult
   }
+  [AI_INVOKE.cliSaveImage]: {
+    args: [sessionId: string, dataUrl: string]
+    result: OperationResult<AiCliSavedImage>
+  }
 }
 
 export interface AiEventMap {
@@ -209,6 +219,7 @@ export interface PlanetoAiApi {
   writeCli(sessionId: string, data: string): Promise<OperationResult>
   resizeCli(sessionId: string, cols: number, rows: number): Promise<OperationResult>
   closeCli(sessionId: string): Promise<OperationResult>
+  saveCliImage(sessionId: string, dataUrl: string): Promise<OperationResult<AiCliSavedImage>>
   onChunk(listener: (event: AiStreamChunkEvent) => void): Unsubscribe
   onDone(listener: (event: AiStreamDoneEvent) => void): Unsubscribe
   onCliData(listener: (event: AiCliDataEvent) => void): Unsubscribe

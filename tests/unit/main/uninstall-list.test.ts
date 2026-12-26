@@ -4,8 +4,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
-const { removalScript } = createRequire(import.meta.url)('../../../build/after-pack.cjs') as {
+const { removalScript, default: afterPack } = createRequire(import.meta.url)(
+  '../../../build/after-pack.cjs',
+) as {
   removalScript: (root: string) => string
+  default: (context: { electronPlatformName: string; appOutDir: string }) => Promise<void>
 }
 
 let root = ''
@@ -30,5 +33,11 @@ describe('the list of files the uninstaller removes', () => {
       'RMDir "$INSTDIR"',
     ])
     expect(removalScript(root)).not.toContain('/r')
+  })
+
+  it('is written only for Windows', async () => {
+    // Listing a folder that does not exist would throw.
+    const appOutDir = join(tmpdir(), 'planeto-pack-missing')
+    await expect(afterPack({ electronPlatformName: 'darwin', appOutDir })).resolves.toBeUndefined()
   })
 })

@@ -9,6 +9,9 @@ export default defineConfig({
   main: {
     resolve: { alias: { '@shared': shared } },
     build: {
+      // The installer carries no readable source: minified, and without source maps.
+      minify: true,
+      sourcemap: false,
       rollupOptions: {
         // `index.js` is the bootstrap, `app.js` the app: the first can recover from the second.
         input: {
@@ -22,6 +25,8 @@ export default defineConfig({
   preload: {
     resolve: { alias: { '@shared': shared } },
     build: {
+      minify: true,
+      sourcemap: false,
       rollupOptions: {
         input: resolve(import.meta.dirname, 'src/preload/index.ts'),
         // A sandboxed preload must be a single CommonJS file.
@@ -41,6 +46,7 @@ export default defineConfig({
       assetsInlineLimit: 0,
       // electron-vite leaves the renderer unminified by default; this also covers the workers.
       minify: true,
+      sourcemap: false,
       rollupOptions: { input: resolve(import.meta.dirname, 'src/renderer/index.html') },
     },
   },
