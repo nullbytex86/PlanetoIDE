@@ -14,6 +14,12 @@ import {
 import { failure, success } from '../core/ipc-guard'
 import type { ToolDomain } from '../core/tool-domain'
 import {
+  queryMacSpotify,
+  seekMacSpotify,
+  sendMacMediaCommand,
+  setMacSpotifyVolume,
+} from './macSpotify'
+import {
   fetchTrackLyrics,
   queryWindowsSpotify,
   seekWindowsSpotify,
@@ -29,6 +35,22 @@ export const PLATFORM_URLS: Readonly<Record<MusicPlatformId, string>> = {
   'apple-music': 'https://music.apple.com',
   soundcloud: 'https://soundcloud.com',
 }
+
+/** The desktop player of this system; elsewhere the Windows functions do nothing. */
+const PLAYER =
+  process.platform === 'darwin'
+    ? {
+        command: sendMacMediaCommand,
+        query: queryMacSpotify,
+        seek: seekMacSpotify,
+        setVolume: setMacSpotifyVolume,
+      }
+    : {
+        command: sendWindowsMediaCommand,
+        query: queryWindowsSpotify,
+        seek: seekWindowsSpotify,
+        setVolume: setWindowsSpotifyVolume,
+      }
 
 const MIME_BY_EXT: Readonly<Record<string, string>> = {
   '.mp3': 'audio/mpeg',
@@ -122,16 +144,16 @@ export function createMusicDomain(
       },
       [MUSIC_INVOKE.mediaCommand]: async (command) => {
         try {
-          await sendWindowsMediaCommand(command)
+          await PLAYER.command(command)
           return success()
         } catch {
           return failure('IO_ERROR', 'Could not send media control command.')
         }
       },
-      [MUSIC_INVOKE.getNowPlaying]: async () => success(await queryWindowsSpotify()),
+      [MUSIC_INVOKE.getNowPlaying]: async () => success(await PLAYER.query()),
       [MUSIC_INVOKE.seek]: async (positionSec) => {
         try {
-          await seekWindowsSpotify(positionSec)
+          await PLAYER.seek(positionSec)
           return success()
         } catch {
           return failure('IO_ERROR', 'Could not seek playback position.')
@@ -141,7 +163,7 @@ export function createMusicDomain(
         success(await fetchTrackLyrics(artist, title)),
       [MUSIC_INVOKE.setVolume]: async (level) => {
         try {
-          await setWindowsSpotifyVolume(level)
+          await PLAYER.setVolume(level)
           return success()
         } catch {
           return failure('IO_ERROR', 'Could not update Spotify volume.')

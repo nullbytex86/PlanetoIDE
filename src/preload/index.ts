@@ -6,6 +6,7 @@ import { contextBridge } from 'electron'
 import { IPC_EVENT, IPC_INVOKE } from '@shared/ipc-channels'
 import type { PlanetoApi, WorkspaceChange } from '@shared/types'
 import { invoke, subscribe } from './bridge'
+import { accountApi } from './account'
 import { aiApi } from './ai'
 import { discordApi } from './discord'
 import { gitApi } from './git'
@@ -14,6 +15,7 @@ import { mapApi } from './map'
 import { musicApi } from './music'
 import { searchApi } from './search'
 import { skillsApi } from './skills'
+import { xcodeApi } from './xcode'
 import { tasksApi } from './tasks'
 import { terminalApi } from './terminal'
 import { updatesApi } from './updates'
@@ -54,7 +56,8 @@ const api: PlanetoApi = {
   },
   workspace: {
     openFolder: () => invoke(IPC_INVOKE.workspaceOpenFolder),
-    createProject: () => invoke(IPC_INVOKE.workspaceCreateProject),
+    projectLocation: (choose) => invoke(IPC_INVOKE.workspaceProjectLocation, choose),
+    createProject: (name, platforms) => invoke(IPC_INVOKE.workspaceCreateProject, name, platforms),
     pickFile: (workspaceId) => invoke(IPC_INVOKE.workspacePickFile, workspaceId),
     pickSavePath: (workspaceId, suggestedPath) =>
       invoke(IPC_INVOKE.workspacePickSavePath, workspaceId, suggestedPath),
@@ -95,8 +98,10 @@ const api: PlanetoApi = {
   ...(aiApi && { ai: aiApi }),
   ...(tasksApi && { tasks: tasksApi }),
   ...(skillsApi && { skills: skillsApi }),
+  ...(process.platform === 'darwin' && { xcode: xcodeApi }),
   ...(musicApi && { music: musicApi }),
   ...(updatesApi && { updates: updatesApi }),
+  account: accountApi,
   system: systemApi,
   discord: discordApi,
 }

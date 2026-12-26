@@ -33,6 +33,12 @@ tests/{unit,e2e}/  scripts/
 - **Polecenia:** menu, paleta i skróty korzystają z jednego rejestru w `workbench/commands/`.
 - **Discord:** store'y → `features/discord/presence.ts` (usuwa ukryte dane) → `planeto.discord.update` → walidacja w `src/main/discord` → lokalny pipe Discorda.
 - **Aktualizacje:** store → `planeto.updates` → `src/main/updates/service.ts` (stany, preferencje, historia) → port `electron-updater.ts` → GitHub Releases. Repozytorium pochodzi z `app-update.yml` wbudowanego przy pakowaniu. Aktualizuje się tylko zainstalowana aplikacja; przebudowa ze źródeł (`local-build.ts`) istnieje wyłącznie w trybie deweloperskim.
+- **Konto i wydania:** store → `planeto.account` → `src/main/account`. `github.ts` loguje przez `git credential` (Git Credential Manager), `publish.ts` tworzy commit wydania w osobnym indeksie i wysyła go z tagiem. Przebudowa lokalna nie wymaga konta. Przed publikacją main pyta GitHuba o konto i porównuje jego numer z `OWNER_ID`; o samym wydaniu decydują uprawnienia do repozytorium i warunek w `release.yml`.
+- **Xcode (tylko macOS):** `state/xcodeStore` → `planeto.xcode` → `src/main/xcode` → `xcodebuild` i `xcrun simctl`. Ekran symulatora to kolejne zrzuty z `simctl`. Budowanie uruchamia kod projektu, więc pierwsze w danym folderze wymaga zgody.
+
+## Systemy
+
+Różnice między Windows a macOS są w main, obok kodu dla Windows: `terminal/posix-profiles.ts` (powłoki), `core/login-path.ts` (`PATH` z powłoki logowania, bo aplikacja z Findera go nie ma), `music/macSpotify.ts` i `mac-menu.ts`. Renderer pyta `src/renderer/platform.ts`. Na macOS aktualizacje są ręczne (`manual` w `updates/service.ts`), bo automatyczne wymagają certyfikatu Apple.
 
 ## Start i odzyskiwanie
 
@@ -48,4 +54,4 @@ Kanały są stałymi w `src/shared/`; każdy handler sprawdza `senderFrame` (gł
 - Otwarty projekt jest niezaufany. Programy, argumenty i `cwd` ustala main; konfiguracja projektu nie może niczego uruchomić bez zgody w natywnym dialogu.
 - Okno: nawigacja i `window.open` zablokowane; uprawnienia (kamera, mikrofon, schowek itd.) odrzucane.
 - CSP produkcyjny ogranicza skrypty do `'self'`; `style-src 'unsafe-inline'` jest wyjątkiem dla Monaco i stylów inline.
-- Sekrety: tylko w main, `safeStorage`.
+- Sekrety: tylko w main, `safeStorage`. Token GitHuba trzyma Git Credential Manager; aplikacja go nie zapisuje.

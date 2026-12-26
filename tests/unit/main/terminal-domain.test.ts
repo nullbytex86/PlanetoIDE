@@ -131,7 +131,8 @@ describe('terminal domain', () => {
   it('validates arguments', () => {
     const { validators } = setup().domain
     expect(validators[TERMINAL_INVOKE.create](['w', 'powershell', SIZE])).toBe(true)
-    expect(validators[TERMINAL_INVOKE.create](['w', 'bash', SIZE])).toBe(false)
+    expect(validators[TERMINAL_INVOKE.create](['w', 'zsh', SIZE])).toBe(true)
+    expect(validators[TERMINAL_INVOKE.create](['w', 'tcsh', SIZE])).toBe(false)
     expect(validators[TERMINAL_INVOKE.create](['w', 'cmd', { cols: 1, rows: 24 }])).toBe(false)
     expect(validators[TERMINAL_INVOKE.create](['w', 'cmd', { ...SIZE, cwd: 'x' }])).toBe(false)
     expect(validators[TERMINAL_INVOKE.write](['w', 's', 'ls\r'])).toBe(true)

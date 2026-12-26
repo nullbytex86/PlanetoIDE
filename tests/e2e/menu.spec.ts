@@ -117,7 +117,9 @@ test('saves a copy via File > Save As... and creates a new project via File > Ne
 
   // New Project...
   const newProjectPath = join(sandbox.directory, 'fresh-project')
-  await chooseSavePath(app, newProjectPath)
+  await app.evaluate(({ dialog }, directory) => {
+    dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [directory] })
+  }, sandbox.directory)
   await page
     .getByRole('menubar', { name: 'Application Menu' })
     .getByRole('menuitem', { name: 'File', exact: true })
@@ -126,6 +128,12 @@ test('saves a copy via File > Save As... and creates a new project via File > Ne
     .getByRole('menu', { name: 'File' })
     .getByRole('menuitem', { name: 'New Project...' })
     .click()
+  const dialog = page.getByRole('dialog', { name: 'New Project' })
+  await dialog.getByRole('button', { name: 'Change...' }).click()
+  await dialog.getByLabel('Project name').fill('fresh-project')
+  await dialog.getByRole('button', { name: 'Create Project' }).click()
+  await expect(dialog).toContainText('Project created')
+  await dialog.getByRole('button', { name: 'Start Working' }).click()
 
   await expect(page.locator('#primary-sidebar')).toContainText('fresh-project')
   await expect(page.locator('#primary-sidebar')).toContainText('This folder is empty')

@@ -4,17 +4,19 @@ import type { ReactNode } from 'react'
 import { IconButton } from '../components/ui/IconButton'
 import { Modal } from '../components/ui/Modal'
 import { AiProvidersSettings } from '../features/ai'
+import { NewProjectDialog } from '../features/mobile/NewProjectDialog'
 import { SettingsPanel } from '../features/settings'
 import { AboutDetails } from '../features/settings/AboutDetails'
 import { WhatsNewDialog } from '../features/updates/WhatsNewDialog'
 import { useT } from '../i18n'
+import { isMac, shortcutLabel } from '../platform'
 import { COMMANDS, isHidden } from './commands/registry'
 import { useShellStore } from './commands/shellStore'
 import { tr } from '../i18n/tr'
 
 /** Shortcuts that are not commands of the registry. */
 const OTHER_SHORTCUTS = [
-  ['Focus the menu bar', 'Alt, F10'],
+  ['Focus the menu bar', isMac ? 'F10' : 'Alt, F10'],
   ['Restore a maximized panel', 'Esc'],
   ['Previous or next editor tab', 'Ctrl+PageUp, Ctrl+PageDown'],
 ] as const
@@ -26,7 +28,7 @@ function allShortcutRows(): readonly (readonly [string, string])[] {
         ? [[`${tr(command.category)}: ${command.title}`, command.shortcut] as const]
         : [],
     ),
-    ...OTHER_SHORTCUTS.map(([label, keys]) => [tr(label), keys] as const),
+    ...OTHER_SHORTCUTS.map(([label, keys]) => [tr(label), shortcutLabel(keys)] as const),
   ]
 }
 
@@ -112,6 +114,7 @@ function CurrentDialog() {
   const dialog = useShellStore((state) => state.dialog)
   if (dialog === null) return null
   if (dialog === 'settings') return <SettingsDialog />
+  if (dialog === 'newProject') return <NewProjectDialog />
   return dialog === 'shortcuts' ? <Shortcuts /> : <About />
 }
 

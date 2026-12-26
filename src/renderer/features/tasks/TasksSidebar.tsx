@@ -14,7 +14,7 @@ import { useT } from '../../i18n'
 import { useTaskAgentStore } from '../../state/taskAgentStore'
 import { useTasksStore } from '../../state/tasksStore'
 import { tr } from '../../i18n/tr'
-import { TaskAiPanel } from './TaskAgent'
+import { TaskAiPanel, TaskBatchBar, TaskSelect } from './TaskAgent'
 import { TaskGroups } from './TaskGroups'
 import { TaskThumbnails } from './TaskImages'
 
@@ -169,6 +169,8 @@ export function TasksSidebar() {
         </div>
       </div>
 
+      <TaskBatchBar />
+
       <div className="min-h-0 flex-1 overflow-auto p-2">
         {filtered.length === 0 ? (
           <div className="text-label text-fg-secondary flex flex-col items-center gap-2 py-6 text-center">
@@ -193,6 +195,7 @@ export function TasksSidebar() {
                       className="border-line bg-card flex flex-col gap-1.5 rounded-sm border p-2"
                     >
                       <div className="flex items-start justify-between gap-1">
+                        <TaskSelect task={task} />
                         <p className="text-body text-fg min-w-0 flex-1 font-medium break-words">
                           {task.title}
                         </p>

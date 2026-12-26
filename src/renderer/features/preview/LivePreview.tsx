@@ -8,6 +8,10 @@ import { useEffect, useState } from 'react'
 import { IconButton } from '../../components/ui/IconButton'
 import { isDesktop, planeto } from '../../services/planeto'
 import { useLayoutStore } from '../../state/layoutStore'
+import { useMobileStore } from '../../state/mobileStore'
+import { useXcodeStore } from '../../state/xcodeStore'
+import { MobilePanel } from '../mobile/MobilePanel'
+import { XcodePanel } from '../xcode/XcodePanel'
 import { usePreviewStore } from '../../state/previewStore'
 import { useWorkspaceStore } from '../../state/workspaceStore'
 import { tr } from '../../i18n/tr'
@@ -42,6 +46,8 @@ export function LivePreview() {
   const workspaceId = isDesktop && project?.source === 'live' ? project.id : null
   const running = workspaceId !== null && startedFor === workspaceId && page !== null
   useReloadOnChange(running)
+  const isMobile = useMobileStore((state) => state.platforms.length > 0) && workspaceId !== null
+  const isXcode = useXcodeStore((state) => state.project !== null) && workspaceId !== null
 
   const show = async (path: string) => {
     if (workspaceId === null) return
@@ -109,7 +115,11 @@ export function LivePreview() {
         </p>
       )}
 
-      {running ? (
+      {isMobile && !running ? (
+        <MobilePanel workspaceId={workspaceId} />
+      ) : isXcode && !running ? (
+        <XcodePanel workspaceId={workspaceId} />
+      ) : running ? (
         // White is the default background of a web page; pages that set none expect it.
         <iframe
           key={revision}

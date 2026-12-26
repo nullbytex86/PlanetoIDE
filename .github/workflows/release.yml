@@ -2,8 +2,12 @@ name: Release
 
 # A tag `v<version of package.json>` publishes that version. A version with a suffix, such as
 # 0.3.0-beta.1, becomes a prerelease for the Beta channel.
+# Only the repository owner can publish: a tag pushed or re-run by anyone else is skipped.
 # Started by hand (Run workflow) it is a test run: it builds and checks the release files and
 # keeps them as a workflow artifact, without creating a release.
+# With the source in a private repository, releases go to a public one that holds no code: the
+# variable RELEASES_REPO names it and the secret RELEASES_TOKEN may write to it. It has to be the
+# repository in electron-builder.yml. See docs/RELEASING.md.
 on:
   push:
     tags: ['v*']
@@ -19,6 +23,10 @@ concurrency:
 jobs:
   # Runs the dependencies' code, so it gets no right to change the repository.
   build:
+    if: >-
+      github.event_name != 'push' ||
+      (github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner)
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -31,6 +39,14 @@ jobs:
         with:
           node-version: 24
           cache: npm
+
+      # Installed apps have no access to a private repository: such a release would reach nobody.
+      - name: Check where the release goes
+        if: github.event_name == 'push' && github.event.repository.private && vars.RELEASES_REPO == ''
+        shell: bash
+        run: |
+          echo "::error::The repository is private and the variable RELEASES_REPO is not set."
+          exit 1
 
       - name: Check that the tag matches package.json
         if: github.event_name == 'push'
@@ -81,9 +97,44 @@ jobs:
             release-notes.md
           if-no-files-found: error
 
+  # The .dmg files can be built only on macOS. They have no Apple certificate.
+  build-mac:
+    if: >-
+      github.event_name != 'push' ||
+      (github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run package:mac
+      - name: Check the signatures
+        run: |
+          codesign --verify --deep --strict dist/mac-arm64/PlanetoIDE.app
+          codesign --verify --deep --strict dist/mac/PlanetoIDE.app
+      - name: Start the packaged app
+        run: node scripts/smoke-mac.mjs dist/mac-arm64/PlanetoIDE.app
+      - name: Collect and check the release files
+        run: node scripts/release-files.mjs --mac
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-mac
+          path: release/
+          if-no-files-found: error
+
   publish:
-    needs: build
-    if: github.event_name == 'push'
+    needs: [build, build-mac]
+    if: >-
+      github.event_name == 'push' &&
+      github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -92,25 +143,38 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-mac
+          path: release-mac
 
       - name: Check the downloaded files
-        run: cd release && sha256sum --check SHA256SUMS.txt
+        run: |
+          (cd release && sha256sum --check SHA256SUMS.txt)
+          (cd release-mac && sha256sum --check SHA256SUMS.txt)
+          cat release-mac/SHA256SUMS.txt >> release/SHA256SUMS.txt
+          rm release-mac/SHA256SUMS.txt
+          mv release-mac/* release/
+          (cd release && sha256sum --check SHA256SUMS.txt)
 
       # A draft is invisible to the updater: it is published only with every file in place.
       - name: Publish the GitHub release
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ vars.RELEASES_REPO && secrets.RELEASES_TOKEN || github.token }}
+          GH_REPO: ${{ vars.RELEASES_REPO || github.repository }}
         run: |
           version="${GITHUB_REF_NAME#v}"
           if [ "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>/dev/null)" = "false" ]; then
             echo "Release $GITHUB_REF_NAME is already published; its files are not replaced." >&2
             exit 1
           fi
+          # The tag exists only next to the source; a separate releases repository gets its own.
+          verify=()
+          if [ "$GH_REPO" = "$GITHUB_REPOSITORY" ]; then verify=(--verify-tag); fi
           prerelease=()
           if [[ "$version" == *-* ]]; then prerelease=(--prerelease --latest=false); fi
           gh release delete "$GITHUB_REF_NAME" --yes 2>/dev/null || true
-          gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "PlanetoIDE $version" \
+          gh release create "$GITHUB_REF_NAME" "${verify[@]}" --draft --title "PlanetoIDE $version" \
             --notes-file release-notes.md "${prerelease[@]}"
           gh release upload "$GITHUB_REF_NAME" release/*
           gh release edit "$GITHUB_REF_NAME" --draft=false

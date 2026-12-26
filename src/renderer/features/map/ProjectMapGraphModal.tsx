@@ -1,12 +1,12 @@
 import { MAP_CATEGORIES, type MapCategory, type ProjectMapNode } from '@shared/map'
-import { Code2, RefreshCw, Sparkles, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { Code2, RefreshCw, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Badge } from '../../components/ui/Badge'
 import { cx } from '../../components/ui/cx'
 import { IconButton } from '../../components/ui/IconButton'
 import { Modal } from '../../components/ui/Modal'
 import { useMapStore } from '../../state/mapStore'
-import { editNodeWithAi, openMapNode } from './ProjectMapTree'
+import { openMapNode } from './ProjectMapTree'
 import { tr } from '../../i18n/tr'
 
 export function ProjectMapGraphModal() {
@@ -126,17 +126,6 @@ export function ProjectMapGraphModal() {
                                 {node.path}:{node.startLine}
                               </p>
                             </button>
-                            <button
-                              type="button"
-                              aria-label={tr('Edit {0} with AI', node.name)}
-                              onClick={() => {
-                                editNodeWithAi(node)
-                                setGraphOpen(false)
-                              }}
-                              className="text-accent-purple hover:bg-hover flex size-6 shrink-0 items-center justify-center rounded-sm"
-                            >
-                              <Sparkles aria-hidden="true" className="size-3.5" />
-                            </button>
                           </div>
                         </li>
                       )
@@ -186,17 +175,6 @@ export function ProjectMapGraphModal() {
                 >
                   <Code2 aria-hidden="true" className="size-icon-sm" />
                   {tr('Open Code')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    editNodeWithAi(selected)
-                    setGraphOpen(false)
-                  }}
-                  className="h-control bg-accent-purple text-on-accent flex items-center justify-center gap-1.5 rounded-sm text-xs font-semibold"
-                >
-                  <Sparkles aria-hidden="true" className="size-icon-sm" />
-                  {tr('Edit with AI')}
                 </button>
               </div>
             </aside>

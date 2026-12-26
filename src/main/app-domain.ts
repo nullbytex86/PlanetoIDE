@@ -59,7 +59,10 @@ export function createAppDomain(
         return success()
       },
       [APP_INVOKE.getSystemInfo]: () =>
-        success({ architecture: process.arch, osVersion: release() }),
+        success({
+          architecture: process.arch,
+          osVersion: process.platform === 'darwin' ? process.getSystemVersion() : release(),
+        }),
     },
   }
 }

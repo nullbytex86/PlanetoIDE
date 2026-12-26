@@ -8,7 +8,6 @@ import {
   Folder,
   FolderOpen,
   GitBranch,
-  MessageSquare,
   Palette,
   Search,
   Settings,
@@ -39,7 +38,6 @@ export const ACTIVITIES: Readonly<Record<ActivityId, Entry>> = {
 
 export const HUB_SECTIONS: Readonly<Record<HubSectionId, Entry & { readonly iconClass: string }>> =
   {
-    prompts: { label: tr('Prompts'), icon: MessageSquare, iconClass: 'text-accent-yellow' },
     files: { label: tr('Files'), icon: FolderOpen, iconClass: 'text-accent-orange' },
     palettes: { label: tr('Palettes & Assets'), icon: Palette, iconClass: 'text-accent-orange' },
     memories: { label: tr('AI Memories'), icon: Brain, iconClass: 'text-accent-purple' },
@@ -51,5 +49,4 @@ export const BOTTOM_TAB_LABELS: Readonly<Record<BottomTabId, string>> = {
   problems: tr('Problems'),
   output: tr('Output'),
   'debug-console': tr('Debug Console'),
-  'ai-logs': tr('AI Logs'),
 }

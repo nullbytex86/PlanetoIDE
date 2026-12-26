@@ -19,6 +19,7 @@ export const tasksApi: PlanetoTasksApi = {
   load: () => invoke(TASKS_INVOKE.load),
   save: (snapshot) => invoke(TASKS_INVOKE.save, snapshot),
   runAgent: (request) => invoke(TASKS_INVOKE.runAgent, request),
+  runAgents: (requests) => invoke(TASKS_INVOKE.runAgents, requests),
   stopAgent: (runId) => invoke(TASKS_INVOKE.stopAgent, runId),
   onAgentProgress: (listener) => subscribe(TASKS_EVENT.agentProgress, isProgress, listener),
   onAgentDone: (listener) => subscribe(TASKS_EVENT.agentDone, isDone, listener),

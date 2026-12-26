@@ -1,5 +1,5 @@
 /**
- * The shells offered on this computer. Executables are absolute paths chosen here, never from the
+ * The shells offered on Windows (macOS: `posix-profiles.ts`). Executables are absolute paths chosen here, never from the
  * open folder. Pure module: the file system and the WSL probe are passed in.
  */
 import { win32 } from 'node:path'

@@ -6,7 +6,10 @@ import electronUpdater from 'electron-updater'
 import type { Logger } from '../core/logger'
 import type { UpdaterPort } from './service'
 
-export function createElectronUpdaterPort(log: Logger): UpdaterPort {
+export function createElectronUpdaterPort(
+  log: Logger,
+  manual = process.platform === 'darwin',
+): UpdaterPort {
   const { autoUpdater } = electronUpdater
   autoUpdater.autoDownload = false
   // Installing goes through the service, which keeps the way back first.
@@ -17,6 +20,7 @@ export function createElectronUpdaterPort(log: Logger): UpdaterPort {
   autoUpdater.on('error', () => undefined)
 
   return {
+    manual,
     setPrereleases(allowed) {
       autoUpdater.allowPrerelease = allowed
       autoUpdater.allowDowngrade = false

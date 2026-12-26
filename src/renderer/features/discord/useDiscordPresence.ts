@@ -1,13 +1,12 @@
 import { useEffect } from 'react'
 import { planeto } from '../../services/planeto'
 import { useAiProvidersStore } from '../../state/aiProvidersStore'
-import { useAiStore } from '../../state/aiStore'
 import { useLayoutStore } from '../../state/layoutStore'
 import { useSettingsStore } from '../../state/settingsStore'
 import { useWorkspaceStore } from '../../state/workspaceStore'
 import { derivePresence } from './presence'
 
-/** "Coding" and "Using AI" expire without any store change. */
+/** "Coding" expires without any store change. */
 const REFRESH_MS = 15_000
 
 function currentModel(): string | null {
@@ -34,7 +33,6 @@ export function useDiscordPresence(): void {
     if (!api) return
 
     let editedAt: number | null = null
-    let aiEndedAt: number | null = null
     let lastSent: string | null = null
 
     const sync = (): void => {
@@ -49,11 +47,11 @@ export function useDiscordPresence(): void {
         },
         fileName: openDocuments.find(({ path }) => path === activeDocumentPath)?.name ?? null,
         aiModel: model,
-        // The demo provider is not a model at work.
-        aiRunning: model !== null && useAiStore.getState().running,
+        // The IDE makes no AI requests of its own.
+        aiRunning: false,
         debugVisible: isDebugVisible(),
         editedAt,
-        aiEndedAt,
+        aiEndedAt: null,
         now: Date.now(),
       })
       const next = JSON.stringify(presence)
@@ -72,11 +70,6 @@ export function useDiscordPresence(): void {
           // A file reloaded from disk is not dirty.
           if (now?.isDirty && before && now.content !== before.content) editedAt = Date.now()
         }
-        sync()
-      }),
-      useAiStore.subscribe((state, previous) => {
-        if (state.running === previous.running) return
-        if (!state.running && currentModel() !== null) aiEndedAt = Date.now()
         sync()
       }),
       useAiProvidersStore.subscribe(sync),

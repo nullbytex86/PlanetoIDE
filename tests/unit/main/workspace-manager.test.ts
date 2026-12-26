@@ -33,6 +33,7 @@ function start(): WorkspaceManager {
   const created = createWorkspaceManager({
     getWindow: () => null,
     userDataDirectory: userData,
+    documentsDirectory: () => 'unused',
     emitChange: () => undefined,
   })
   managers.push(created)

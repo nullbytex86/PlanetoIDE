@@ -1,3 +1,5 @@
+import { isMac } from '../../platform'
+
 type KeyStroke = Pick<
   KeyboardEvent,
   'code' | 'altKey' | 'shiftKey' | 'ctrlKey' | 'metaKey' | 'getModifierState'
@@ -14,6 +16,7 @@ export function isZenStroke(event: KeyStroke): boolean {
     event.shiftKey &&
     !event.ctrlKey &&
     !event.metaKey &&
-    !event.getModifierState('AltGraph')
+    // Option counts as AltGr on macOS.
+    (isMac || !event.getModifierState('AltGraph'))
   )
 }

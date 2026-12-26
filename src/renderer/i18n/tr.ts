@@ -1,3 +1,4 @@
+import { shortcutLabel } from '../platform'
 import { useSettingsStore } from '../state/settingsStore'
 import { PL_TEXT } from './plText'
 
@@ -31,7 +32,7 @@ export function polishCount(count: number, noun: string): string | undefined {
 }
 
 export function tr(text: string, ...args: unknown[]): string {
-  const template = isPolish() ? (PL_TEXT[text] ?? text) : text
+  const template = shortcutLabel(isPolish() ? (PL_TEXT[text] ?? text) : text)
   return args.length === 0
     ? template
     : template.replace(/\{(\d+)\}/g, (match, index: string) =>

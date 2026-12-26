@@ -1,10 +1,8 @@
 /// <reference lib="dom" />
 import type { Locator, Page } from '@playwright/test'
-import { attachSkill, expect, setContentSize, test } from './app'
+import { expect, setContentSize, test } from './app'
 import { row } from './workspace'
 
-/** With attached context the composer edits a component; without, it holds a plain prompt. */
-const composer = (page: Page, name = 'Prompt') => page.getByRole('textbox', { name, exact: true })
 const activity = (page: Page, name: string) =>
   page.getByRole('navigation', { name: 'Activity Bar' }).getByRole('button', { name, exact: true })
 
@@ -75,36 +73,6 @@ test('loads Monaco and its workers without CSP violations', async ({
     await page.evaluate(() => (window as unknown as { violations: string[] }).violations),
   ).toEqual([])
   expect(complaints).toEqual([])
-  expect(errors).toEqual([])
-})
-
-test('restores a prompt from history into the composer without sending it', async ({
-  planeto: { page, errors },
-}) => {
-  const prompt = 'Make the planets pulse to the beat'
-  await attachSkill(page)
-  const editing = composer(page, 'Edit Component with AI')
-  await editing.fill(prompt)
-  await editing.press('Control+Enter')
-  await expect(editing).toHaveValue('')
-
-  // From the hub, with the right sidebar closed and nothing attached any more.
-  await page
-    .locator('#right-sidebar')
-    .getByRole('button', { name: /^Remove Skill:/ })
-    .click()
-  await page.getByRole('button', { name: 'Close panel' }).click()
-  await expect(page.locator('#right-sidebar')).toBeHidden()
-  await activity(page, 'Vibe & Project Hub').click()
-  const sidebar = page.locator('#primary-sidebar')
-  await sidebar.getByRole('button', { name: 'Prompts' }).click()
-  const entry = sidebar.getByRole('listitem').getByRole('button', { name: prompt })
-  await entry.click()
-  await expect(composer(page)).toBeVisible()
-  await expect(composer(page)).toHaveValue(prompt)
-  await expect(composer(page)).toBeFocused()
-  // Restoring is not sending: the history still has the one entry.
-  await expect(sidebar.locator('li:has(time)')).toHaveCount(1)
   expect(errors).toEqual([])
 })
 

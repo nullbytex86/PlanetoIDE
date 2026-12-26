@@ -108,7 +108,7 @@ afterEach(() => {
 describe('createProject', () => {
   it('opens the folder main created', async () => {
     const { state } = await load()
-    expect(await state().createProject()).toEqual(done)
+    expect(await state().createProject('new', [])).toEqual(done)
     expect(state().project?.id).toBe('new')
     expect(state().isSwitching).toBe(false)
   })
@@ -119,7 +119,7 @@ describe('createProject', () => {
     state().updateContent('main.js', 'mine')
     workspace.confirmUnsaved.mockResolvedValueOnce(ok('cancel'))
 
-    expect(await state().createProject()).toMatchObject({ error: { code: 'CANCELLED' } })
+    expect(await state().createProject('new', [])).toMatchObject({ error: { code: 'CANCELLED' } })
     expect(workspace.createProject).not.toHaveBeenCalled()
     expect(state().project?.id).toBe('first')
   })
@@ -131,7 +131,7 @@ describe('createProject', () => {
       await state().openDocument('main.js')
       workspace.createProject.mockResolvedValueOnce(answer)
 
-      expect(await state().createProject()).toEqual(answer)
+      expect(await state().createProject('new', [])).toEqual(answer)
       expect(state().project?.id).toBe('first')
       expect(state().openDocuments).toHaveLength(1)
     },

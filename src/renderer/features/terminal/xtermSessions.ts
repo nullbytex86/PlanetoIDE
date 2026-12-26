@@ -10,8 +10,9 @@ import { useTerminalStore } from '../../state/terminalStore'
 import { isZenStroke } from './keys'
 import { planPaste, type PastePlan } from './paste'
 import { tr } from '../../i18n/tr'
+import { hasPrimaryModifier, isMac, shortcutLabel } from '../../platform'
 
-export const LEAVE_SHORTCUT = 'Ctrl+Shift+M'
+export const LEAVE_SHORTCUT = shortcutLabel('Ctrl+Shift+M')
 
 /** What the mounted view does for the session shown in it. */
 export interface ViewPorts {
@@ -75,7 +76,7 @@ function createSession(id: string): XtermSession {
     minimumContrastRatio: 4.5,
     cursorBlink: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     smoothScrollDuration: 0,
-    windowsPty: { backend: 'conpty' },
+    ...(!isMac && { windowsPty: { backend: 'conpty' as const } }),
     // OSC 8 links open nothing; the default handler would call `window.open`.
     linkHandler: { activate: () => undefined },
   })
@@ -103,9 +104,9 @@ function createSession(id: string): XtermSession {
   terminal.attachCustomKeyEventHandler((event) => {
     // Left to the app: Zen Mode.
     if (isZenStroke(event)) return false
-    if (!event.ctrlKey || event.altKey || event.metaKey) return true
+    if (event.altKey) return true
     const key = event.key.toLowerCase()
-    if (event.shiftKey && key === 'm') {
+    if (hasPrimaryModifier(event) && event.shiftKey && key === 'm') {
       if (event.type === 'keydown') {
         event.preventDefault()
         event.stopPropagation()
@@ -113,8 +114,11 @@ function createSession(id: string): XtermSession {
       }
       return false
     }
+    if (!event.ctrlKey || event.metaKey) return true
     // Left to the app: the "show terminal" shortcut.
     if (event.code === 'Backquote') return false
+    // Copy and paste use Cmd on macOS; every other Ctrl key belongs to the shell.
+    if (isMac) return true
     // The browser pastes; the `paste` event below decides what reaches the shell.
     if (key === 'v') return false
     // Ctrl+C copies a selection and interrupts otherwise.

@@ -30,7 +30,7 @@ import { useT } from '../../i18n'
 import { useTaskAgentStore } from '../../state/taskAgentStore'
 import { useTasksStore } from '../../state/tasksStore'
 import { tr } from '../../i18n/tr'
-import { TaskAiPanel } from './TaskAgent'
+import { TaskAiPanel, TaskBatchBar, TaskSelect } from './TaskAgent'
 import { STATUS_LABELS, TaskGroups } from './TaskGroups'
 import { TaskImagesField, TaskThumbnails } from './TaskImages'
 import { useTaskImageInput } from './useTaskImageInput'
@@ -46,12 +46,10 @@ function TaskCard({
   task,
   projectName,
   onDragStart,
-  onCloseBoard,
 }: {
   readonly task: TaskItem
   readonly projectName?: string
   readonly onDragStart?: (id: string) => void
-  readonly onCloseBoard: () => void
 }) {
   const moveTask = useTasksStore((state) => state.moveTask)
   const deleteTask = useTasksStore((state) => state.deleteTask)
@@ -67,7 +65,8 @@ function TaskCard({
       className="border-line bg-card hover:border-line-strong flex cursor-grab flex-col gap-2 rounded-md border p-3 active:cursor-grabbing"
     >
       <div className="flex items-start justify-between gap-2">
-        <h4 className="text-body text-fg font-semibold">{task.title}</h4>
+        <TaskSelect task={task} />
+        <h4 className="text-body text-fg min-w-0 flex-1 font-semibold break-words">{task.title}</h4>
         <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
@@ -118,12 +117,7 @@ function TaskCard({
       <div className="border-line flex flex-wrap items-center gap-1 border-t pt-2">
         <button
           type="button"
-          onClick={() => {
-            // The chat is behind the board; an agent run is followed on the card itself.
-            void choose(task.id).then((where) => {
-              if (where === 'chat') onCloseBoard()
-            })
-          }}
+          onClick={() => void choose(task.id)}
           className="bg-accent-fill text-accent-purple-soft hover:bg-hover flex h-6 items-center gap-1 rounded-xs px-2 text-xs font-medium"
         >
           <Sparkles aria-hidden="true" className="size-3" />
@@ -475,9 +469,7 @@ export function TasksBoardModal() {
           </div>
         </header>
 
-        {editingTask && (
-          <TaskEditor key={editingTask.id} task={editingTask} projects={projects} />
-        )}
+        {editingTask && <TaskEditor key={editingTask.id} task={editingTask} projects={projects} />}
 
         {showNewTask && !editingTask && (
           <div
@@ -545,6 +537,8 @@ export function TasksBoardModal() {
           </div>
         )}
 
+        <TaskBatchBar />
+
         <div className="bg-canvas min-h-0 flex-1 overflow-auto p-4">
           {view === 'board' && (
             <div className="grid min-h-full grid-cols-5 gap-3">
@@ -576,7 +570,6 @@ export function TasksBoardModal() {
                           task={task}
                           projectName={projectNameOf(task.projectId)}
                           onDragStart={setDraggingId}
-                          onCloseBoard={() => setBoardOpen(false)}
                         />
                       ))}
                     </div>
@@ -595,7 +588,6 @@ export function TasksBoardModal() {
                       key={task.id}
                       task={task}
                       projectName={projectNameOf(task.projectId)}
-                      onCloseBoard={() => setBoardOpen(false)}
                     />
                   ))}
                 </div>
@@ -612,6 +604,7 @@ export function TasksBoardModal() {
                       key={task.id}
                       className="border-line bg-card flex flex-wrap items-center gap-3 rounded-sm border px-3 py-2"
                     >
+                      <TaskSelect task={task} />
                       <span className="text-body text-fg min-w-0 flex-1 truncate font-medium">
                         {task.title}
                       </span>
@@ -636,11 +629,7 @@ export function TasksBoardModal() {
                         type="button"
                         aria-label={tr('Implement {0} with AI', task.title)}
                         title={tr('Implement with AI')}
-                        onClick={() => {
-                          void choose(task.id).then((where) => {
-                            if (where === 'chat') setBoardOpen(false)
-                          })
-                        }}
+                        onClick={() => void choose(task.id)}
                         className="text-accent-purple hover:bg-accent-fill flex size-6 items-center justify-center rounded-sm"
                       >
                         <Sparkles aria-hidden="true" className="size-3.5" />

@@ -2,13 +2,20 @@ import type { AiCliSession, AiProviderId } from '@shared/ai'
 import { FitAddon } from '@xterm/addon-fit'
 import { Terminal } from '@xterm/xterm'
 import '@xterm/xterm/css/xterm.css'
-import { ArrowLeft, RotateCw, X } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { ArrowLeft, Plus, RotateCw, X } from 'lucide-react'
+import { useEffect, useRef, type DragEvent } from 'react'
 import { cx } from '../../components/ui/cx'
 import { IconButton } from '../../components/ui/IconButton'
 import { useT } from '../../i18n'
 import { tr } from '../../i18n/tr'
 import { planeto } from '../../services/planeto'
+import {
+  extractClipboardImages,
+  formatCliImagePath,
+  handleCliKeyEvent,
+  imageFileToDataUrl,
+  sanitizeCliPaste,
+} from './cliClipboard'
 import { ProviderIcon } from './ProviderIcon'
 
 export interface ActiveCliTab extends AiCliSession {
@@ -55,6 +62,25 @@ export function disposeCliTerminal(sessionId: string): void {
   entry.host.remove()
 }
 
+async function pasteImagesIntoCli(
+  sessionId: string,
+  terminal: Terminal,
+  files: readonly File[],
+): Promise<void> {
+  if (!planeto.ai || files.length === 0) return
+  const paths: string[] = []
+  for (const file of files) {
+    const dataUrl = await imageFileToDataUrl(file)
+    if (!dataUrl) continue
+    const result = await planeto.ai.saveCliImage(sessionId, dataUrl)
+    if (result.ok) paths.push(formatCliImagePath(result.value.path))
+  }
+  if (paths.length > 0 && TERMINALS.has(sessionId)) {
+    terminal.paste(`${paths.join(' ')} `)
+    terminal.focus()
+  }
+}
+
 function getOrCreateTerminal(sessionId: string): MountedTerminal {
   ensureGlobalListeners()
   const existing = TERMINALS.get(sessionId)
@@ -70,6 +96,8 @@ function getOrCreateTerminal(sessionId: string): MountedTerminal {
     lineHeight: 1.32,
     scrollback: 5000,
     allowProposedApi: false,
+    windowsPty: { backend: 'conpty' },
+    linkHandler: { activate: () => undefined },
     theme: {
       background: '#111216',
       foreground: '#F4F4F6',
@@ -97,28 +125,45 @@ function getOrCreateTerminal(sessionId: string): MountedTerminal {
 
   const fit = new FitAddon()
   terminal.loadAddon(fit)
+  terminal.parser?.registerOscHandler(52, () => true)
   terminal.open(host)
 
   terminal.onData((data) => {
     void planeto.ai?.writeCli(sessionId, data)
   })
 
-  terminal.attachCustomKeyEventHandler((event) => {
-    if (event.type !== 'keydown') return true
-    const ctrl = event.ctrlKey || event.metaKey
-    if (ctrl && event.code === 'KeyC' && terminal.hasSelection()) {
-      void navigator.clipboard.writeText(terminal.getSelection())
-      terminal.clearSelection()
-      return false
-    }
-    if (ctrl && event.code === 'KeyV') {
-      void navigator.clipboard.readText().then((text) => {
-        if (text) void planeto.ai?.writeCli(sessionId, text)
-      })
-      return false
-    }
-    return true
-  })
+  terminal.attachCustomKeyEventHandler((event) =>
+    handleCliKeyEvent(
+      event,
+      () => terminal.hasSelection(),
+      () => {
+        document.execCommand('copy')
+      },
+    ),
+  )
+
+  host.addEventListener(
+    'paste',
+    (event) => {
+      const text = event.clipboardData?.getData('text/plain') ?? ''
+      const images = extractClipboardImages(event.clipboardData)
+      if (images.length > 0 && text.trim() === '') {
+        event.preventDefault()
+        event.stopPropagation()
+        void pasteImagesIntoCli(sessionId, terminal, images)
+        return
+      }
+      if (text.length === 0) return
+      event.preventDefault()
+      event.stopPropagation()
+      const clean = sanitizeCliPaste(text)
+      if (clean.length > 0) terminal.paste(clean)
+    },
+    { capture: true },
+  )
+
+  // Clear selection after native copy completes so the next Ctrl+C interrupts again.
+  host.addEventListener('copy', () => setTimeout(() => terminal.clearSelection(), 0))
 
   const mounted: MountedTerminal = { terminal, fit, host }
   TERMINALS.set(sessionId, mounted)
@@ -130,7 +175,11 @@ export interface AiCliWindowProps {
   readonly activeSessionId: string
   readonly onSelectSession: (sessionId: string) => void
   readonly onBack: () => void
-  readonly onRestart: (providerId: AiProviderId, sessionId: string) => void
+  readonly onRestart: (sessionId: string) => void
+  /** Opens another chat of the same provider next to the current one. */
+  readonly onNewSession: (providerId: AiProviderId) => void
+  /** A chat is being started. */
+  readonly starting: boolean
   readonly onCloseSession: (sessionId: string) => void
 }
 
@@ -140,6 +189,8 @@ export function AiCliWindow({
   onSelectSession,
   onBack,
   onRestart,
+  onNewSession,
+  starting,
   onCloseSession,
 }: AiCliWindowProps) {
   const t = useT()
@@ -180,6 +231,18 @@ export function AiCliWindow({
 
   if (!active) return null
 
+  const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
+    if (event.dataTransfer.types.includes('Files')) event.preventDefault()
+  }
+
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    const images = extractClipboardImages(event.dataTransfer)
+    if (images.length === 0) return
+    event.preventDefault()
+    const mounted = TERMINALS.get(active.sessionId)
+    if (mounted) void pasteImagesIntoCli(active.sessionId, mounted.terminal, images)
+  }
+
   return (
     <div className="flex h-full min-h-0 flex-col bg-[#111216]">
       {/* CLI Header: Back to Providers + Active CLI Identity + Restart & Close */}
@@ -213,10 +276,18 @@ export function AiCliWindow({
 
         <div className="flex shrink-0 items-center gap-0.5">
           <IconButton
+            label={t('ai.newChat')}
+            tooltip={t('ai.newChat')}
+            icon={Plus}
+            disabled={starting}
+            onClick={() => onNewSession(active.providerId)}
+            className="size-7 rounded-[7px] text-[#999BA8] hover:bg-[rgba(255,255,255,0.08)] hover:text-[#F4F4F6]"
+          />
+          <IconButton
             label={t('ai.restartCli')}
             tooltip={t('ai.restartCli')}
             icon={RotateCw}
-            onClick={() => onRestart(active.providerId, active.sessionId)}
+            onClick={() => onRestart(active.sessionId)}
             className="size-7 rounded-[7px] text-[#999BA8] hover:bg-[rgba(255,255,255,0.08)] hover:text-[#F4F4F6]"
           />
           <IconButton
@@ -255,7 +326,12 @@ export function AiCliWindow({
       )}
 
       {/* Embedded xterm.js interactive CLI surface */}
-      <div ref={containerRef} className="min-h-0 flex-1 overflow-hidden bg-[#111216] px-2.5 py-2" />
+      <div
+        ref={containerRef}
+        onDragOver={handleDragOver}
+        onDrop={handleDrop}
+        className="min-h-0 flex-1 overflow-hidden bg-[#111216] px-2.5 py-2"
+      />
     </div>
   )
 }

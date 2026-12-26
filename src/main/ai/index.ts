@@ -42,6 +42,17 @@ const isCliWriteArg = (args: readonly unknown[]): args is [string, string] =>
   args[0].length > 0 &&
   typeof args[1] === 'string'
 
+const MAX_CLI_IMAGE_DATA_URL_LENGTH = 21 * 1024 * 1024
+
+const isCliSaveImageArg = (args: readonly unknown[]): args is [string, string] =>
+  args.length === 2 &&
+  typeof args[0] === 'string' &&
+  args[0].length > 0 &&
+  typeof args[1] === 'string' &&
+  args[1].length > 0 &&
+  args[1].length <= MAX_CLI_IMAGE_DATA_URL_LENGTH &&
+  args[1].startsWith('data:image/')
+
 const isCliResizeArg = (args: readonly unknown[]): args is [string, number, number] =>
   args.length === 3 &&
   typeof args[0] === 'string' &&
@@ -109,6 +120,7 @@ export function createAiDomain(
       [AI_INVOKE.cliWrite]: isCliWriteArg,
       [AI_INVOKE.cliResize]: isCliResizeArg,
       [AI_INVOKE.cliClose]: isRequestIdArg,
+      [AI_INVOKE.cliSaveImage]: isCliSaveImageArg,
     },
     handlers: {
       [AI_INVOKE.listProviders]: async () => success(await store.listStatuses()),
@@ -192,6 +204,19 @@ export function createAiDomain(
       [AI_INVOKE.cliClose]: (sessionId) => {
         cliManager.close(sessionId)
         return success()
+      },
+      [AI_INVOKE.cliSaveImage]: async (sessionId, dataUrl) => {
+        try {
+          const path = await cliManager.saveImage(sessionId, dataUrl)
+          return path
+            ? success({ path })
+            : failure('INVALID_ARGUMENT', 'Could not save clipboard image for this CLI session.')
+        } catch (err: unknown) {
+          return failure(
+            'IO_ERROR',
+            err instanceof Error ? err.message : 'Could not save clipboard image.',
+          )
+        }
       },
     },
   }

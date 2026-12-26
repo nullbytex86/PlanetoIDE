@@ -6,7 +6,7 @@ import { useWorkspaceStore } from '../../state/workspaceStore'
 
 import type { SettingsCategory } from '../../features/settings'
 
-export type ShellDialog = 'shortcuts' | 'about' | 'settings'
+export type ShellDialog = 'shortcuts' | 'about' | 'settings' | 'newProject'
 
 interface ShellState {
   /** Text of the open palette (`>` searches commands), or `null` while it is closed. */

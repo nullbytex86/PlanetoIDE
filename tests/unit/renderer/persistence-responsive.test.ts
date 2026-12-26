@@ -67,7 +67,7 @@ describe('parseLayout', () => {
         visible: { primarySidebar: 'no', preview: false },
         maximized: 'rightSidebar',
         activeActivity: 'ai',
-        activeBottomTab: 'ai-logs',
+        activeBottomTab: 'output',
         zen: 'yes',
         customLayout: 'x',
         tuningOpen: 1,
@@ -81,7 +81,7 @@ describe('parseLayout', () => {
         rightSidebar: PANEL_SIZE_LIMITS.rightSidebar.min,
       },
       visible: { ...DEFAULT_LAYOUT.visible, preview: false },
-      activeBottomTab: 'ai-logs',
+      activeBottomTab: 'output',
     })
   })
 

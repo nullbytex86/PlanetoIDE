@@ -7,6 +7,34 @@ its GitHub release and is what the app shows in "What's New".
 
 ## [Unreleased]
 
+### Added
+
+- "New Project..." is now a full form: name, location (Documents by default), project type, and a screen confirming that the project was created.
+
+- PlanetoIDE for macOS, for Apple silicon and Intel: with the terminal, Git, Spotify, Cmd shortcuts and the menu bar of the system. New versions are announced in the app and installed by hand.
+- Xcode on a Mac: "New Project..." can create a SwiftUI app for iPhone, and the preview panel builds the project of the open folder, runs it in the simulator, shows its screen and lists build errors.
+- Mobile apps: "New Project..." can create an Expo app for Android and iPhone, and the preview panel
+  and the Run menu test it live on a phone or build it.
+- Phone preview: a new mobile app appears right away inside a phone frame in the preview panel and
+  refreshes on every save.
+- Installing a skill asks which AI should get it (Claude Code, OpenAI Codex, Antigravity CLI, OpenCode), and the "AI" tab in Skills shows, copies and removes the skills of each one. This replaces "Use in AI" and the enabled switch.
+- Implementing tasks with AI: check up to four To Do tasks and solve them at once with one button and one confirmation.
+- A "Run again" button on a task after the AI finished, failed or was stopped.
+- Tasks can be carried out by Gemini (Antigravity CLI), next to Claude Code and OpenAI Codex. A run it gives up is reported as failed.
+- Each task has its own AI model, so Claude can work on one task while Gemini works on another. The suggested model follows the provider you connected last.
+- Switching between AI chats: the chats left with the back arrow are listed under "Open chats", and "New chat" opens another one with the same provider.
+- Signing in with a GitHub account, under Account in the activity bar and in the settings.
+- With the source folder of PlanetoIDE open, one button rebuilds and updates the app on this computer, without signing in.
+- The owner of PlanetoIDE can publish an update for everyone with one button. Nobody else can release an update.
+
+### Fixed
+
+- The AI that implements a task now sees the photos attached to it.
+- The AI that implements a task may now run commands, such as tests, without asking. It is no longer limited to the project folder, and the confirmation before the run says so.
+- The Gemini provider opens and installs Antigravity CLI (`agy`), Google's replacement for Gemini CLI, which stopped working for personal accounts.
+- Returning to an AI chat no longer starts a new one when its CLI was installed while the app was running.
+- A task implemented with Gemini shows the files that change while it works, then the questions and the answer of Antigravity CLI, and a run without any answer is reported as failed.
+
 ## [0.2.3] - 2026-12-23
 
 ### Added

@@ -115,7 +115,15 @@ export const MENUS: readonly Menu[] = [
   },
   {
     label: 'Run',
-    entries: ['view.preview', 'run.openPage'],
+    entries: [
+      'view.preview',
+      'run.openPage',
+      SEPARATOR,
+      'run.mobile.phone',
+      'run.mobile.android',
+      'run.mobile.buildApk',
+      'run.mobile.buildIos',
+    ],
   },
   {
     label: 'Terminal',

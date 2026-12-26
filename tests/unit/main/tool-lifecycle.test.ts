@@ -36,6 +36,7 @@ beforeEach(async () => {
   manager = createWorkspaceManager({
     getWindow: () => null,
     userDataDirectory: join(base, 'user-data'),
+    documentsDirectory: () => 'unused',
     emitChange: () => undefined,
     onOpened: (workspace) => events.push(`open ${workspace.id}`),
     onClosed: (id) => events.push(`close ${id}`),

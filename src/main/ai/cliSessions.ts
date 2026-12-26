@@ -1,12 +1,16 @@
 import { execFile, execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { homedir } from 'node:os'
+import { existsSync, rmSync } from 'node:fs'
+import { mkdtemp, writeFile } from 'node:fs/promises'
+import { homedir, tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { promisify } from 'node:util'
 import type { AiCliInfo, AiCliSession, AiCliStartMode, AiProviderId } from '@shared/ai'
 import { powershellPath, system32 } from '../core/system32'
 import { shellEnvironment } from '../terminal/environment'
 import { loadSpawnPty } from '../terminal/pty'
 import type { PtyProcess } from '../terminal/sessions'
+import { antigravityPath } from './antigravity'
 
 const execFileAsync = promisify(execFile)
 
@@ -17,6 +21,8 @@ interface CliDefinition {
   readonly launchWin: string
   readonly launchPosix: string
   readonly installCommand: string
+  /** Where the installer puts the program, for when PATH does not have it yet. */
+  readonly installedPath?: () => string
 }
 
 const CLI_DEFINITIONS: readonly CliDefinition[] = [
@@ -38,11 +44,17 @@ const CLI_DEFINITIONS: readonly CliDefinition[] = [
   },
   {
     providerId: 'gemini',
-    command: 'gemini',
-    label: 'Gemini CLI',
-    launchWin: 'gemini',
-    launchPosix: 'gemini',
-    installCommand: 'npm install -g @google/gemini-cli',
+    // Google replaced Gemini CLI with Antigravity CLI: the old one no longer serves personal accounts.
+    command: 'agy',
+    label: 'Antigravity CLI (Gemini)',
+    // The installer changes the user's PATH, which the running IDE does not see until it restarts.
+    launchWin: '$env:Path += ";$env:LOCALAPPDATA\\agy\\bin"; agy',
+    launchPosix: 'PATH="$PATH:$HOME/.local/bin" agy',
+    installCommand:
+      process.platform === 'win32'
+        ? 'irm https://antigravity.google/cli/install.ps1 | iex'
+        : 'curl -fsSL https://antigravity.google/cli/install.sh | bash',
+    installedPath: antigravityPath,
   },
   {
     providerId: 'ollama',
@@ -118,7 +130,8 @@ export async function detectAiClis(): Promise<readonly AiCliInfo[]> {
   const pathMap = new Map(resolvedPairs)
 
   return CLI_DEFINITIONS.map((def) => {
-    const path = pathMap.get(def.command) ?? null
+    const fallback = def.installedPath?.()
+    const path = pathMap.get(def.command) ?? (fallback && existsSync(fallback) ? fallback : null)
     return {
       providerId: def.providerId,
       command: def.command,
@@ -136,8 +149,18 @@ export interface AiCliManagerPorts {
   readonly getCwd: () => string
 }
 
+const IMAGE_DATA_URL = /^data:image\/(png|jpeg|gif|webp);base64,([A-Za-z0-9+/]+={0,2})$/
+/** Maximum decoded size of a single image pasted into an AI CLI session. */
+export const MAX_CLI_IMAGE_BYTES = 15 * 1024 * 1024
+
+interface SessionImageStore {
+  readonly folder: string
+  count: number
+}
+
 export class AiCliSessionManager {
   private readonly sessions = new Map<string, PtyProcess>()
+  private readonly imageStores = new Map<string, SessionImageStore>()
 
   constructor(private readonly ports: AiCliManagerPorts) {}
 
@@ -171,7 +194,8 @@ export class AiCliSessionManager {
     const cmdLine =
       mode === 'install'
         ? isWin
-          ? `${def.installCommand}; if ($LASTEXITCODE -eq 0) { ${def.launchWin} }`
+          ? // Not $LASTEXITCODE: an installer that is a PowerShell script may leave it unset.
+            `${def.installCommand}; if ($?) { ${def.launchWin} }`
           : `${def.installCommand} && ${def.launchPosix}`
         : isWin
           ? def.launchWin
@@ -194,7 +218,10 @@ export class AiCliSessionManager {
       if (this.sessions.has(sessionId)) this.ports.emitData(sessionId, data)
     })
     pty.onExit(({ exitCode }) => {
-      if (this.sessions.delete(sessionId)) this.ports.emitExit(sessionId, exitCode)
+      if (this.sessions.delete(sessionId)) {
+        this.cleanupImages(sessionId)
+        this.ports.emitExit(sessionId, exitCode)
+      }
     })
 
     return { sessionId, providerId, label: def.label, cwd }
@@ -218,6 +245,48 @@ export class AiCliSessionManager {
     } catch {
       return false
     }
+  }
+
+  async saveImage(sessionId: string, dataUrl: string): Promise<string | null> {
+    if (!this.sessions.has(sessionId)) return null
+    const match = IMAGE_DATA_URL.exec(dataUrl)
+    if (!match) return null
+    const [, rawType, base64] = match
+    if (!rawType || !base64) return null
+    const bytes = Buffer.from(base64, 'base64')
+    if (bytes.length === 0 || bytes.length > MAX_CLI_IMAGE_BYTES) return null
+
+    let store = this.imageStores.get(sessionId)
+    if (!store) {
+      const folder = await mkdtemp(join(tmpdir(), 'planeto-cli-img-'))
+      if (!this.sessions.has(sessionId)) {
+        this.removeFolder(folder)
+        return null
+      }
+      store = { folder, count: 0 }
+      this.imageStores.set(sessionId, store)
+    }
+
+    store.count += 1
+    const ext = rawType === 'jpeg' ? 'jpg' : rawType
+    const filePath = join(store.folder, `paste-${store.count}.${ext}`)
+    await writeFile(filePath, bytes)
+    return filePath
+  }
+
+  private removeFolder(folder: string): void {
+    try {
+      rmSync(folder, { recursive: true, force: true })
+    } catch {
+      // File may still be open by the CLI; OS clears tmpdir later.
+    }
+  }
+
+  private cleanupImages(sessionId: string): void {
+    const store = this.imageStores.get(sessionId)
+    if (!store) return
+    this.imageStores.delete(sessionId)
+    this.removeFolder(store.folder)
   }
 
   private terminatePty(pty: PtyProcess): void {
@@ -244,6 +313,7 @@ export class AiCliSessionManager {
     const pty = this.sessions.get(sessionId)
     if (!pty) return false
     this.sessions.delete(sessionId)
+    this.cleanupImages(sessionId)
     this.terminatePty(pty)
     return true
   }
@@ -251,6 +321,7 @@ export class AiCliSessionManager {
   closeAll(): void {
     for (const [id, pty] of this.sessions) {
       this.sessions.delete(id)
+      this.cleanupImages(id)
       this.terminatePty(pty)
     }
   }

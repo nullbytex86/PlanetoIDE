@@ -116,7 +116,6 @@ function Triggers() {
 }
 
 export interface HubSectionPanelProps {
-  /** `prompts` belongs to the AI module and renders nothing here. */
   readonly section: HubSectionId
   /** Passed to the explorer of the `files` section. */
   readonly onFileOpened?: (path: WorkspacePath) => void
@@ -132,7 +131,5 @@ export function HubSectionPanel({ section, onFileOpened }: HubSectionPanelProps)
       return <Memories />
     case 'triggers':
       return <Triggers />
-    case 'prompts':
-      return null
   }
 }

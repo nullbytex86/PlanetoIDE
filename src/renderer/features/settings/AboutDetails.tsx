@@ -5,6 +5,7 @@ import type { AppLink, SystemInfo } from '@shared/app'
 import logo from '../../assets/brand/logo-small.svg'
 import { useT } from '../../i18n'
 import { tr } from '../../i18n/tr'
+import { isMac } from '../../platform'
 import { planeto } from '../../services/planeto'
 import { useShellStore } from '../../workbench/commands/shellStore'
 
@@ -31,7 +32,9 @@ export function AboutDetails() {
         ['Node.js', info.versions.node],
         [
           tr('System'),
-          system ? `Windows ${system.osVersion} (${system.architecture})` : info.platform,
+          system
+            ? `${isMac ? 'macOS' : 'Windows'} ${system.osVersion} (${system.architecture})`
+            : info.platform,
         ],
         [tr('License'), 'MIT'],
       ]

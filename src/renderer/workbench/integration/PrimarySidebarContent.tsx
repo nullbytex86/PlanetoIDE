@@ -10,7 +10,7 @@ import {
 import { useCallback, useRef, useState } from 'react'
 import { cx } from '../../components/ui/cx'
 import { IconButton } from '../../components/ui/IconButton'
-import { PromptsPanel } from '../../features/ai'
+import { AccountPanel } from '../../features/account/AccountPanel'
 import { ContextMenu, type ContextMenuItem } from '../../features/explorer/ContextMenu'
 import { ExplorerPanel } from '../../features/explorer/ExplorerPanel'
 import { FileTypeIcon } from '../../features/explorer/FileTypeIcon'
@@ -255,11 +255,7 @@ function ExplorerWithMap() {
 export function PrimarySidebarContent({ activity, hubSection }: PrimarySidebarContentProps) {
   switch (activity) {
     case 'hub':
-      return hubSection === 'prompts' ? (
-        <PromptsPanel />
-      ) : (
-        <HubSectionPanel section={hubSection} onFileOpened={revealEditor} />
-      )
+      return <HubSectionPanel section={hubSection} onFileOpened={revealEditor} />
     case 'explorer':
       return <ExplorerWithMap />
     case 'search':
@@ -277,9 +273,14 @@ export function PrimarySidebarContent({ activity, hubSection }: PrimarySidebarCo
           onOpenFull={() => useShellStore.getState().openSettings('general')}
         />
       )
+    case 'account':
+      return (
+        <div className="panel-thin-scroll h-full overflow-y-auto p-3">
+          <AccountPanel />
+        </div>
+      )
     case 'debug':
     case 'extensions':
-    case 'account':
       return <PrimarySidebarPlaceholder activity={activity} hubSection={hubSection} />
   }
 }

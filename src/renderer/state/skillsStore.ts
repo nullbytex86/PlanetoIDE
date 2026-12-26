@@ -1,8 +1,18 @@
-import type { InstalledSkill, SkillCategory } from '@shared/skills'
+import {
+  SKILL_AGENT_LABELS,
+  type AgentSkillGroup,
+  type AgentSkillRef,
+  type InstalledSkill,
+  type RemoteSkill,
+  type SkillAgent,
+  type SkillCategory,
+  type SkillContent,
+  type SkillDeployResult,
+} from '@shared/skills'
+import type { OperationResult } from '@shared/types'
 import { create } from 'zustand'
 import { planeto } from '../services/planeto'
 import { parseJson, readStorage, writeStorage } from '../services/storage'
-import { useAiStore } from './aiStore'
 import { tr } from '../i18n/tr'
 
 const STORAGE_KEY = 'planeto.skills'
@@ -99,9 +109,29 @@ interface SkillsState {
   readonly loaded: boolean
   readonly installed: readonly InstalledSkill[]
   readonly errorMessage: string | null
+  readonly remoteSkills: readonly RemoteSkill[]
+  readonly remoteTotal: number
+  readonly remotePage: number
+  readonly remoteHasMore: boolean
+  readonly remoteLoading: boolean
+  readonly remoteError: string | null
+  readonly remoteQuery: string
+  readonly installingIds: readonly string[]
+  /** Skills each AI program has on disk; `null` until read. */
+  readonly agents: readonly AgentSkillGroup[] | null
+  /** What the last change to an AI's skills did. */
+  readonly notice: string | null
 
+  loadAgents(): Promise<void>
+  addToAgents(skill: SkillContent, agents: readonly SkillAgent[]): Promise<void>
+  copyToAgents(from: AgentSkillRef, agents: readonly SkillAgent[]): Promise<void>
+  removeFromAgent(skill: AgentSkillRef): Promise<void>
   load(): Promise<void>
-  installTemplate(template: SkillTemplate, scope?: 'global' | 'project'): void
+  loadRemoteCatalog(reset?: boolean): Promise<void>
+  searchRemoteCatalog(query: string): Promise<void>
+  installRemoteSkill(remote: RemoteSkill): Promise<InstalledSkill | null>
+  openSkillUrl(url: string): Promise<void>
+  installTemplate(template: SkillTemplate, scope?: 'global' | 'project'): InstalledSkill
   createLocalSkill(input: {
     name: string
     description: string
@@ -109,20 +139,72 @@ interface SkillsState {
     instructions: string
     scope?: 'global' | 'project'
   }): InstalledSkill
-  importFromFile(): Promise<void>
-  toggleEnabled(id: string): void
+  importFromFile(): Promise<InstalledSkill | null>
   toggleFavorite(id: string): void
   uninstall(id: string): void
-  attachToAi(skill: InstalledSkill): void
 }
 
 export const useSkillsStore = create<SkillsState>()((set, get) => {
   const save = () => void persistSkills(get().installed)
+  let remoteRequestId = 0
+
+  const report = async (result: OperationResult<SkillDeployResult>) => {
+    if (!result.ok) {
+      set({ errorMessage: result.error.message })
+      return
+    }
+    const names = (ids: readonly SkillAgent[]) => ids.map((id) => SKILL_AGENT_LABELS[id]).join(', ')
+    const { added, skipped } = result.value
+    set({
+      errorMessage: null,
+      notice: [
+        added.length > 0 ? tr('Added to: {0}', names(added)) : '',
+        skipped.length > 0 ? tr('Already there: {0}', names(skipped)) : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    })
+    await get().loadAgents()
+  }
 
   return {
     loaded: false,
     installed: [],
     errorMessage: null,
+    remoteSkills: [],
+    remoteTotal: 0,
+    remotePage: 0,
+    remoteHasMore: false,
+    remoteLoading: false,
+    remoteError: null,
+    remoteQuery: '',
+    installingIds: [],
+    agents: null,
+    notice: null,
+
+    loadAgents: async () => {
+      const res = await planeto.skills?.agents()
+      if (res?.ok) set({ agents: res.value })
+      else if (res) set({ errorMessage: res.error.message })
+    },
+
+    addToAgents: async (skill, agents) => {
+      if (!planeto.skills) return
+      const { name, description, instructions } = skill
+      await report(await planeto.skills.deploy({ name, description, instructions }, agents))
+    },
+
+    copyToAgents: async ({ agent, root, folder }, agents) => {
+      if (!planeto.skills) return
+      await report(await planeto.skills.copy({ agent, root, folder }, agents))
+    },
+
+    removeFromAgent: async ({ agent, root, folder }) => {
+      const res = await planeto.skills?.removeFromAgent({ agent, root, folder })
+      if (!res) return
+      set({ notice: null, errorMessage: res.ok ? null : res.error.message })
+      await get().loadAgents()
+    },
 
     load: async () => {
       if (get().loaded) return
@@ -137,8 +219,120 @@ export const useSkillsStore = create<SkillsState>()((set, get) => {
       set({ loaded: true, installed: Array.isArray(parsed) ? (parsed as InstalledSkill[]) : [] })
     },
 
+    loadRemoteCatalog: async (reset = true) => {
+      if (!planeto.skills?.browse) {
+        set({
+          remoteLoading: false,
+          remoteError: tr('Browsing skills.sh requires the desktop app.'),
+        })
+        return
+      }
+      const reqId = ++remoteRequestId
+      const nextPage = reset ? 0 : get().remotePage + 1
+      set({ remoteLoading: true, remoteError: null, ...(reset ? { remoteQuery: '' } : {}) })
+      const res = await planeto.skills.browse(nextPage)
+      if (reqId !== remoteRequestId) return
+      if (!res.ok) {
+        set({ remoteLoading: false, remoteError: res.error.message })
+        return
+      }
+      const incoming = res.value.items
+      set((state) => {
+        if (reset) {
+          return {
+            remoteSkills: incoming,
+            remoteTotal: res.value.total,
+            remotePage: res.value.page,
+            remoteHasMore: res.value.hasMore,
+            remoteLoading: false,
+            remoteError: null,
+          }
+        }
+        const existing = new Set(state.remoteSkills.map((s) => s.id))
+        const merged = [...state.remoteSkills, ...incoming.filter((s) => !existing.has(s.id))]
+        return {
+          remoteSkills: merged,
+          remoteTotal: res.value.total,
+          remotePage: res.value.page,
+          remoteHasMore: res.value.hasMore,
+          remoteLoading: false,
+          remoteError: null,
+        }
+      })
+    },
+
+    searchRemoteCatalog: async (query) => {
+      const trimmed = query.trim()
+      if (trimmed.length < 2) {
+        await get().loadRemoteCatalog(true)
+        return
+      }
+      if (!planeto.skills?.search) {
+        set({
+          remoteLoading: false,
+          remoteError: tr('Browsing skills.sh requires the desktop app.'),
+        })
+        return
+      }
+      const reqId = ++remoteRequestId
+      set({ remoteLoading: true, remoteError: null, remoteQuery: trimmed })
+      const res = await planeto.skills.search(trimmed)
+      if (reqId !== remoteRequestId) return
+      if (!res.ok) {
+        set({ remoteLoading: false, remoteError: res.error.message })
+        return
+      }
+      set({
+        remoteSkills: res.value.items,
+        remoteTotal: res.value.total,
+        remotePage: 0,
+        remoteHasMore: false,
+        remoteLoading: false,
+        remoteError: null,
+      })
+    },
+
+    installRemoteSkill: async (remote) => {
+      const existing = get().installed.find((s) => s.id === remote.id)
+      if (existing) return existing
+      if (get().installingIds.includes(remote.id)) return null
+      if (!planeto.skills?.installRemote) {
+        set({ errorMessage: tr('Installing skills from skills.sh requires the desktop app.') })
+        return null
+      }
+      set((state) => ({
+        errorMessage: null,
+        installingIds: [...state.installingIds, remote.id],
+      }))
+      const res = await planeto.skills.installRemote({
+        source: remote.source,
+        skillId: remote.skillId,
+        name: remote.name,
+      })
+      set((state) => ({
+        installingIds: state.installingIds.filter((id) => id !== remote.id),
+      }))
+      if (res.ok) {
+        set((state) => {
+          if (state.installed.some((s) => s.id === res.value.id)) return state
+          return { installed: [res.value, ...state.installed] }
+        })
+        save()
+        return res.value
+      }
+      set({ errorMessage: res.error.message })
+      return null
+    },
+
+    openSkillUrl: async (url) => {
+      if (planeto.skills?.openUrl) {
+        await planeto.skills.openUrl(url)
+      }
+    },
+
     installTemplate: (template, scope = 'global') => {
-      if (get().installed.some((s) => s.id === template.id)) return
+      const existing = get().installed.find((s) => s.id === template.id)
+      if (existing) return existing
       const skill: InstalledSkill = {
         id: template.id,
         name: template.name,
@@ -154,6 +348,7 @@ export const useSkillsStore = create<SkillsState>()((set, get) => {
       }
       set(({ installed }) => ({ installed: [skill, ...installed] }))
       save()
+      return skill
     },
 
     createLocalSkill: (input) => {
@@ -178,23 +373,17 @@ export const useSkillsStore = create<SkillsState>()((set, get) => {
     importFromFile: async () => {
       if (!planeto.skills) {
         set({ errorMessage: tr('Importing local SKILL.md files requires the desktop app.') })
-        return
+        return null
       }
       set({ errorMessage: null })
       const res = await planeto.skills.importFile()
       if (res.ok) {
         set(({ installed }) => ({ installed: [res.value, ...installed] }))
         save()
-      } else if (res.error.code !== 'CANCELLED') {
-        set({ errorMessage: res.error.message })
+        return res.value
       }
-    },
-
-    toggleEnabled: (id) => {
-      set(({ installed }) => ({
-        installed: installed.map((s) => (s.id === id ? { ...s, enabled: !s.enabled } : s)),
-      }))
-      save()
+      if (res.error.code !== 'CANCELLED') set({ errorMessage: res.error.message })
+      return null
     },
 
     toggleFavorite: (id) => {
@@ -207,19 +396,6 @@ export const useSkillsStore = create<SkillsState>()((set, get) => {
     uninstall: (id) => {
       set(({ installed }) => ({ installed: installed.filter((s) => s.id !== id) }))
       save()
-    },
-
-    attachToAi: (skill) => {
-      useAiStore.getState().attachChip(
-        {
-          id: `skill:${skill.id}`,
-          kind: 'skill',
-          label: tr('Skill: {0}', skill.name),
-          detail: skill.category,
-          instructions: skill.instructions,
-        },
-        true,
-      )
     },
   }
 })

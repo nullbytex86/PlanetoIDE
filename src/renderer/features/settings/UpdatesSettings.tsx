@@ -65,8 +65,12 @@ export function UpdatesSettings({ Row, Toggle, selectClass }: UpdatesSettingsPro
         <UpdateCard />
       </div>
       {toggle('autoCheck', tr('Check for updates automatically'))}
-      {toggle('autoDownload', tr('Download updates automatically'))}
-      {toggle('installOnQuit', tr('Install on quit'))}
+      {!state.manual && (
+        <>
+          {toggle('autoDownload', tr('Download updates automatically'))}
+          {toggle('installOnQuit', tr('Install on quit'))}
+        </>
+      )}
       <Row
         title={tr('Update channel')}
         description={tr('Beta releases arrive earlier and may be unstable.')}

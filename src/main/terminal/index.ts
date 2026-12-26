@@ -15,6 +15,7 @@ import { failure, success } from '../core/ipc-guard'
 import { localize } from '../core/localize'
 import type { ToolContext, ToolDomain, ToolWorkspace } from '../core/tool-domain'
 import { shellEnvironment } from './environment'
+import { createPosixProfileDetector } from './posix-profiles'
 import { createProfileDetector, hasWslDistribution, type ResolvedProfile } from './profiles'
 import { loadSpawnPty } from './pty'
 import { createSessionManager, type SpawnPty } from './sessions'
@@ -56,7 +57,10 @@ function probeWsl(file: string): Promise<boolean> {
 
 function defaultDependencies(): TerminalDependencies {
   return {
-    detectProfiles: createProfileDetector({ env: process.env, isFile, probeWsl }),
+    detectProfiles:
+      process.platform === 'win32'
+        ? createProfileDetector({ env: process.env, isFile, probeWsl })
+        : createPosixProfileDetector({ env: process.env, isFile }),
     loadSpawn: loadSpawnPty,
     environment: () => shellEnvironment(process.env),
     killProcess: (pid) => process.kill(pid),

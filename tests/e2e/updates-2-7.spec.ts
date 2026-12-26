@@ -1,5 +1,4 @@
 /// <reference lib="dom" />
-import { attachSkill } from './app'
 import { editorText, expect, openFolder, test } from './workspace'
 
 test('UPDATE 2: switches language between English and Polish in Settings without restart', async ({
@@ -24,7 +23,7 @@ test('UPDATE 2: switches language between English and Polish in Settings without
   expect(errors).toEqual([])
 })
 
-test('UPDATE 3: Planeto Map detects React components via AST, jumps to code and attaches AI chip', async ({
+test('UPDATE 3: Planeto Map detects React components via AST, jumps to code', async ({
   planeto: { app, page, errors },
   sandbox,
 }) => {
@@ -43,13 +42,10 @@ test('UPDATE 3: Planeto Map detects React components via AST, jumps to code and 
   await expect(sidebar.getByRole('button', { name: 'TopBar', exact: true })).toBeVisible()
   await sidebar.getByRole('button', { name: 'TopBar', exact: true }).click()
   await expect(editorText(page)).toContainText('Hello TopBar')
-
-  await sidebar.getByRole('button', { name: 'Edit with AI: TopBar' }).click()
-  await expect(page.locator('#right-sidebar')).toContainText('Design / TopBar')
   expect(errors).toEqual([])
 })
 
-test('UPDATE 4, 5, 6, 7: AI providers, Tasks Kanban, Skills and Music Mini Player work end-to-end', async ({
+test('UPDATE 4, 5, 6, 7: AI providers, Tasks Kanban and Music Mini Player work end-to-end', async ({
   planeto: { page, errors },
 }) => {
   // UPDATE 4: AI providers in Settings
@@ -77,11 +73,6 @@ test('UPDATE 4, 5, 6, 7: AI providers, Tasks Kanban, Skills and Music Mini Playe
   await expect(board).toContainText('Build awesome TopBar')
   await page.keyboard.press('Escape')
 
-  // UPDATE 6: Planeto Skills
-  await attachSkill(page)
-  await expect(sidebar).toContainText('React Performance')
-  await expect(page.locator('#right-sidebar')).toContainText('Skill: React Performance')
-
   // UPDATE 7: the player lives in the right sidebar.
   const music = page.locator('#right-sidebar').getByRole('region', { name: 'Spotify' })
   await expect(music).toBeVisible()
@@ -94,17 +85,8 @@ test('UPDATE 4, 5, 6, 7: AI providers, Tasks Kanban, Skills and Music Mini Playe
   expect(errors).toEqual([])
 })
 
-test('the AI work mode and the Mini Player are reachable from the interface', async ({
-  planeto: { page, errors },
-}) => {
+test('the Mini Player is reachable from the interface', async ({ planeto: { page, errors } }) => {
   const sidebar = page.locator('#right-sidebar')
-  const modes = sidebar.getByRole('group', { name: 'AI work mode' }).first()
-  await modes.getByRole('button', { name: 'Plan', exact: true }).click()
-  await expect(modes.getByRole('button', { name: 'Plan', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
-
   await sidebar
     .getByRole('region', { name: 'Spotify' })
     .getByRole('button', { name: 'Mini Player' })
