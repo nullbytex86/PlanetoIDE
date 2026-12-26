@@ -1,7 +1,7 @@
 {
   "name": "planetoide",
   "productName": "PlanetoIDE",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "description": "Minimalistyczny edytor kodu dla Windows i macOS z AI, terminalem, Gitem i odtwarzaczem muzyki",
   "keywords": [
     "ide",

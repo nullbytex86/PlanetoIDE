@@ -5,10 +5,21 @@ Nagłówki kategorii zostają po angielsku: aplikacja tłumaczy je sama.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
+PlanetoIDE działa teraz także na macOS. To wydanie zawiera też wszystko, co niżej opisano pod 0.2.1, 0.2.2 i 0.2.3, bo te wersje nie miały własnych plików do pobrania.
+
+**macOS**
+
+Pobierz `PlanetoIDE-0.3.0-arm64.dmg` na Apple Silicon (M1 lub nowszy) albo `PlanetoIDE-0.3.0-x64.dmg` na Intela. Aplikacja nie ma certyfikatu Apple, więc macOS zablokuje pierwsze uruchomienie: wybierz Ustawienia systemowe, Prywatność i ochrona, „Otwórz mimo to”. Wersja na macOS jest nowa: testy automatyczne uruchomiły ją i jej terminal na Apple Silicon, ale nikt nie używał jej jeszcze na prawdziwym Macu, a wersję na Intela tylko zbudowano, bez uruchamiania.
+
+**Windows**
+
+Pobierz `PlanetoIDE-Setup-0.3.0.exe`. Przenośna wersja 0.1.0 nie potrafi się sama zaktualizować: zamknij ją, uruchom raz instalator i usuń stary plik `.exe`. Ustawienia i projekty zostają. Instalator nie jest podpisany cyfrowo, więc SmartScreen może ostrzec („Więcej informacji”, potem „Uruchom mimo to”).
+
 ### Added
 
 - „Nowy projekt...” to teraz pełny formularz: nazwa, lokalizacja (domyślnie Dokumenty), typ projektu i ekran potwierdzający, że projekt powstał.
-
 - PlanetoIDE dla macOS, na Apple Silicon i Intela: z terminalem, Gitem, Spotify, skrótami z Cmd i systemowym paskiem menu. O nowych wersjach aplikacja informuje, a instaluje się je ręcznie.
 - Xcode na Macu: „Nowy projekt...” tworzy aplikację SwiftUI na iPhone’a, a panel podglądu buduje projekt z otwartego folderu, uruchamia go w symulatorze, pokazuje jego ekran i listę błędów kompilacji.
 - Aplikacje mobilne: „Nowy projekt...” tworzy aplikację Expo na Androida i iPhone’a, a panel

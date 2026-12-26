@@ -25,7 +25,7 @@
 | System                            | Co pobrać                                                                                      | Stan                                   |
 | --------------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------- |
 | **Windows 10/11** (x64)           | plik `.exe` z [najnowszego wydania](https://github.com/nullbytex86/PlanetoIDE/releases/latest) | wspierany                              |
-| **macOS** (Apple Silicon i Intel) | plik `.dmg` od następnego wydania, [instrukcja niżej](#macos)                                  | nowy, jeszcze bez testów na żywym Macu |
+| **macOS** (Apple Silicon i Intel) | plik `.dmg` z najnowszego wydania, [instrukcja niżej](#macos)                                  | nowy, jeszcze bez testów na żywym Macu |
 
 ### Windows
 
@@ -56,7 +56,7 @@ Uruchomienie instalatora przy istniejącej instalacji aktualizuje ją, bez tworz
 ### macOS
 
 > [!IMPORTANT]
-> Pliki `.dmg` pojawią się w wydaniach nowszych niż 0.2.3. Jeśli najnowsze wydanie ich nie ma, [uruchom PlanetoIDE ze źródeł](#macos-ze-źródeł). Wersja na macOS jest nowa i nie była jeszcze sprawdzana na prawdziwym Macu.
+> Pliki `.dmg` są w wydaniach od 0.3.0. Wersja na macOS jest nowa i nie była jeszcze sprawdzana na prawdziwym Macu. Zamiast pobierać plik, możesz też [uruchomić PlanetoIDE ze źródeł](#macos-ze-źródeł).
 
 1. Sprawdź procesor: menu z logo Apple w lewym górnym rogu → **Ten Mac**.
 2. Otwórz [najnowsze wydanie](https://github.com/nullbytex86/PlanetoIDE/releases/latest), przewiń do sekcji **Assets** i pobierz:

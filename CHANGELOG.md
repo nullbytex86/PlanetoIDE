@@ -7,10 +7,21 @@ its GitHub release and is what the app shows in "What's New".
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
+PlanetoIDE now also runs on macOS. This release also brings everything listed below under 0.2.1, 0.2.2 and 0.2.3, which had no downloads of their own.
+
+**macOS**
+
+Download `PlanetoIDE-0.3.0-arm64.dmg` for Apple silicon (M1 or newer) or `PlanetoIDE-0.3.0-x64.dmg` for Intel. The app has no Apple certificate, so macOS blocks the first start: choose System Settings, Privacy & Security, "Open Anyway". The macOS version is new: automated tests started it and its terminal on Apple silicon, but nobody has used it on a real Mac yet, and the Intel version was built without being started.
+
+**Windows**
+
+Download `PlanetoIDE-Setup-0.3.0.exe`. The portable 0.1.0 cannot update itself: close it, run the installer once and delete the old `.exe`. Your settings and projects stay. The installer is not digitally signed, so SmartScreen may warn about it ("More info", then "Run anyway").
+
 ### Added
 
 - "New Project..." is now a full form: name, location (Documents by default), project type, and a screen confirming that the project was created.
-
 - PlanetoIDE for macOS, for Apple silicon and Intel: with the terminal, Git, Spotify, Cmd shortcuts and the menu bar of the system. New versions are announced in the app and installed by hand.
 - Xcode on a Mac: "New Project..." can create a SwiftUI app for iPhone, and the preview panel builds the project of the open folder, runs it in the simulator, shows its screen and lists build errors.
 - Mobile apps: "New Project..." can create an Expo app for Android and iPhone, and the preview panel
